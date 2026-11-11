@@ -1,0 +1,87 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createElectronPrintAdapter } from "../src/electron-print-adapter.mjs";
+
+test("lists installed printers using stable public fields", async () => {
+  const adapter = createElectronPrintAdapter({
+    isDestroyed: () => false,
+    async getPrintersAsync() {
+      return [
+        {
+          name: "Office_Printer",
+          displayName: "Office Printer",
+          description: "Network printer",
+          status: 0,
+          isDefault: true,
+          options: { privateDriverDetail: "must not be exposed" },
+        },
+        { name: "", displayName: "Invalid" },
+        null,
+      ];
+    },
+  });
+
+  assert.deepEqual(await adapter.listPrinters(), [{
+    systemName: "Office_Printer",
+    displayName: "Office Printer",
+    description: "Network printer",
+    status: 0,
+    isDefault: true,
+  }]);
+});
+
+test("submits with the visible system print dialog and normalized settings", async () => {
+  let receivedOptions;
+  const adapter = createElectronPrintAdapter({
+    isDestroyed: () => false,
+    print(options, callback) {
+      receivedOptions = options;
+      callback(true, "");
+    },
+  });
+
+  const result = await adapter.print({
+    printerName: "Office_Printer",
+    orientation: "landscape",
+    color: false,
+    duplex: "longEdge",
+    copies: 2,
+    pageRanges: [{ from: 0, to: 1 }],
+  });
+
+  assert.deepEqual(receivedOptions, {
+    silent: false,
+    printBackground: false,
+    color: false,
+    landscape: true,
+    duplexMode: "longEdge",
+    copies: 2,
+    deviceName: "Office_Printer",
+    pageRanges: [{ from: 0, to: 1 }],
+  });
+  assert.deepEqual(result, { status: "submitted", printerName: "Office_Printer" });
+});
+
+test("reports operating-system print failures", async () => {
+  const adapter = createElectronPrintAdapter({
+    print(_options, callback) {
+      callback(false, "Print job canceled");
+    },
+  });
+
+  await assert.rejects(
+    adapter.print({}),
+    { code: "PRINT_FAILED", message: "Print job canceled" },
+  );
+});
+
+test("rejects printing when the document has been destroyed", async () => {
+  const adapter = createElectronPrintAdapter({
+    isDestroyed: () => true,
+    print() {
+      assert.fail("print must not be called for a destroyed document");
+    },
+  });
+
+  await assert.rejects(adapter.print({}), { code: "PRINTING_UNAVAILABLE" });
+});
