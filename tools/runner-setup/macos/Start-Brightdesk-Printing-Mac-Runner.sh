@@ -31,7 +31,7 @@ cd "$RUNNER_DIR"
 if [[ ! -x "./run.sh" ]]; then
   printf 'Downloading the pinned GitHub Actions runner %s...\n' "$RUNNER_VERSION"
   curl --fail --location --silent --show-error "$RUNNER_URL" --output "$RUNNER_ARCHIVE"
-  printf '%s  %s\n' "$RUNNER_SHA256" "$RUNNER_ARCHIVE" | shasum -a 256 --check --status \
+  printf '%s  %s\n' "$RUNNER_SHA256" "$RUNNER_ARCHIVE" | shasum -a 256 --check >/dev/null \
     || fail "Runner archive SHA-256 verification failed."
   tar -xzf "$RUNNER_ARCHIVE"
   rm -f "$RUNNER_ARCHIVE"
