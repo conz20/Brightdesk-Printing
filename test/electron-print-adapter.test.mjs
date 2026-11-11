@@ -85,3 +85,13 @@ test("rejects printing when the document has been destroyed", async () => {
 
   await assert.rejects(adapter.print({}), { code: "PRINTING_UNAVAILABLE" });
 });
+
+test("rejects printer discovery when the runtime API is unavailable", async () => {
+  const adapter = createElectronPrintAdapter({});
+  await assert.rejects(adapter.listPrinters(), { code: "PRINTING_UNAVAILABLE" });
+});
+
+test("rejects a print request when the runtime API is unavailable", async () => {
+  const adapter = createElectronPrintAdapter({});
+  await assert.rejects(adapter.print({}), { code: "PRINTING_UNAVAILABLE" });
+});
