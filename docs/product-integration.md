@@ -1,0 +1,50 @@
+# Product integration
+
+All ten Brightdesk customer products use the same shared printing contract:
+
+1. Pages
+2. Sheets
+3. Decks
+4. Notes
+5. Database
+6. Forms
+7. Lists
+8. Planner
+9. To Do
+10. Workspace
+
+## Integration rules
+
+- Keep document rendering and document ownership inside the product.
+- Invoke printing from the product's trusted desktop main process.
+- Keep raw Electron `webContents` objects out of renderer code.
+- Expose only narrowly scoped IPC operations for printer discovery and print submission.
+- Validate IPC payloads again at the main-process boundary.
+- Present a visible print dialog for the initial release.
+- Do not silently print, persist document contents, or send print content to remote services.
+- Use the same user-facing names and settings across products.
+
+## Example
+
+```js
+import { createElectronPrintAdapter } from "@brightdesk/printing";
+
+// Create this adapter in the trusted desktop main process.
+const printing = createElectronPrintAdapter(window.webContents);
+
+const printers = await printing.listPrinters();
+const result = await printing.print({
+  printerName: printers[0]?.systemName,
+  orientation: "portrait",
+  color: true,
+  duplex: "simplex",
+  copies: 1,
+});
+
+if (result.status === "submitted") {
+  // Tell the user the operating system accepted the print request.
+  // Do not describe this as proof that the pages physically printed.
+}
+```
+
+The example assumes the product has already verified that a printer is selected and that the document is ready to print. Production integration must also handle user cancellation and unavailable printers in the product's normal UI.
