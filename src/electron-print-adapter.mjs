@@ -61,7 +61,7 @@ export async function listSystemPrinters(webContents) {
     }));
 }
 
-export function submitPrintJob(webContents, input) {
+export async function submitPrintJob(webContents, input) {
   const request = normalizePrintRequest(input);
   assertLiveWebContents(webContents, "print");
   const options = toElectronOptions(request);
