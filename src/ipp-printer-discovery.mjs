@@ -56,7 +56,7 @@ function normalizePrinterService(uri) {
   // DNS-SD service URIs are untrusted. Reject C0/C1 control characters before
   // URL parsing because the WHATWG URL parser silently strips or encodes some
   // of them, while the original URI is retained in the returned record.
-  if (/[\\u0000-\\u001F\\u007F-\\u009F]/u.test(uri)) return null;
+  if (/[\u0000-\u001F\u007F-\u009F]/u.test(uri)) return null;
 
   const normalizedURI = uri.trim();
   let parsed;
