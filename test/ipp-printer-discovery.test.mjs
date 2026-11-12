@@ -209,7 +209,7 @@ test("includes WSD printers from Windows Device Enumeration without marking them
   const printers = await discoverNetworkPrinterServices({
     platform: "win32",
     async runCommand() {
-      return { stdout: `WSD\\t${deviceId}\\t${displayName}\\t1\\t0\\n` };
+      return { stdout: `WSD\t${deviceId}\t${displayName}\t1\t0\n` };
     },
   });
 
@@ -229,7 +229,7 @@ test("ignores malformed WSD records from the native Windows helper", async () =>
   const printers = await discoverNetworkPrinterServices({
     platform: "win32",
     async runCommand() {
-      return { stdout: "WSD\\tnot-base64\\t\\t2\\t0\\n" };
+      return { stdout: "WSD\tnot-base64\t\t2\t0\n" };
     },
   });
 
@@ -250,7 +250,7 @@ test("pairs only a discovered WSD endpoint through the native Windows helper", a
     platform: "win32",
     async runCommand(command, args, options) {
       received = { command, args, options };
-      return { stdout: "WSD_PAIR_RESULT\\tPAIRED\\n" };
+      return { stdout: "WSD_PAIR_RESULT\tPAIRED\n" };
     },
   });
 
@@ -283,7 +283,7 @@ test("reports user cancellation from the Windows WSD pairing dialog", async () =
     async runCommand() {
       const error = new Error("pairing was canceled");
       error.code = 2;
-      error.stdout = "WSD_PAIR_RESULT\\tCANCELED\\n";
+      error.stdout = "WSD_PAIR_RESULT\tCANCELED\n";
       throw error;
     },
   });

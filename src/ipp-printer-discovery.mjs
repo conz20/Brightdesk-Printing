@@ -17,12 +17,12 @@ function decodeBase64Url(value) {
   const decoded = Buffer.from(value, "base64url");
   if (decoded.toString("base64url") !== value) return null;
   const text = decoded.toString("utf8");
-  if (text.length === 0 || text.includes("\\0")) return null;
+  if (text.length === 0 || text.includes("\0")) return null;
   return text;
 }
 
 function normalizeWindowsWsdService(line) {
-  const [recordType, encodedId, encodedName, canPair, isPaired, extra] = line.split("\\t");
+  const [recordType, encodedId, encodedName, canPair, isPaired, extra] = line.split("\t");
   if (recordType !== "WSD" || extra !== undefined || !["0", "1"].includes(canPair) || !["0", "1"].includes(isPaired)) {
     return null;
   }
@@ -179,14 +179,14 @@ export async function discoverNetworkPrinterServices({
   }
 
   const discovered = new Map();
-  for (const line of String(result?.stdout ?? "").split(/\\r?\\n/)) {
-    const printer = platform === "win32" && line.startsWith("WSD\\t")
+  for (const line of String(result?.stdout ?? "").split(/\r?\n/)) {
+    const printer = platform === "win32" && line.startsWith("WSD\t")
       ? normalizeWindowsWsdService(line)
       : normalizePrinterService(line);
     if (printer) discovered.set(printer.id, printer);
   }
 
-  return [...discovered.values()];  return [...discovered.values()];
+  return [...discovered.values()];
 }
 
 
@@ -227,21 +227,21 @@ export async function pairDiscoveredWsdPrinter(printer, {
     });
   } catch (cause) {
     const output = String(cause?.stdout ?? "");
-    if (output.includes("WSD_PAIR_RESULT\\tCANCELED")) {
+    if (output.includes("WSD_PAIR_RESULT\tCANCELED")) {
       return { status: "cancelled", protocol: "wsd", refreshRequired: false };
     }
-    if (output.includes("WSD_PAIR_RESULT\\tNOT_FOUND")) {
+    if (output.includes("WSD_PAIR_RESULT\tNOT_FOUND")) {
       throw new PrintingError("PRINTER_NOT_FOUND", "Windows could no longer find the selected WSD printer. Search again and retry.", { cause });
     }
-    if (output.includes("WSD_PAIR_RESULT\\tNOT_PAIRABLE")) {
+    if (output.includes("WSD_PAIR_RESULT\tNOT_PAIRABLE")) {
       throw new PrintingError("PRINTER_NOT_PAIRABLE", "Windows reports that this WSD printer cannot be paired.", { cause });
     }
     throw new PrintingError("PRINTER_PAIRING_FAILED", "Windows could not pair the selected WSD printer.", { cause });
   }
 
-  const status = String(result?.stdout ?? "").split(/\\r?\\n/)
-    .find((line) => line.startsWith("WSD_PAIR_RESULT\\t"))
-    ?.split("\\t")[1];
+  const status = String(result?.stdout ?? "").split(/\r?\n/)
+    .find((line) => line.startsWith("WSD_PAIR_RESULT\t"))
+    ?.split("\t")[1];
 
   if (status === "PAIRED") {
     return { status: "paired", protocol: "wsd", refreshRequired: true };
