@@ -2,6 +2,7 @@ import { PrintingError } from "./printing-error.mjs";
 import { normalizePrintRequest } from "./validate-print-request.mjs";
 import { discoverNetworkPrinterServices, pairDiscoveredWsdPrinter } from "./ipp-printer-discovery.mjs";
 import { openPrinterSettings as openNativePrinterSettings } from "./printer-settings.mjs";
+import { queryPrinterCapabilities } from "./printer-capabilities.mjs";
 
 function assertLiveWebContents(webContents, methodName) {
   if (!webContents || typeof webContents[methodName] !== "function") {
@@ -106,11 +107,16 @@ export function createElectronPrintAdapter(webContents, {
   shell,
   env = process.env,
   launchCommand,
+  runCapabilityCommand,
 } = {}) {
   return Object.freeze({
     listPrinters: () => listSystemPrinters(webContents),
     discoverNetworkPrinters: () => discoverNetworkPrinters(),
     pairNetworkPrinter: (printer) => pairNetworkPrinter(printer, { platform }),
+    getPrinterCapabilities: (systemName) => queryPrinterCapabilities(webContents, systemName, {
+      platform,
+      runCommand: runCapabilityCommand,
+    }),
     openPrinterSettings: () => openNativePrinterSettings({
       platform,
       shell,
