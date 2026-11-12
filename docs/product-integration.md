@@ -78,9 +78,27 @@ if (result.refreshRequired) {
 
 Windows handles any required pairing consent. This uses the Windows 10-and-later device enumeration/pairing APIs and also applies to Windows 11. Its WSDMON port monitor installs the printer queue after successful pairing. Still refresh and verify that the queue appears; do not mark a device ready from the pairing result alone. A cancelled pairing leaves the device unpaired and should be reported as cancelled, not as a failure or successful connection.
 
+## Printer capabilities
+
+Capability reporting is for an installed queue. Request it after the product has selected a printer from `listPrinters()`:
+
+```js
+const selectedPrinter = printers[0];
+const capabilities = await printing.getPrinterCapabilities(selectedPrinter.systemName);
+
+// null means the operating system did not confirm the capability.
+// Do not treat null as supported or unsupported.
+if (capabilities.capabilities.duplex.supported === true) {
+  // The system reports duplex support.
+}
+```
+
+The report uses the same shape in all ten products. It contains confirmed colour support, duplex details, paper labels, DPI resolutions and copy limit where available, plus source and completeness fields. A product must keep unknown values unknown and continue to show the native print dialog. Do not forward raw Electron printer options or vendor-specific metadata to the renderer.
+
 ## Discovery and queue distinction
 
 - `listPrinters()` returns configured queues exposed by Electron and the operating system.
+- `getPrinterCapabilities(systemName)` reports a safe shared subset of capabilities for a currently installed queue. Values the platform does not confirm are `null`.
 - `discoverNetworkPrinters()` returns advertised IPP/IPPS and legacy LPD network services where the platform implementation is available.
 - A discovery record has `canPrint: false`; do not pass its URI or ID as a printer name.
 - The product must invoke `openPrinterSettings()` only in response to the user's "Add printer" action. After the user completes setup and returns, call `listPrinters()` again.

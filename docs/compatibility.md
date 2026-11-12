@@ -50,7 +50,11 @@ The adapter calls Electron's `webContents.getPrintersAsync()` for configured que
 - Linux uses CUPS `ippfind` for IPP/IPPS and legacy LPD DNS-SD discovery. If it is not installed, network discovery is unavailable but configured system queues remain available through Electron. Modern IPP-over-USB printers can use the distribution's `ipp-usb` service; legacy USB support remains the responsibility of the Linux distribution's CUPS/udev integration.
 - Windows uses WinDNS for IPP/IPPS/LPD DNS-SD services and the Windows `DeviceWatcher` API for present WSD endpoints categorised as printers. Pairing is a separate explicit operation and must be requested by the user; Windows handles any consent dialog and its WSDMON port monitor installs the queue. The product must refresh and verify the queue after pairing. Windows exposes the AEP `Printer` category and `IsPresent` property; Brightdesk uses those to exclude unrelated WSD devices and cached/offline endpoints. Build the combined helper with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. A Windows build and physical-printer verification are still pending.
 
-A discovered IPP/IPPS, LPD or IPP-over-USB service is not automatically a configured printer queue and remains unavailable for printing until the operating system exposes a usable queue. Legacy USB/vendor-only devices, capability inspection and real hardware tests remain outstanding. The adapter's native printer-settings hand-off is implemented but still requires platform UI verification. LPD is an older network printing protocol and may not provide transport security. Brightdesk only reports advertised LPD services as non-printable discovery results; users must configure any queue through the operating system. The current implementation does not promise universal detection.
+A discovered IPP/IPPS, LPD or IPP-over-USB service is not automatically a configured printer queue and remains unavailable for printing until the operating system exposes a usable queue. Legacy USB/vendor-only devices and real hardware tests remain outstanding. The shared capability API reports a basic, safe subset for installed queues; deeper platform-specific and vendor features remain incomplete. The adapter's native printer-settings hand-off is implemented but still requires platform UI verification. LPD is an older network printing protocol and may not provide transport security. Brightdesk only reports advertised LPD services as non-printable discovery results; users must configure any queue through the operating system. The current implementation does not promise universal detection.
+
+## Printer capabilities
+
+For installed queues, `getPrinterCapabilities(systemName)` returns only capabilities the operating system reports. Windows uses the installed driver's `DeviceCapabilitiesW` API; macOS and Linux use the selected CUPS queue's `lpoptions -p <queue> -l` output and safe queue metadata. A `null` field means unknown, not unsupported. The report does not expose raw driver options and does not prove that a printer is physically ready. Advanced Windows PrintCapabilities XML and vendor-specific finishing features remain outside the current shared baseline.
 
 ## Print completion
 
@@ -59,6 +63,8 @@ A successful submission callback means the desktop runtime reported that the ope
 ## Platform references
 
 - [Microsoft: EnumPrinters](https://learn.microsoft.com/en-us/windows/win32/printdocs/enumprinters)
+- [Microsoft: DeviceCapabilitiesW](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-devicecapabilitiesw)
+- [CUPS: lpoptions](https://openprinting.github.io/cups/doc/man-lpoptions.html)
 - [Microsoft: Add or install a printer in Windows](https://support.microsoft.com/en-us/windows/hardware/printer/add-or-install-a-printer-in-windows)
 - [Apple: Core Printing](https://developer.apple.com/documentation/applicationservices/core_printing)
 - [Apple: Add and manage printers on Mac](https://support.apple.com/guide/mac-help/add-and-manage-printers-mh14004/mac)

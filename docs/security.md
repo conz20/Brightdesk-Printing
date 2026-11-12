@@ -6,6 +6,8 @@
 - This package does not upload, synchronize, index or persist document content.
 - This package does not send telemetry, analytics, advertisements or crash reports.
 - Printer discovery uses supported operating-system facilities and resolves only advertised printer-service endpoints. Brightdesk does not perform broad network-port scans, probe unrelated devices or send print jobs during discovery.
+- Capability inspection reads only the currently selected installed queue. CUPS option queries use `lpoptions -l` (list-only); the Windows helper uses read-only driver capability queries. Neither path creates queues, changes defaults or alters printer settings.
+- Only the normalized capability allowlist is returned. Raw Electron printer options, private device URIs and vendor-private metadata are not exposed to products or renderers.
 
 ## User control
 
@@ -24,6 +26,7 @@
 - Validate renderer-provided settings at the IPC boundary and in this package.
 - Treat printer names, descriptions, status strings and network discovery results as untrusted external data; validate and safely render them. Discovered LPD services are legacy, non-printable suggestions only; Brightdesk must not create an LPD queue or submit a job directly to a discovered service.
 - Avoid logging document contents, print payloads or private printer configuration.
+- Capability reports may reveal ordinary supported media or print features, but must not include queue URIs, network addresses, driver-private data or the raw platform options object.
 
 ## Dependency boundary
 
