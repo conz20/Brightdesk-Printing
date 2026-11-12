@@ -1,5 +1,6 @@
 import { PrintingError } from "./printing-error.mjs";
 import { normalizePrintRequest } from "./validate-print-request.mjs";
+import { discoverIPPPrinters } from "./ipp-printer-discovery.mjs";
 
 function assertLiveWebContents(webContents, methodName) {
   if (!webContents || typeof webContents[methodName] !== "function") {
@@ -97,9 +98,10 @@ export async function submitPrintJob(webContents, input) {
   });
 }
 
-export function createElectronPrintAdapter(webContents) {
+export function createElectronPrintAdapter(webContents, { discoverNetworkPrinters = discoverIPPPrinters } = {}) {
   return Object.freeze({
     listPrinters: () => listSystemPrinters(webContents),
+    discoverNetworkPrinters: () => discoverNetworkPrinters(),
     print: (request) => submitPrintJob(webContents, request),
   });
 }
