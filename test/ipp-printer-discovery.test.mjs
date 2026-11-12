@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { discoverIPPPrinters } from "../src/ipp-printer-discovery.mjs";
 
-test("discovers IPP and secure IPP services on macOS without adding printer queues", async () => {
+const macOSHelperPath = fileURLToPath(
+  new URL("../native/macos/brightdesk-ipp-discovery", import.meta.url),
+);
+
+test("discovers IPP and secure IPP services with Apple's native Bonjour helper on macOS", async () => {
   let received;
   const printers = await discoverIPPPrinters({
     platform: "darwin",
@@ -15,9 +20,9 @@ test("discovers IPP and secure IPP services on macOS without adding printer queu
   });
 
   assert.deepEqual(received, {
-    command: "ippfind",
-    args: ["-T", "5", "_ipp._tcp", "_ipps._tcp"],
-    options: { timeout: 7000, maxBuffer: 1048576, windowsHide: true },
+    command: macOSHelperPath,
+    args: ["--timeout", "5"],
+    options: { timeout: 8000, maxBuffer: 1048576, windowsHide: true },
   });
   assert.deepEqual(printers, [
     {
@@ -37,6 +42,23 @@ test("discovers IPP and secure IPP services on macOS without adding printer queu
       canPrint: false,
     },
   ]);
+});
+
+test("uses CUPS ippfind to discover network printers on Linux", async () => {
+  let received;
+  const printers = await discoverIPPPrinters({
+    platform: "linux",
+    async runCommand(command, args) {
+      received = { command, args };
+      return { stdout: "ipp://printer.local/ipp/print\n" };
+    },
+  });
+
+  assert.deepEqual(received, {
+    command: "ippfind",
+    args: ["-T", "5", "_ipp._tcp", "_ipps._tcp"],
+  });
+  assert.equal(printers.length, 1);
 });
 
 test("deduplicates discovered printer URIs", async () => {
@@ -72,7 +94,7 @@ test("returns an empty list when no IPP printers are found", async () => {
   assert.deepEqual(printers, []);
 });
 
-test("reports missing IPP discovery utility clearly", async () => {
+test("reports a missing native discovery helper clearly", async () => {
   await assert.rejects(
     discoverIPPPrinters({
       platform: "darwin",
@@ -82,7 +104,10 @@ test("reports missing IPP discovery utility clearly", async () => {
         throw error;
       },
     }),
-    { code: "PRINTER_DISCOVERY_UNAVAILABLE" },
+    {
+      code: "PRINTER_DISCOVERY_UNAVAILABLE",
+      message: "Brightdesk's bundled Bonjour helper is not available. Rebuild or repair the Brightdesk Printing component, then try again.",
+    },
   );
 });
 
@@ -92,7 +117,6 @@ test("does not claim IPP DNS-SD discovery is implemented on Windows yet", async 
     { code: "PRINTER_DISCOVERY_UNSUPPORTED" },
   );
 });
-
 
 test("retains IPP results when ippfind exits one after a partial service-type match", async () => {
   const printers = await discoverIPPPrinters({
