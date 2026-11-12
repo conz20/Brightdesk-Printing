@@ -114,3 +114,43 @@ test("exposes network discovery separately from configured printer queues", asyn
 
   assert.deepEqual(await adapter.discoverNetworkPrinters(), discovered);
 });
+
+
+test("opens native Windows printer settings through an explicit adapter action", async () => {
+  let opened;
+  const adapter = createElectronPrintAdapter({}, {
+    platform: "win32",
+    shell: {
+      async openExternal(uri, options) {
+        opened = { uri, options };
+      },
+    },
+  });
+
+  assert.deepEqual(await adapter.openPrinterSettings(), {
+    status: "opened",
+    platform: "win32",
+    destination: "system-printer-settings",
+  });
+  assert.deepEqual(opened, {
+    uri: "ms-settings:printers",
+    options: { logUsage: true },
+  });
+});
+
+test("opens Linux printer settings through the adapter without shell access", async () => {
+  let launched;
+  const adapter = createElectronPrintAdapter({}, {
+    platform: "linux",
+    env: { XDG_CURRENT_DESKTOP: "GNOME" },
+    async launchCommand(command, args) {
+      launched = { command, args };
+    },
+  });
+
+  await adapter.openPrinterSettings();
+  assert.deepEqual(launched, {
+    command: "gnome-control-center",
+    args: ["printers"],
+  });
+});
