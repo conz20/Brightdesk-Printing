@@ -134,3 +134,22 @@ test("rejects platforms without a supported printer settings hand-off", async ()
     { code: "PRINTER_SETUP_UNSUPPORTED" },
   );
 });
+
+
+test("falls back to the legacy macOS Print & Fax pane when modern System Settings is unavailable", async () => {
+  const opened = [];
+  await openPrinterSettings({
+    platform: "darwin",
+    shell: {
+      async openExternal(uri) {
+        opened.push(uri);
+        if (opened.length === 1) throw new Error("modern settings URI is unavailable");
+      },
+    },
+  });
+
+  assert.deepEqual(opened, [
+    "x-apple.systempreferences:com.apple.Print-Scan-Settings.extension",
+    "x-apple.systempreferences:com.apple.preference.printfax",
+  ]);
+});
