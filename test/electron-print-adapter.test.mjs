@@ -95,3 +95,22 @@ test("rejects a print request when the runtime API is unavailable", async () => 
   const adapter = createElectronPrintAdapter({});
   await assert.rejects(adapter.print({}), { code: "PRINTING_UNAVAILABLE" });
 });
+
+
+test("exposes network discovery separately from configured printer queues", async () => {
+  const discovered = [{
+    id: "ipp://printer.local/ipp/print",
+    displayName: "printer",
+    uri: "ipp://printer.local/ipp/print",
+    source: "ipp-dns-sd",
+    availability: "discovered",
+    canPrint: false,
+  }];
+  const adapter = createElectronPrintAdapter({}, {
+    async discoverNetworkPrinters() {
+      return discovered;
+    },
+  });
+
+  assert.deepEqual(await adapter.discoverNetworkPrinters(), discovered);
+});
