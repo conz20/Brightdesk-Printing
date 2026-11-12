@@ -48,7 +48,7 @@ The adapter calls Electron's `webContents.getPrintersAsync()` for configured que
 
 - macOS uses a bundled helper built with Apple's Network framework to find Bonjour-advertised IPP/IPPS services. Product builds must compile and bundle the helper and declare the Bonjour service types plus local-network usage description in the app Info.plist.
 - Linux uses CUPS `ippfind` where the utility is installed.
-- Windows native WSD/DNS-SD discovery is not implemented yet.
+- Windows uses a native WinDNS helper to browse and resolve advertised IPP/IPPS services. Build it with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. The helper still needs a Windows build and physical-printer verification; WSD discovery/pairing is not implemented yet.
 
 A discovered network service is not a configured printer queue and remains unavailable for printing until the user adds it through the operating system. USB devices that have not been configured, legacy/vendor-only devices, native Add Printer hand-off, capability inspection and real hardware tests remain outstanding. The current implementation does not promise universal detection.
 
