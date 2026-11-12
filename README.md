@@ -57,6 +57,14 @@ The adapter uses Electron's `webContents.getPrintersAsync()` to read configured 
 
 Discovery results are marked as found but not available for printing (`canPrint: false`) until the user adds the printer through the operating system and Brightdesk can see its configured queue.
 
+### Printer capability reporting
+
+For an already installed printer, the shared adapter exposes `getPrinterCapabilities(systemName)`. It reports only safe, normalized fields that the operating system or print system actually returns: colour support, duplex support and known binding modes, paper sizes, resolutions and maximum copies. Each report includes its source and a completeness status.
+
+A value of `null` means **unknown** — it does not mean supported or unsupported. Windows uses the installed driver's `DeviceCapabilitiesW` results. macOS and Linux query the selected CUPS queue with `lpoptions -p <queue> -l` and normalize the supported options. These are a basic common set, not the complete Windows PrintCapabilities XML or every possible IPP/vendor feature.
+
+Capability inspection is read-only. It does not add queues, change defaults, alter printer settings or submit print jobs. Raw platform-specific printer options are never passed to products or renderers.
+
 The adapter exposes `openPrinterSettings()` as an explicit, user-invoked setup action:
 - **Windows:** opens Settings → Printers & scanners using the documented `ms-settings:printers` URI.
 - **macOS:** opens System Settings → Printers & Scanners.
@@ -64,7 +72,7 @@ The adapter exposes `openPrinterSettings()` as an explicit, user-invoked setup a
 
 Opening settings does not mean a printer was added. The product must wait for the user to return, then refresh `listPrinters()`.
 
-**Still outstanding:** broader USB and vendor-specific discovery; Windows native build and physical-printer verification; macOS helper packaging and physical-printer verification; Linux integration and physical-printer verification; and printer capability inspection. No claim is made that every printer is detectable or usable.
+**Still outstanding:** broader USB and vendor-specific discovery; Windows native build and physical-printer verification; macOS helper packaging and physical-printer verification; Linux integration and physical-printer verification; and deeper platform-specific capability reporting. The basic shared capability report is implemented, but it is not a promise that every printer or driver exposes every setting.
 
 ## Development
 
@@ -104,6 +112,9 @@ See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md)
 ## Platform references
 
 - [Microsoft: EnumPrinters](https://learn.microsoft.com/en-us/windows/win32/printdocs/enumprinters)
+- [Microsoft: DeviceCapabilitiesW](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-devicecapabilitiesw)
+- [CUPS: lpoptions](https://openprinting.github.io/cups/doc/man-lpoptions.html)
+- [Electron: webContents.getPrintersAsync](https://www.electronjs.org/docs/latest/api/web-contents/#contentsgetprintersasync)
 - [Microsoft: Add or install a printer in Windows](https://support.microsoft.com/en-us/windows/hardware/printer/add-or-install-a-printer-in-windows)
 - [Microsoft: Enumerate devices](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/enumerate-devices)
 - [Microsoft: Pair devices](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/pair-devices)

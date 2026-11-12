@@ -26,6 +26,7 @@ Brightdesk product
 - Discover and list printers already registered with the operating system.
 - Add platform-native discovery where the operating system supports it, without requiring a Brightdesk printer driver.
 - Normalize printer metadata into a small cross-product shape.
+- Report a safe, normalized subset of capabilities for an installed queue, with source and completeness information.
 - Distinguish a device that was found from a configured queue that can accept print jobs.
 - Expose `openPrinterSettings()` as a user-invoked action to open the operating system's native Add Printer workflow when no usable queue is available.
 - Refresh printer discovery after the user returns from system setup.
@@ -63,6 +64,7 @@ The current adapter contract is:
 - `listPrinters()` returns configured system printer information.
 - `discoverNetworkPrinters()` separately returns advertised IPP/IPPS/LPD services on supported platforms and WSD endpoints on Windows. A discovery result is not a configured queue.
 - `pairNetworkPrinter(printer)` is a Windows-only, explicit user action for a WSD discovery record. It rechecks the selected WSD printer through Windows device enumeration and requests Windows pairing; it does not itself prove that a print queue is usable.
+- `getPrinterCapabilities(systemName)` returns allowlisted colour, duplex, paper-size, resolution and copy-limit fields for an installed queue. Windows uses driver `DeviceCapabilitiesW`; macOS and Linux query the selected CUPS queue with `lpoptions`. Missing information remains `null`, and raw platform-specific printer options are never exposed.
 - `openPrinterSettings()` launches the native printer setup UI only when the user invokes it. Windows and macOS use fixed trusted settings URIs; Linux uses an allowlist of known desktop printer-manager commands without a shell.
 - `print(request)` submits the current document using user-visible system settings.
 
