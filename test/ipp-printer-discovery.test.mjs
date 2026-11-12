@@ -21,8 +21,8 @@ test("discovers IPP and secure IPP services with Apple's native Bonjour helper o
 
   assert.deepEqual(received, {
     command: macOSHelperPath,
-    args: ["--timeout", "5"],
-    options: { timeout: 8000, maxBuffer: 1048576, windowsHide: true },
+    args: ["--timeout", "10"],
+    options: { timeout: 15000, maxBuffer: 1048576, windowsHide: true },
   });
   assert.deepEqual(printers, [
     {
