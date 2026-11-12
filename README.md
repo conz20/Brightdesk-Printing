@@ -52,7 +52,7 @@ Do not say that no printer exists. The truthful statement is that the available 
 The adapter uses Electron's `webContents.getPrintersAsync()` to read configured system queues, validates print requests and submits through the visible operating-system print dialog. It also exposes a separate `discoverNetworkPrinters()` operation:
 
 - **macOS:** Apple Network framework Bonjour helper for advertised IPP/IPPS network printers. Build it with `npm run build:macos-discovery` and bundle the generated helper with each macOS product. The product app's Info.plist must declare `_ipp._tcp`, `_ipps._tcp` and `NSLocalNetworkUsageDescription`.
-- **Linux:** CUPS `ippfind` for advertised IPP/IPPS printers. The system utility must be present.
+- **Linux:** CUPS `ippfind` for advertised IPP/IPPS printers. Modern USB printers that support IPP-over-USB can also be exposed locally by the Linux distribution's `ipp-usb` service. Older USB/vendor-specific devices depend on the distribution's CUPS/udev support and compatible system drivers. Brightdesk does not install these packages.
 - **Windows:** a native WinDNS helper browses for IPP/IPPS services and resolves their host, port and `rp` resource-path record. Build it with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. WSD discovery and pairing are still outstanding.
 
 Discovery results are marked as found but not available for printing (`canPrint: false`) until the user adds the printer through the operating system and Brightdesk can see its configured queue.
@@ -101,6 +101,7 @@ See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md)
 - [Apple: Add and manage printers on Mac](https://support.apple.com/guide/mac-help/add-and-manage-printers-mh14004/mac)
 - [CUPS: Command-line printer administration](https://openprinting.github.io/cups/doc/admin.html)
 - [CUPS: Using network printers](https://openprinting.github.io/cups/doc/network.html)
+- [OpenPrinting: ipp-usb](https://openprinting.github.io/projects/03-ipp-usb)
 
 ## Local macOS CI runner
 
