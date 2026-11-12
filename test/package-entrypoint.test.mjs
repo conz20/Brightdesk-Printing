@@ -16,9 +16,22 @@ test("supports the documented @brightdesk/printing package import", () => {
   ]);
 });
 
+test("publishes TypeScript declarations for the package root", async () => {
+  const declarationPath = fileURLToPath(new URL("../index.d.ts", import.meta.url));
+  const declaration = await readFile(declarationPath, "utf8");
+
+  assert.equal(packageJson.types, "./index.d.ts");
+  assert.equal(packageJson.exports["."].types, "./index.d.ts");
+  assert.match(declaration, /export interface PrintingAdapter/);
+  assert.match(declaration, /getPrinterCapabilities\(systemName: string\)/);
+  assert.match(declaration, /export interface PrinterCapabilityReport/);
+  assert.match(declaration, /export interface WindowsWsdPrinterDiscovery/);
+  assert.match(declaration, /export declare class PrintingError/);
+});
+
 test("declares the root ES module as the package entry point", () => {
   assert.equal(packageJson.main, "./index.mjs");
-  assert.equal(packageJson.exports["."], "./index.mjs");
+  assert.equal(packageJson.exports["."].import, "./index.mjs");
   assert.equal(packageJson.type, "module");
   assert.equal(packageJson.name, "@brightdesk/printing");
 });

@@ -74,6 +74,10 @@ Opening settings does not mean a printer was added. The product must wait for th
 
 **Still outstanding:** broader USB and vendor-specific discovery; Windows native build and physical-printer verification; macOS helper packaging and physical-printer verification; Linux integration and physical-printer verification; and deeper platform-specific capability reporting. The basic shared capability report is implemented, but it is not a promise that every printer or driver exposes every setting.
 
+## Package interface
+
+The package root is exported through `index.mjs` and includes TypeScript declarations in `index.d.ts`. Products should import only from `@brightdesk/printing`; internal files under `src/` are not the public interface. The declarations cover the shared adapter, print requests, discovery results, capability reports and error codes without requiring Electron type imports in product code.
+
 ## Development
 
 Requirements: Node.js **24.22.2**.
