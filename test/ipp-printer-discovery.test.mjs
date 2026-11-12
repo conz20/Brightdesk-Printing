@@ -570,3 +570,22 @@ test("rejects percent-encoded control characters in printer service hostnames", 
 
   assert.deepEqual(printers, []);
 });
+
+
+test("preserves IPv6 printer hosts when deriving the display name", async () => {
+  const printers = await discoverNetworkPrinterServices({
+    platform: "darwin",
+    async runCommand() {
+      return { stdout: "ipps://[2001:db8::25]:631/ipp/print\n" };
+    },
+  });
+
+  assert.deepEqual(printers, [{
+    id: "ipps://[2001:db8::25]:631/ipp/print",
+    displayName: "[2001:db8::25]",
+    uri: "ipps://[2001:db8::25]:631/ipp/print",
+    source: "dns-sd",
+    availability: "discovered",
+    canPrint: false,
+  }]);
+});
