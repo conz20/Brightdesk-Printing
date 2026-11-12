@@ -1,9 +1,13 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
 import { PrintingError } from "./printing-error.mjs";
 
 const execFileAsync = promisify(execFile);
 const SUPPORTED_PLATFORMS = new Set(["darwin", "linux"]);
+const MACOS_BONJOUR_HELPER = fileURLToPath(
+  new URL("../native/macos/brightdesk-ipp-discovery", import.meta.url),
+);
 
 function normalizeIPPService(uri) {
   if (typeof uri !== "string" || uri.trim() === "") return null;
@@ -43,12 +47,26 @@ async function runSystemCommand(command, args, options) {
   return execFileAsync(command, args, options);
 }
 
+function getDiscoveryCommand(platform) {
+  if (platform === "darwin") {
+    return {
+      command: MACOS_BONJOUR_HELPER,
+      args: ["--timeout", "5"],
+    };
+  }
+
+  return {
+    command: "ippfind",
+    args: ["-T", "5", "_ipp._tcp", "_ipps._tcp"],
+  };
+}
+
 /**
- * Finds network IPP services advertised through DNS-SD on macOS and Linux.
+ * Finds IPP/IPPS services advertised through DNS-SD on macOS and Linux.
  *
- * Discovery is deliberately separate from printer installation: a discovered
- * service is not a configured print queue and cannot be selected for printing
- * until the operating system exposes a usable queue.
+ * macOS uses a small helper built against Apple's Foundation/Bonjour APIs.
+ * Linux uses CUPS' ippfind utility. Discovery never installs a queue or driver.
+ * A discovered service remains non-printable until the OS exposes a usable queue.
  */
 export async function discoverIPPPrinters({
   platform = process.platform,
@@ -61,28 +79,29 @@ export async function discoverIPPPrinters({
     );
   }
 
+  const { command, args } = getDiscoveryCommand(platform);
   let result;
   try {
-    result = await runCommand(
-      "ippfind",
-      ["-T", "5", "_ipp._tcp", "_ipps._tcp"],
-      { timeout: 7000, maxBuffer: 1048576, windowsHide: true },
-    );
+    result = await runCommand(command, args, {
+      timeout: 8000,
+      maxBuffer: 1048576,
+      windowsHide: true,
+    });
   } catch (cause) {
     if (cause?.code === "ENOENT") {
+      const utility = platform === "darwin" ? "Brightdesk's bundled Bonjour helper" : "CUPS ippfind";
       throw new PrintingError(
         "PRINTER_DISCOVERY_UNAVAILABLE",
-        "The IPP discovery utility is not available on this computer.",
+        `${utility} is not available. Rebuild or repair the Brightdesk Printing component, then try again.`,
         { cause },
       );
     }
 
-    // ippfind can return exit code 1 when one requested service type has no match.
-    // Preserve any results already written to stdout by the other service type.
-    if (cause?.code === 1) {
+    // ippfind may exit 1 when one service type has no matches. Keep results
+    // already returned for the other service type rather than discarding them.
+    if (platform === "linux" && cause?.code === 1) {
       result = { stdout: cause.stdout ?? "" };
     } else {
-
       throw new PrintingError(
         "PRINTER_DISCOVERY_FAILED",
         "Network printer discovery could not be completed.",
