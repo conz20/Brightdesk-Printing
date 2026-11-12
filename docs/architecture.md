@@ -36,10 +36,10 @@ Brightdesk product
 ## Platform integration model
 
 - **Windows:** use the Windows Print Spooler and supported Windows discovery facilities. Win32 `EnumPrinters` is the native reference for enumerating installed local printers, user connections and supported shared/network printer scopes. If no suitable queue is available, give the user the Windows **Printers & scanners → Add device** workflow, including its manual-add route. Do not silently create queues or install drivers.
-- **macOS:** use Core Printing to obtain the printers available to the local print server. If none is usable, offer the native **System Settings → Printers & Scanners → Add Printer** workflow.
-- **Linux:** use the system print service, commonly CUPS. Use its configured queues and supported discovery backends (including DNS-SD/Bonjour and IPP where available), then direct the user to the desktop printer settings or CUPS administration path when setup is needed.
+- **macOS:** use Core Printing and Electron to enumerate configured queues. The current native helper uses Apple's Network framework to browse Bonjour IPP/IPPS printer services. Each macOS product must bundle the helper and declare Bonjour service types plus a local-network usage description in its Info.plist. If no queue is usable, the user still needs the native **System Settings → Printers & Scanners → Add Printer** workflow.
+- **Linux:** use the system print service, commonly CUPS. Use its configured queues and supported discovery backends (including DNS-SD/Bonjour and IPP where available), then direct the user to desktop printer settings or CUPS administration when setup is needed.
 
-Electron's `webContents.getPrintersAsync()` remains the initial cross-platform enumeration path. Additional native discovery and setup integration must be added as separately testable platform capabilities; documentation must not imply they are already implemented.
+Electron's `webContents.getPrintersAsync()` remains the cross-platform configured-queue enumeration path. Linux IPP discovery and macOS Bonjour discovery are separate capabilities. Native Add Printer hand-off and Windows WSD/DNS-SD discovery still need implementation.
 
 ## Discovery boundaries
 
@@ -58,12 +58,13 @@ Printer discovery is not a guarantee of print capability. A discovered device ma
 
 ## API boundary
 
-The initial public contract is:
+The current adapter contract is:
 
-- `listPrinters()` returns normalized system printer information.
+- `listPrinters()` returns configured system printer information.
+- `discoverNetworkPrinters()` separately returns advertised IPP/IPPS services on supported platforms. A discovery result is not a configured queue.
 - `print(request)` submits the current document using user-visible system settings.
 
-The discovery expansion should add a narrow, explicit capability to open the native printer setup workflow (or return a clear unsupported result where a platform does not permit this). The user must invoke that action. The renderer must not receive raw Electron objects or driver-specific metadata. Products should expose a narrow, validated IPC interface and keep the print operation in the trusted main process.
+A narrow, explicit capability to open the native printer setup workflow is still required (or a clear unsupported result where a platform does not permit it). The user must invoke that action. The renderer must not receive raw Electron objects or driver-specific metadata. Products should expose a narrow, validated IPC interface and keep the print operation in the trusted main process.
 
 ## Delivery result
 
