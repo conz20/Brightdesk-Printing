@@ -509,3 +509,26 @@ test("rejects discovered printer URIs that embed usernames or passwords", async 
 
   assert.deepEqual(printers, []);
 });
+
+
+test("rejects WSD records containing invalid UTF-8 or control characters", async () => {
+  const validDeviceId = Buffer.from("WSD\\\\Office\\\\Printer", "utf8").toString("base64url");
+  const validDisplayName = Buffer.from("WSD Office Printer", "utf8").toString("base64url");
+  const invalidUtf8 = Buffer.from([0xff]).toString("base64url");
+  const controlCharacters = Buffer.from("Printer\\nInjected Record", "utf8").toString("base64url");
+
+  const printers = await discoverNetworkPrinterServices({
+    platform: "win32",
+    async runCommand() {
+      return {
+        stdout: [
+          `WSD\\t${invalidUtf8}\\t${validDisplayName}\\t1\\t0`,
+          `WSD\\t${validDeviceId}\\t${invalidUtf8}\\t1\\t0`,
+          `WSD\\t${validDeviceId}\\t${controlCharacters}\\t1\\t0`,
+        ].join("\\n"),
+      };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
