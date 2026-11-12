@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   test:
-    name: Node.js tests
+    name: Node.js and macOS native tests
     runs-on: [self-hosted, macOS, ARM64, brightdesk-printing-ci]
     timeout-minutes: 10
     steps:
@@ -28,10 +28,8 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Verify native IPP discovery utility
-        run: |
-          command -v ippfind
-          ippfind --version
+      - name: Build native macOS Bonjour discovery helper
+        run: npm run build:macos-discovery
 
       - name: Run test suite
         run: npm test
