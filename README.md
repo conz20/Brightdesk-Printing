@@ -64,7 +64,7 @@ The adapter exposes `openPrinterSettings()` as an explicit, user-invoked setup a
 
 Opening settings does not mean a printer was added. The product must wait for the user to return, then refresh `listPrinters()`.
 
-**Still outstanding:** universal USB/legacy/vendor-specific discovery, Windows native build and physical-printer verification, capability inspection and physical-printer verification. The macOS and Windows native discovery helpers still need their platform CI builds and hardware verification; Linux integration and hardware verification remain pending. No claim is made that every printer is detectable or usable.
+**Still outstanding:** broader USB and vendor-specific discovery; Windows native build and physical-printer verification; macOS helper packaging and physical-printer verification; Linux integration and physical-printer verification; and printer capability inspection. No claim is made that every printer is detectable or usable.
 
 ## Development
 
@@ -76,7 +76,7 @@ Run the test suite:
 npm test
 ```
 
-For a Windows product build, compile the native Bonjour helper from a Visual Studio Developer PowerShell:
+For a Windows product build, compile the combined WinDNS and WSD printer discovery helper from a Visual Studio Developer PowerShell with the Windows SDK and C++/WinRT headers:
 
 ```sh
 npm run build:windows-discovery
@@ -88,7 +88,7 @@ For a macOS product build, compile the native Bonjour helper:
 npm run build:macos-discovery
 ```
 
-The macOS build step requires the Xcode Swift compiler; bundle the generated helper and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and links to the Windows DNS API already supplied by Windows. Bundle the generated helper with the Windows product. The package uses Node.js built-ins and has no runtime npm dependencies.
+The macOS build step requires the Xcode Swift compiler; bundle the generated helper and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward and are also supported by Windows 11; the native helper still needs an actual Windows build and printer test. The package uses Node.js built-ins and has no runtime npm dependencies.
 
 ## Repository boundaries
 
@@ -105,9 +105,6 @@ See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md)
 
 - [Microsoft: EnumPrinters](https://learn.microsoft.com/en-us/windows/win32/printdocs/enumprinters)
 - [Microsoft: Add or install a printer in Windows](https://support.microsoft.com/en-us/windows/hardware/printer/add-or-install-a-printer-in-windows)
-- [Microsoft: Enumerate devices](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/enumerate-devices)
-- [Microsoft: Pair devices](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/pair-devices)
-- [Microsoft: WSD service class IDs](https://learn.microsoft.com/en-us/windows/uwp/devices-sensors/aep-service-class-ids)
 - [Microsoft: Enumerate devices](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/enumerate-devices)
 - [Microsoft: Pair devices](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/pair-devices)
 - [Microsoft: WSD service class IDs](https://learn.microsoft.com/en-us/windows/uwp/devices-sensors/aep-service-class-ids)

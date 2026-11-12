@@ -76,7 +76,7 @@ if (result.refreshRequired) {
 }
 ```
 
-Windows handles any required pairing consent. Its WSDMON port monitor installs the printer queue after successful pairing. Still refresh and verify that the queue appears; do not mark a device ready from the pairing result alone. A cancelled pairing leaves the device unpaired and should be reported as cancelled, not as a failure or successful connection.
+Windows handles any required pairing consent. This uses the Windows 10-and-later device enumeration/pairing APIs and also applies to Windows 11. Its WSDMON port monitor installs the printer queue after successful pairing. Still refresh and verify that the queue appears; do not mark a device ready from the pairing result alone. A cancelled pairing leaves the device unpaired and should be reported as cancelled, not as a failure or successful connection.
 
 ## Discovery and queue distinction
 
