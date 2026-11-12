@@ -64,7 +64,7 @@ function getDiscoveryCommand(platform) {
 /**
  * Finds IPP/IPPS services advertised through DNS-SD on macOS and Linux.
  *
- * macOS uses a small helper built against Apple's Foundation/Bonjour APIs.
+ * macOS uses a small helper built against Apple's Network framework and Bonjour APIs.
  * Linux uses CUPS' ippfind utility. Discovery never installs a queue or driver.
  * A discovered service remains non-printable until the OS exposes a usable queue.
  */
