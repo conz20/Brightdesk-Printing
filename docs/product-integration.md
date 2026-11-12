@@ -60,3 +60,5 @@ The example assumes the product has already verified that a printer is selected 
 - A discovery record has `canPrint: false`; do not pass its URI or ID as a printer name.
 - The product must guide the user to the operating system's Add Printer flow. After the user completes setup, call `listPrinters()` again.
 - If discovery is unsupported or unavailable on a platform, show a clear explanation and offer the native system settings route. Do not silently create a queue or install a driver.
+- For macOS product builds, compile and bundle `native/macos/brightdesk-ipp-discovery` using `npm run build:macos-discovery`; declare `_ipp._tcp`, `_ipps._tcp` and `NSLocalNetworkUsageDescription` in the product app's Info.plist. The product must handle local-network permission being denied.
+- Windows discovery currently returns an explicit unsupported result. Do not hide that limitation or show an empty list as proof that no printer exists.
