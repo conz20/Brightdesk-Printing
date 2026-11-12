@@ -46,11 +46,11 @@ Do not convert a missing status field into a positive readiness claim. A printer
 
 The adapter calls Electron's `webContents.getPrintersAsync()` for configured queues and exposes a separate network discovery operation:
 
-- macOS uses a bundled helper built with Apple's Network framework to find Bonjour-advertised IPP/IPPS services. Product builds must compile and bundle the helper and declare the Bonjour service types plus local-network usage description in the app Info.plist.
-- Linux uses CUPS `ippfind` for IPP/IPPS DNS-SD discovery. If it is not installed, network discovery is unavailable but configured system queues remain available through Electron. Modern IPP-over-USB printers can use the distribution's `ipp-usb` service; legacy USB support remains the responsibility of the Linux distribution's CUPS/udev integration.
-- Windows uses a native WinDNS helper to browse and resolve advertised IPP/IPPS services. Build it with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. The helper still needs a Windows build and physical-printer verification; WSD discovery/pairing is not implemented yet.
+- macOS uses a bundled helper built with Apple's Network framework to find Bonjour-advertised IPP/IPPS and legacy LPD services. Product builds must compile and bundle the helper and declare `_ipp._tcp`, `_ipps._tcp`, `_printer._tcp` plus the local-network usage description in the app Info.plist.
+- Linux uses CUPS `ippfind` for IPP/IPPS and legacy LPD DNS-SD discovery. If it is not installed, network discovery is unavailable but configured system queues remain available through Electron. Modern IPP-over-USB printers can use the distribution's `ipp-usb` service; legacy USB support remains the responsibility of the Linux distribution's CUPS/udev integration.
+- Windows uses a native WinDNS helper to browse and resolve advertised IPP/IPPS and legacy LPD services. Build it with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. The helper still needs a Windows build and physical-printer verification; WSD discovery/pairing is not implemented yet.
 
-A discovered network or IPP-over-USB service is not automatically a configured printer queue and remains unavailable for printing until the operating system exposes a usable queue. Legacy USB/vendor-only devices, capability inspection and real hardware tests remain outstanding. The adapter's native printer-settings hand-off is implemented but still requires platform UI verification. The current implementation does not promise universal detection.
+A discovered IPP/IPPS, LPD or IPP-over-USB service is not automatically a configured printer queue and remains unavailable for printing until the operating system exposes a usable queue. Legacy USB/vendor-only devices, capability inspection and real hardware tests remain outstanding. The adapter's native printer-settings hand-off is implemented but still requires platform UI verification. The current implementation does not promise universal detection.
 
 ## Print completion
 

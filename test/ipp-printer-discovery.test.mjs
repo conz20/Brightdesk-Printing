@@ -78,7 +78,7 @@ test("discovers legacy LPD network printers through CUPS on Linux", async () => 
     platform: "linux",
     async runCommand(command, args) {
       received = { command, args };
-      return { stdout: "lpd://Legacy-Printer.local:515/print\\n" };
+      return { stdout: "lpd://Legacy-Printer.local:515/print\n" };
     },
   });
 

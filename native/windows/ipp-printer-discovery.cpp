@@ -265,7 +265,7 @@ private:
     }
 
     std::array<BrowseContext, 3> browseContexts_{};
-    std::array<DNS_SERVICE_CANCEL, 2> browseCancels_{};
+    std::array<DNS_SERVICE_CANCEL, 3> browseCancels_{};
     std::vector<std::unique_ptr<ResolveContext>> resolveContexts_;
     std::mutex mutex_;
     std::condition_variable resolveCompleted_;
