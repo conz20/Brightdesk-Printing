@@ -92,3 +92,19 @@ test("does not claim IPP DNS-SD discovery is implemented on Windows yet", async 
     { code: "PRINTER_DISCOVERY_UNSUPPORTED" },
   );
 });
+
+
+test("retains IPP results when ippfind exits one after a partial service-type match", async () => {
+  const printers = await discoverIPPPrinters({
+    platform: "linux",
+    async runCommand() {
+      const error = new Error("one service type had no matches");
+      error.code = 1;
+      error.stdout = "ipps://Secure-Printer.local:443/ipp/print\n";
+      throw error;
+    },
+  });
+
+  assert.equal(printers.length, 1);
+  assert.equal(printers[0].displayName, "Secure Printer");
+});
