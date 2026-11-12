@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createElectronPrintAdapter } from "../src/electron-print-adapter.mjs";
-import { createVirtualPrinterRuntime } from "./support/virtual-printer.mjs";
+import { createVirtualPrinterRuntime } from "../test-fixtures/virtual-printer.mjs";
 
 test("runs the configured-printer workflow with a virtual printer and no physical hardware", async () => {
   const virtualPrinter = createVirtualPrinterRuntime({
