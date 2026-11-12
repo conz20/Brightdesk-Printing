@@ -139,7 +139,7 @@ test("uses the native Windows DNS-SD helper for IPP and secure IPP services", as
     platform: "win32",
     async runCommand(command, args, options) {
       received = { command, args, options };
-      return { stdout: "ipp://Windows-Office.local:631/ipp/print\\n" };
+      return { stdout: "ipp://Windows-Office.local:631/ipp/print" };
     },
   });
 
