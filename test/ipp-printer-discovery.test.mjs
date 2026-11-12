@@ -502,7 +502,7 @@ test("rejects discovered printer URIs that embed usernames or passwords", async 
         stdout: [
           "ipp://user:secret@printer.local:631/ipp/print",
           "ipps://user%40example.com:secret@secure-printer.local/ipp/print",
-        ].join("\\n"),
+        ].join("\n"),
       };
     },
   });
