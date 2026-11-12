@@ -27,6 +27,7 @@ All ten Brightdesk customer products use the same shared printing contract:
 ## Example
 
 ```js
+import { shell } from "electron";
 import { createElectronPrintAdapter } from "@brightdesk/printing";
 
 // Create this adapter in the trusted desktop main process.
