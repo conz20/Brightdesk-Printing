@@ -57,7 +57,14 @@ The adapter uses Electron's `webContents.getPrintersAsync()` to read configured 
 
 Discovery results are marked as found but not available for printing (`canPrint: false`) until the user adds the printer through the operating system and Brightdesk can see its configured queue.
 
-**Still outstanding:** universal USB/legacy/vendor-specific discovery, Windows WSD discovery and pairing, native Add Printer hand-off on each platform, capability inspection and physical-printer verification. The Windows helper source is present but still needs a Windows build and hardware verification. No claim is made that every printer is detectable or usable.
+The adapter exposes `openPrinterSettings()` as an explicit, user-invoked setup action:
+- **Windows:** opens Settings → Printers & scanners using the documented `ms-settings:printers` URI.
+- **macOS:** opens System Settings → Printers & Scanners.
+- **Linux:** tries the current desktop's native printer manager (KDE, GNOME or Deepin), then known CUPS printer setup tools. If none is installed, it returns an actionable setup-unavailable error.
+
+Opening settings does not mean a printer was added. The product must wait for the user to return, then refresh `listPrinters()`.
+
+**Still outstanding:** universal USB/legacy/vendor-specific discovery, Windows WSD discovery and pairing, capability inspection and physical-printer verification. The macOS and Windows native discovery helpers still need their platform CI builds and hardware verification; Linux integration and hardware verification remain pending. No claim is made that every printer is detectable or usable.
 
 ## Development
 
