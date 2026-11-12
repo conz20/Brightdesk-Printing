@@ -45,7 +45,7 @@ The repository now contains a small Swift helper using Apple's current Network f
 
 The helper must also be built and bundled by each Brightdesk macOS product build. Its Bonjour service declarations and local-network usage description must be present in the product app's Info.plist. The current PR has not yet verified this helper against a real printer or confirmed every product's packaging configuration.
 
-The adapter now provides a user-invoked native settings hand-off to System Settings → Printers & Scanners. Core Printing also exposes `PMServerLaunchPrinterBrowser` and `PMServerCreatePrinterList` for the local print server, which remain candidates for a deeper native Add Printer experience. Physical printer verification remains follow-up work.
+The adapter now provides a user-invoked native settings hand-off to System Settings → Printers & Scanners. If that URI is unavailable on an older release, it falls back to Electron `shell.openPath()` for the legacy `/System/Library/PreferencePanes/PrintAndFax.prefPane`. Core Printing also exposes `PMServerLaunchPrinterBrowser` and `PMServerCreatePrinterList` for the local print server, which remain candidates for a deeper native Add Printer experience. Physical printer verification remains follow-up work.
 
 ## Linux
 
@@ -125,7 +125,8 @@ No platform may be marked hardware-verified without an actual device test. A suc
 - OpenPrinting, [CUPS command-line printer administration and device backends](https://openprinting.github.io/cups/doc/admin.html)
 - OpenPrinting, [ipp-usb — driverless IPP-over-USB support](https://openprinting.github.io/projects/03-ipp-usb)
 - Printer Working Group, [IPP Everywhere](https://www.pwg.org/ipp/everywhere.html)
-- Electron, [shell.openExternal](https://www.electronjs.org/docs/latest/api/shell)
+- Electron, [shell.openExternal and shell.openPath](https://www.electronjs.org/docs/latest/api/shell)
+- Chromium, [macOS System Settings pane navigation](https://chromium.googlesource.com/chromium/src/+/HEAD/base/mac/mac_util.mm) — current reference for the Printers & Scanners settings identifier
 - Microsoft, [Launch the default Windows app for a URI](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-default-app)
 - Apple Support, [Printers & Scanners settings](https://support.apple.com/guide/mac-help/prtct004/27/mac/27)
 - GNOME, [Set up a local printer](https://help.gnome.org/gnome-help/printing-setup.html)
