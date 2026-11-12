@@ -135,6 +135,48 @@ test("exposes WSD pairing only as an explicit user-invoked adapter operation", a
   assert.equal(selected, printer);
 });
 
+test("exposes safe operating-system capabilities for an installed printer", async () => {
+  let invocation;
+  const adapter = createElectronPrintAdapter({
+    async getPrintersAsync() {
+      return [{
+        name: "Office_Printer",
+        displayName: "Office Printer",
+        options: {
+          "printer-type": "28",
+          "device-uri": "ipps://private-printer.example/ipp/print",
+          "vendor-private-option": "must not escape",
+        },
+      }];
+    },
+  }, {
+    platform: "linux",
+    async runCapabilityCommand(command, args, options) {
+      invocation = { command, args, options };
+      return { stdout: "Duplex/Two-Sided: *None DuplexNoTumble\\n" };
+    },
+  });
+
+  const report = await adapter.getPrinterCapabilities("Office_Printer");
+  assert.equal(invocation.command, "lpoptions");
+  assert.deepEqual(invocation.args, ["-p", "Office_Printer", "-l"]);
+  assert.equal(report.capabilities.color, true);
+  assert.deepEqual(report.capabilities.duplex, {
+    supported: true,
+    modes: ["long-edge"],
+  });
+  assert.equal(JSON.stringify(report).includes("private-printer.example"), false);
+  assert.equal(JSON.stringify(report).includes("vendor-private-option"), false);
+});
+
+test("rejects capability requests when the print runtime is unavailable", async () => {
+  const adapter = createElectronPrintAdapter({});
+  await assert.rejects(
+    adapter.getPrinterCapabilities("Office_Printer"),
+    { code: "PRINTING_UNAVAILABLE" },
+  );
+});
+
 test("opens native Windows printer settings through an explicit adapter action", async () => {
   let opened;
   const adapter = createElectronPrintAdapter({}, {
