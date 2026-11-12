@@ -311,7 +311,7 @@ test("reports user cancellation from the Windows WSD pairing dialog", async () =
   assert.deepEqual(result, { status: "cancelled", protocol: "wsd", refreshRequired: false });
 });
 
-test("does not repeat pairing for a WSD printer Windows already paired", async () => {
+test("rechecks live Windows pairing state instead of trusting a cached paired flag", async () => {
   let invoked = false;
   const result = await pairDiscoveredWsdPrinter({
     id: "wsd:QUJD",
@@ -319,11 +319,32 @@ test("does not repeat pairing for a WSD printer Windows already paired", async (
     isPaired: true,
   }, {
     platform: "win32",
-    async runCommand() { invoked = true; },
+    async runCommand() {
+      invoked = true;
+      return { stdout: "WSD_PAIR_RESULT\tALREADY_PAIRED\n" };
+    },
   });
 
   assert.deepEqual(result, { status: "already-paired", protocol: "wsd", refreshRequired: true });
-  assert.equal(invoked, false);
+  assert.equal(invoked, true);
+});
+
+test("rechecks a WSD printer whose cached state says it cannot pair", async () => {
+  let invoked = false;
+  const result = await pairDiscoveredWsdPrinter({
+    id: "wsd:QUJD",
+    canPair: false,
+    isPaired: false,
+  }, {
+    platform: "win32",
+    async runCommand() {
+      invoked = true;
+      return { stdout: "WSD_PAIR_RESULT\tPAIRED\n" };
+    },
+  });
+
+  assert.deepEqual(result, { status: "paired", protocol: "wsd", refreshRequired: true });
+  assert.equal(invoked, true);
 });
 
 test("refuses WSD pairing when Windows says the printer cannot pair", async () => {
