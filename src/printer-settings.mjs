@@ -15,7 +15,7 @@ function getLinuxPrinterSettingsCommands(env = process.env) {
 
   const kdeCommands = [
     ["systemsettings", ["kcm_printer_manager", "--args", "--add-printer"]],
-    ["kcmshell6", ["kcm_printer_manager", "--add-printer"]],
+    ["kcmshell6", ["kcm_printer_manager", "--args", "--add-printer"]],
   ];
   const gnomeCommands = [["gnome-control-center", ["printers"]]];
   const deepinCommands = [["dde-printer", []]];
@@ -93,11 +93,28 @@ export async function openPrinterSettings({
     try {
       await shell.openExternal(uri, options);
     } catch (cause) {
-      throw new PrintingError(
-        "PRINTER_SETUP_UNAVAILABLE",
-        "The operating system's printer settings could not be opened.",
-        { cause },
-      );
+      if (platform === "darwin") {
+        try {
+          // The legacy Print & Fax preference pane is the macOS 12-and-earlier
+          // destination. Modern macOS releases use the System Settings extension.
+          await shell.openExternal(
+            "x-apple.systempreferences:com.apple.preference.printfax",
+            options,
+          );
+        } catch (fallbackCause) {
+          throw new PrintingError(
+            "PRINTER_SETUP_UNAVAILABLE",
+            "The operating system's printer settings could not be opened.",
+            { cause: fallbackCause },
+          );
+        }
+      } else {
+        throw new PrintingError(
+          "PRINTER_SETUP_UNAVAILABLE",
+          "The operating system's printer settings could not be opened.",
+          { cause },
+        );
+      }
     }
 
     return {
