@@ -273,7 +273,7 @@ export function normalizePrinterCapabilities({
     const color = normalizeColor(colorValues);
     if (color !== null) {
       capabilities.color = color;
-      sources.push(ippColor ? "ipp-printer-attributes" : "cups-options");
+      sources.push(ippColor ? "electron-allowlisted-option-fields" : "cups-options");
     }
   }
 
@@ -286,7 +286,7 @@ export function normalizePrinterCapabilities({
     const duplex = normalizeDuplex(sideValues, sideKind);
     if (duplex) {
       capabilities.duplex = duplex;
-      sources.push(ippSides ? "ipp-printer-attributes" : "cups-options");
+      sources.push(ippSides ? "electron-allowlisted-option-fields" : "cups-options");
     }
   }
 
@@ -295,7 +295,7 @@ export function normalizePrinterCapabilities({
   const media = uniquePaperSizes(ippMedia ?? cupsMedia);
   if (media) {
     capabilities.paperSizes = media;
-    sources.push(ippMedia ? "ipp-printer-attributes" : "cups-options");
+    sources.push(ippMedia ? "electron-allowlisted-option-fields" : "cups-options");
   }
 
   const ippResolutions = cupsPlatform ? getOptionValues(options, ["printer-resolution-supported"]) : null;
@@ -303,14 +303,14 @@ export function normalizePrinterCapabilities({
   const resolutionsDpi = normalizeResolutionList(ippResolutions ?? cupsResolutions);
   if (resolutionsDpi) {
     capabilities.resolutionsDpi = resolutionsDpi;
-    sources.push(ippResolutions ? "ipp-printer-attributes" : "cups-options");
+    sources.push(ippResolutions ? "electron-allowlisted-option-fields" : "cups-options");
   }
 
   const copiesSupported = cupsPlatform ? options["copies-supported"] : undefined;
   const maximumCopies = normalizeMaximumCopies(copiesSupported);
   if (maximumCopies !== null) {
     capabilities.maximumCopies = maximumCopies;
-    sources.push("ipp-printer-attributes");
+    sources.push("electron-allowlisted-option-fields");
   }
 
   if (platform === "win32" && windowsCapabilities !== undefined) {

@@ -62,7 +62,7 @@ test("normalizes supported CUPS paper, duplex, colour and resolution options", (
     maximumCopies: 99,
   });
   assert.equal(report.completeness, "complete");
-  assert.deepEqual(report.sources, ["cups-options", "ipp-printer-attributes"]);
+  assert.deepEqual(report.sources, ["cups-options", "electron-allowlisted-option-fields"]);
 });
 
 test("uses CUPS printer-type flags only for CUPS-backed macOS and Linux queues", () => {

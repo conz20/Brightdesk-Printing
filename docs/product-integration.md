@@ -83,7 +83,9 @@ Windows handles any required pairing consent. This uses the Windows 10-and-later
 Capability reporting is for an installed queue. Request it after the product has selected a printer from `listPrinters()`:
 
 ```js
-const selectedPrinter = printers[0];
+const selectedPrinter = selectedPrinterFromTheProductUI; // user-selected installed queue
+if (!selectedPrinter) return;
+
 const capabilities = await printing.getPrinterCapabilities(selectedPrinter.systemName);
 
 // null means the operating system did not confirm the capability.
