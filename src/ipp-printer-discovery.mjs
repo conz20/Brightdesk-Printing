@@ -24,7 +24,7 @@ function decodeBase64Url(value) {
   }
   // Device IDs and display names are untrusted discovery data. Reject control
   // characters to prevent malformed identities and UI/log line injection.
-  if (text.length === 0 || /[\\u0000-\\u001F\\u007F-\\u009F]/u.test(text)) return null;
+  if (text.length === 0 || /[\u0000-\u001F\u007F-\u009F]/u.test(text)) return null;
   return text;
 }
 
