@@ -707,6 +707,12 @@ public:
         std::vector<std::wstring> errors;
         {
             std::lock_guard<std::mutex> lock(mutex_);
+            // Freeze the externally visible result set at the same time as the
+            // output snapshot. DNS-SD callbacks may finish after the bounded
+            // wait; late results must not change HasResults() after output is
+            // already committed.
+            resultsFinalized_ = true;
+            hasResults_ = !results_.empty();
             output.assign(results_.begin(), results_.end());
             errors = errors_;
         }
@@ -733,7 +739,7 @@ public:
 
     bool HasResults() {
         std::lock_guard<std::mutex> lock(mutex_);
-        return !results_.empty();
+        return hasResults_;
     }
 
     void OnBrowse(DWORD status, BrowseContext* context, PDNS_RECORD records) {
@@ -787,7 +793,9 @@ public:
                     if (escapedPath.front() != '/') uri.push_back('/');
                     uri += escapedPath;
                     std::lock_guard<std::mutex> lock(mutex_);
-                    results_.insert(std::move(uri));
+                    if (!resultsFinalized_) {
+                        results_.insert(std::move(uri));
+                    }
                 }
             }
         } else if (status != ERROR_SUCCESS && status != ERROR_CANCELLED) {
@@ -884,6 +892,8 @@ private:
     size_t pendingResolves_ = 0;
     std::set<std::string> results_;
     std::vector<std::wstring> errors_;
+    bool resultsFinalized_ = false;
+    bool hasResults_ = false;
     bool browseTimedOut_ = false;
     bool resolveTimedOut_ = false;
     int exitCode_ = 0;
