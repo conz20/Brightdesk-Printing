@@ -59,7 +59,7 @@ test("normalizes supported CUPS paper, duplex, colour and resolution options", (
       { x: 600, y: 600 },
       { x: 1200, y: 600 },
     ],
-    maximumCopies: null,
+    maximumCopies: 99,
   });
   assert.equal(report.completeness, "complete");
   assert.deepEqual(report.sources, ["cups-options", "ipp-printer-attributes"]);
@@ -130,7 +130,7 @@ test("normalizes Windows DeviceCapabilities data and labels its source", () => {
   assert.deepEqual(report.capabilities, {
     color: true,
     duplex: { supported: true, modes: null },
-    paperSizes: ["A4", "Letter"],
+    paperSizes: ["A4", "US Letter"],
     resolutionsDpi: [{ x: 300, y: 300 }, { x: 600, y: 1200 }],
     maximumCopies: 99,
   });
