@@ -178,7 +178,7 @@ test("exposes safe operating-system capabilities for an installed printer", asyn
     platform: "linux",
     async runCapabilityCommand(command, args, options) {
       invocation = { command, args, options };
-      return { stdout: "Duplex/Two-Sided: *None DuplexNoTumble\\n" };
+      return { stdout: "Duplex/Two-Sided: *None DuplexNoTumble\n" };
     },
   });
 

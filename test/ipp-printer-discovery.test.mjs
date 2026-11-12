@@ -365,7 +365,7 @@ test("rechecks a WSD printer whose cached state says it cannot pair", async () =
   assert.equal(invoked, true);
 });
 
-test("refuses WSD pairing when Windows says the printer cannot pair", async () => {
+test("uses Windows' live non-pairable result instead of trusting the cached discovery flag", async () => {
   let invoked = false;
   await assert.rejects(
     pairDiscoveredWsdPrinter({
@@ -374,11 +374,17 @@ test("refuses WSD pairing when Windows says the printer cannot pair", async () =
       isPaired: false,
     }, {
       platform: "win32",
-      async runCommand() { invoked = true; },
+      async runCommand() {
+        invoked = true;
+        const error = new Error("Windows reports the device is no longer pairable");
+        error.code = 2;
+        error.stdout = "WSD_PAIR_RESULT\tNOT_PAIRABLE\n";
+        throw error;
+      },
     }),
     { code: "PRINTER_NOT_PAIRABLE" },
   );
-  assert.equal(invoked, false);
+  assert.equal(invoked, true);
 });
 
 test("reports an incomplete Windows WSD recheck as a timeout, not as a missing printer", async () => {

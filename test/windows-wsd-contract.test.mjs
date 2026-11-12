@@ -34,7 +34,7 @@ test("uses the WSD protocol selector and waits for initial DeviceWatcher enumera
   assert.match(nativeHelper, /DeviceInformation::CreateWatcher/);
   assert.match(nativeHelper, /DeviceInformationKind::AssociationEndpoint/);
   assert.match(nativeHelper, /watcher\.EnumerationCompleted/);
-  assert.match(nativeHelper, /enumerationComplete \|\| stopped/);
+  assert.match(nativeHelper, /state->enumerationComplete \|\| state->stopped/);
   assert.match(nativeHelper, /DeviceWatcherStatus::EnumerationCompleted/);
 });
 
@@ -64,7 +64,7 @@ test("exposes a dedicated capabilities command that does not print or alter a qu
 });
 
 test("rechecks the selected present WSD printer before Windows pairing", () => {
-  assert.match(nativeHelper, /device\.Id\(\) == expectedId && IsPresentWsdPrinter\(device\)/);
+  assert.match(nativeHelper, /device\.Id\(\) != expectedId \|\| !IsPresentWsdPrinter\(device\)/);
   assert.match(nativeHelper, /pairing\.PairAsync\(\)\.get\(\)/);
   assert.match(nativeHelper, /DevicePairingResultStatus::Paired/);
   assert.match(nativeHelper, /DevicePairingResultStatus::PairingCanceled/);
@@ -79,14 +79,14 @@ const pairingImplementation = nativeHelper.slice(
 
 test("does not report an incomplete WSD discovery search as a successful empty result", () => {
   assert.match(nativeHelper, /struct WsdDiscoveryResult/);
-  assert.match(nativeHelper, /timedOut = !signaled && !enumerationComplete/);
+  assert.match(nativeHelper, /state->timedOut = !signaled && !state->enumerationComplete/);
   assert.match(nativeHelper, /WINDOWS_PRINTER_DISCOVERY_TIMEOUT/);
   assert.match(nativeHelper, /discovery->HasResults\(\)/);
 });
 
 test("does not report WSD pairing as not-found when DeviceWatcher enumeration times out", () => {
   assert.match(nativeHelper, /struct WsdPrinterLookupResult/);
-  assert.match(nativeHelper, /timedOut = !signaled && !selected\.has_value\(\) && !enumerationComplete/);
+  assert.match(nativeHelper, /state->timedOut = !signaled && !state->selected\.has_value\(\) && !state->enumerationComplete/);
   assert.match(nativeHelper, /WSD_PAIR_RESULT\\tTIMEOUT/);
 });
 
@@ -120,7 +120,7 @@ test("keeps DeviceWatcher callback state alive independently of temporary stack 
 });
 
 test("rechecks a selected network WSD printer with DeviceWatcher instead of snapshot enumeration", () => {
-  assert.match(nativeHelper, /std::optional<DeviceInformation> FindPresentWsdPrinter/);
+  assert.match(nativeHelper, /WsdPrinterLookupResult FindPresentWsdPrinter/);
   assert.match(pairingImplementation, /FindPresentWsdPrinter\(expectedId/);
   assert.doesNotMatch(pairingImplementation, /FindAllAsync/);
 });
@@ -154,7 +154,7 @@ test("waits for Windows DNS-SD browse cancellation callbacks before declaring an
   assert.match(dnsSdDiscovery, /pendingBrowses_/);
   assert.ok(dnsSdDiscovery.includes("FinishBrowse(BrowseContext* context)"));
   assert.ok(dnsSdDiscovery.includes("FinishBrowse(&browseContexts_[index])"));
-  assert.match(dnsSdDiscovery, /DnsServiceBrowseCancel\\(&cancel\\)/);
+  assert.match(dnsSdDiscovery, /DnsServiceBrowseCancel\(&cancel\)/);
   assert.match(dnsSdDiscovery, /allBrowsesCompleted/);
   assert.match(dnsSdDiscovery, /browseTimedOut_/);
 });
