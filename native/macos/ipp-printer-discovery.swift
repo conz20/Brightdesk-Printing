@@ -21,7 +21,7 @@ final class IPPServiceDiscovery {
     }
 
     func run() {
-        for serviceType in ["_ipp._tcp", "_ipps._tcp"] {
+        for serviceType in ["_ipp._tcp", "_ipps._tcp", "_printer._tcp"] {
             let browser = NWBrowser(
                 for: .bonjourWithTXTRecord(type: serviceType, domain: "local."),
                 using: .tcp
@@ -78,7 +78,9 @@ final class IPPServiceDiscovery {
     private func resolve(_ result: NWBrowser.Result, serviceType: String) {
         guard requestedEndpoints.insert(result.endpoint).inserted else { return }
         guard case .bonjour(let txtRecord) = result.metadata else { return }
-        guard let resourcePath = txtRecord["rp"], !resourcePath.isEmpty else { return }
+        let isLegacyLPD = serviceType.hasPrefix("_printer.")
+        let resourcePath = txtRecord["rp"] ?? (isLegacyLPD ? "/" : "")
+        guard !resourcePath.isEmpty else { return }
 
         let connection = NWConnection(to: result.endpoint, using: .tcp)
         connections.append(connection)
@@ -110,7 +112,7 @@ final class IPPServiceDiscovery {
     private func recordURI(host: String, port: UInt16, resourcePath: String, serviceType: String) {
         guard !host.isEmpty, port > 0 else { return }
         var components = URLComponents()
-        components.scheme = serviceType.hasPrefix("_ipps.") ? "ipps" : "ipp"
+        components.scheme = serviceType.hasPrefix("_ipps.") ? "ipps" : (serviceType.hasPrefix("_printer.") ? "lpd" : "ipp")
         components.host = host
         components.port = Int(port)
         components.path = resourcePath.hasPrefix("/") ? resourcePath : "/" + resourcePath

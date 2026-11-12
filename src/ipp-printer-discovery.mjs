@@ -12,7 +12,7 @@ const WINDOWS_BONJOUR_HELPER = fileURLToPath(
   new URL("../native/windows/brightdesk-ipp-discovery.exe", import.meta.url),
 );
 
-function normalizeIPPService(uri) {
+function normalizePrinterService(uri) {
   if (typeof uri !== "string" || uri.trim() === "") return null;
 
   const normalizedURI = uri.trim();
@@ -23,7 +23,7 @@ function normalizeIPPService(uri) {
     return null;
   }
 
-  if (!["ipp:", "ipps:"].includes(parsed.protocol) || !parsed.hostname) return null;
+  if (!["ipp:", "ipps:", "lpd:"].includes(parsed.protocol) || !parsed.hostname) return null;
 
   const authority = normalizedURI.match(/^[a-z][a-z0-9+.-]*:\/\/([^/:?#]+)/i)?.[1] ?? parsed.hostname;
   let displayName;
@@ -40,7 +40,7 @@ function normalizeIPPService(uri) {
     id: normalizedURI,
     displayName: displayName || "Network printer",
     uri: normalizedURI,
-    source: "ipp-dns-sd",
+    source: "dns-sd",
     availability: "discovered",
     canPrint: false,
   };
@@ -67,19 +67,19 @@ function getDiscoveryCommand(platform) {
 
   return {
     command: "ippfind",
-    args: ["-T", "5", "_ipp._tcp", "_ipps._tcp"],
+    args: ["-T", "5", "_ipp._tcp", "_ipps._tcp", "_printer._tcp"],
   };
 }
 
 /**
- * Finds IPP/IPPS services advertised through DNS-SD on macOS, Windows and Linux.
+ * Finds IPP/IPPS and legacy LPD services advertised through DNS-SD on macOS, Windows and Linux.
  *
  * macOS and Windows use small helpers built against each platform's native
  * Bonjour/DNS-SD APIs. Linux uses CUPS' ippfind utility. Discovery never installs
  * a queue or driver.
  * A discovered service remains non-printable until the OS exposes a usable queue.
  */
-export async function discoverIPPPrinters({
+export async function discoverNetworkPrinterServices({
   platform = process.platform,
   runCommand = runSystemCommand,
 } = {}) {
@@ -149,9 +149,12 @@ export async function discoverIPPPrinters({
 
   const discovered = new Map();
   for (const line of String(result?.stdout ?? "").split(/\r?\n/)) {
-    const printer = normalizeIPPService(line);
+    const printer = normalizePrinterService(line);
     if (printer) discovered.set(printer.id, printer);
   }
 
   return [...discovered.values()];
 }
+
+// Retain the original export name for early adopters of the draft package.
+export const discoverIPPPrinters = discoverNetworkPrinterServices;

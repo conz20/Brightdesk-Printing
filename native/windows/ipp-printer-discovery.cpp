@@ -65,7 +65,7 @@ struct Discovery;
 
 struct BrowseContext {
     Discovery* owner = nullptr;
-    bool secure = false;
+    std::string scheme;
 };
 
 struct ResolveContext {
@@ -78,12 +78,14 @@ struct ResolveContext {
 class Discovery {
 public:
     void Run(DWORD timeoutMs) {
-        browseContexts_[0] = { this, false };
-        browseContexts_[1] = { this, true };
+        browseContexts_[0] = { this, "ipp" };
+        browseContexts_[1] = { this, "ipps" };
+        browseContexts_[2] = { this, "lpd" };
 
-        const std::array<std::wstring, 2> queryNames = {
+        const std::array<std::wstring, 3> queryNames = {
             L"_ipp._tcp.local",
-            L"_ipps._tcp.local"
+            L"_ipps._tcp.local",
+            L"_printer._tcp.local"
         };
 
         for (size_t index = 0; index < queryNames.size(); ++index) {
@@ -147,7 +149,7 @@ public:
                 if (record->wType != DNS_TYPE_PTR) continue;
                 const wchar_t* instance = record->Data.PTR.pNameHost;
                 if (instance == nullptr || *instance == L'\0') continue;
-                Resolve(instance, context->secure);
+                Resolve(instance, context->scheme);
             }
         } else if (status != ERROR_SUCCESS && status != ERROR_CANCELLED) {
             AddError(L"Bonjour browse callback returned status " + std::to_wstring(status));
@@ -171,6 +173,11 @@ public:
                     resourcePath = instance->values[index];
                     break;
                 }
+            }
+
+            if (resourcePath.empty() && context->scheme == "lpd") {
+                // CUPS' LPD discovery uses "/" when the TXT record omits rp.
+                resourcePath = L"/";
             }
 
             if (!resourcePath.empty()) {
@@ -221,11 +228,11 @@ private:
         }
     }
 
-    void Resolve(const std::wstring& serviceName, bool secure) {
+    void Resolve(const std::wstring& serviceName, const std::string& scheme) {
         auto context = std::make_unique<ResolveContext>();
         context->owner = this;
         context->serviceName = serviceName;
-        context->scheme = secure ? "ipps" : "ipp";
+        context->scheme = scheme;
         ResolveContext* rawContext = context.get();
 
         {
@@ -257,7 +264,7 @@ private:
         errors_.push_back(message);
     }
 
-    std::array<BrowseContext, 2> browseContexts_{};
+    std::array<BrowseContext, 3> browseContexts_{};
     std::array<DNS_SERVICE_CANCEL, 2> browseCancels_{};
     std::vector<std::unique_ptr<ResolveContext>> resolveContexts_;
     std::mutex mutex_;
