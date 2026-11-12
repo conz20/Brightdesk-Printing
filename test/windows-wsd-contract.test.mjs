@@ -34,6 +34,24 @@ test("uses the WSD protocol selector and waits for initial DeviceWatcher enumera
   assert.match(nativeHelper, /DeviceWatcherStatus::EnumerationCompleted/);
 });
 
+test("queries installed Windows printer capabilities through DeviceCapabilitiesW", () => {
+  assert.match(nativeHelper, /OpenPrinterW\(/);
+  assert.match(nativeHelper, /GetPrinterW\(/);
+  assert.match(nativeHelper, /DeviceCapabilitiesW\(/);
+  assert.match(nativeHelper, /DC_COLORDEVICE/);
+  assert.match(nativeHelper, /DC_DUPLEX/);
+  assert.match(nativeHelper, /DC_COPIES/);
+  assert.match(nativeHelper, /DC_PAPERNAMES/);
+  assert.match(nativeHelper, /DC_ENUMRESOLUTIONS/);
+  assert.match(nativeHelper, /ClosePrinter\(/);
+});
+
+test("exposes a dedicated capabilities command that does not print or alter a queue", () => {
+  assert.match(nativeHelper, /wcscmp\(argv\[1\], L"--capabilities"\)/);
+  assert.match(nativeHelper, /QueryPrinterCapabilities\(/);
+  assert.match(nativeHelper, /Base64UrlDecode\(encodedPrinterName\)/);
+});
+
 test("rechecks the selected present WSD printer before Windows pairing", () => {
   assert.match(nativeHelper, /device\.Id\(\) == expectedId && IsPresentWsdPrinter\(device\)/);
   assert.match(nativeHelper, /pairing\.PairAsync\(\)\.get\(\)/);

@@ -324,7 +324,7 @@ int QueryPrinterCapabilities(const std::string& encodedPrinterName) {
     }
 
     ClosePrinter(printerHandle);
-    std::cout << json << '\\n';
+    std::cout << json << '\n';
     return 0;
 }
 
