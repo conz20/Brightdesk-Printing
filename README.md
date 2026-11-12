@@ -49,9 +49,15 @@ Do not say that no printer exists. The truthful statement is that the available 
 
 ## Current implementation and remaining work
 
-The initial adapter uses Electron's `webContents.getPrintersAsync()` to read the system printer list. It validates print requests and submits through the visible operating-system print dialog.
+The adapter uses Electron's `webContents.getPrintersAsync()` to read configured system queues, validates print requests and submits through the visible operating-system print dialog. It also exposes a separate `discoverNetworkPrinters()` operation:
 
-**Current limitation:** this first adapter lists printers already exposed to Electron by the operating system. It does not yet independently discover every unconfigured device, and it does not yet open the operating system's native Add Printer screen. The broader discovery and native-setup fallback described above are required follow-up capabilities, not features that this initial implementation already provides.
+- **macOS:** Apple Network framework Bonjour helper for advertised IPP/IPPS network printers. Build it with `npm run build:macos-discovery` and bundle the generated helper with each macOS product. The product app's Info.plist must declare `_ipp._tcp`, `_ipps._tcp` and `NSLocalNetworkUsageDescription`.
+- **Linux:** CUPS `ippfind` for advertised IPP/IPPS printers. The system utility must be present.
+- **Windows:** native WSD/DNS-SD discovery is not implemented yet; the current network-discovery call returns a clear unsupported result.
+
+Discovery results are marked as found but not available for printing (`canPrint: false`) until the user adds the printer through the operating system and Brightdesk can see its configured queue.
+
+**Still outstanding:** universal USB/legacy/vendor-specific discovery, native Add Printer hand-off on each platform, Windows WSD/DNS-SD implementation, capability inspection and physical-printer verification. No claim is made that every printer is detectable or usable.
 
 ## Development
 
@@ -63,7 +69,13 @@ Run the test suite:
 npm test
 ```
 
-The package uses Node.js built-ins and has no runtime npm dependencies.
+For a macOS product build, compile the native Bonjour helper:
+
+```sh
+npm run build:macos-discovery
+```
+
+This build step requires the Xcode Swift compiler. Bundle the generated helper with the product and include the Bonjour/local-network declarations in the product app's Info.plist. The package uses Node.js built-ins and has no runtime npm dependencies.
 
 ## Repository boundaries
 
