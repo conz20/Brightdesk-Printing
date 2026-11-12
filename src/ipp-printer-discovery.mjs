@@ -72,7 +72,7 @@ function getDiscoveryCommand(platform) {
 }
 
 /**
- * Finds IPP/IPPS services advertised through DNS-SD on macOS and Linux.
+ * Finds IPP/IPPS services advertised through DNS-SD on macOS, Windows and Linux.
  *
  * macOS and Windows use small helpers built against each platform's native
  * Bonjour/DNS-SD APIs. Linux uses CUPS' ippfind utility. Discovery never installs
@@ -108,6 +108,14 @@ export async function discoverIPPPrinters({
       throw new PrintingError(
         "PRINTER_DISCOVERY_UNAVAILABLE",
         `${utility} is not available. Rebuild or repair the Brightdesk Printing component, then try again.`,
+        { cause },
+      );
+    }
+
+    if (platform === "win32" && String(cause?.stderr ?? "").includes("WINDOWS_PRINTER_DISCOVERY_FAILED")) {
+      throw new PrintingError(
+        "PRINTER_DISCOVERY_FAILED",
+        "Windows could not complete IPP network printer discovery. Check that the computer is connected to the network and that local network discovery is allowed.",
         { cause },
       );
     }
