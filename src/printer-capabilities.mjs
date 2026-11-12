@@ -48,7 +48,13 @@ function uniquePaperSizes(values) {
   for (const value of values) {
     if (typeof value !== "string") continue;
     const label = value.trim();
-    if (!/^[A-Za-z0-9_. -]{1,64}$/.test(label) || seen.has(label.toLowerCase())) continue;
+    if (
+      label.length === 0
+      || label.length > 64
+      || !/^[\p{L}\p{N}]/u.test(label)
+      || /[<>\u0000-\u001F\u007F-\u009F]/u.test(label)
+      || seen.has(label.toLowerCase())
+    ) continue;
     seen.add(label.toLowerCase());
     output.push(label);
     if (output.length >= MAX_LIST_ITEMS) break;

@@ -154,7 +154,7 @@ test("rejects malformed capability values instead of exposing them", () => {
       color: "yes",
       duplex: 1,
       maximumCopies: -4,
-      paperSizes: ["A4", "bad value with spaces", 42],
+      paperSizes: ["A4", "A4 (210 × 297 mm)", "\u0001Invalid", 42],
       resolutionsDpi: [{ x: 300, y: 300 }, { x: -1, y: 600 }],
     },
   });
@@ -162,7 +162,7 @@ test("rejects malformed capability values instead of exposing them", () => {
   assert.deepEqual(report.capabilities, {
     color: null,
     duplex: { supported: null, modes: null },
-    paperSizes: ["A4"],
+    paperSizes: ["A4", "A4 (210 × 297 mm)"],
     resolutionsDpi: [{ x: 300, y: 300 }],
     maximumCopies: null,
   });

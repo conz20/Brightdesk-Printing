@@ -7,6 +7,10 @@ const nativeHelperPath = fileURLToPath(
   new URL("../native/windows/ipp-printer-discovery.cpp", import.meta.url),
 );
 const nativeHelper = await readFile(nativeHelperPath, "utf8");
+const buildScriptPath = fileURLToPath(
+  new URL("../tools/build-windows-printer-discovery.ps1", import.meta.url),
+);
+const buildScript = await readFile(buildScriptPath, "utf8");
 
 test("reads the Windows AEP printer category as a boxed String array", () => {
   assert.match(nativeHelper, /PropertyType::StringArray/);
@@ -38,6 +42,7 @@ test("includes the official Windows graphics and spooler declarations for capabi
   assert.match(nativeHelper, /#include <wingdi\.h>/);
   assert.match(nativeHelper, /#include <winspool\.h>/);
   assert.match(nativeHelper, /#pragma comment\(lib, "winspool\.lib"\)/);
+  assert.match(buildScript, /dnsapi\.lib windowsapp\.lib winspool\.lib/);
 });
 
 test("queries installed Windows printer capabilities through DeviceCapabilitiesW", () => {
