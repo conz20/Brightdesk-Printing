@@ -18,9 +18,10 @@ function normalizeIPPService(uri) {
 
   if (!["ipp:", "ipps:"].includes(parsed.protocol) || !parsed.hostname) return null;
 
+  const authority = normalizedURI.match(/^[a-z][a-z0-9+.-]*:\/\/([^/:?#]+)/i)?.[1] ?? parsed.hostname;
   let displayName;
   try {
-    displayName = decodeURIComponent(parsed.hostname)
+    displayName = decodeURIComponent(authority)
       .replace(/\.local\.?$/i, "")
       .replaceAll("-", " ")
       .trim();
