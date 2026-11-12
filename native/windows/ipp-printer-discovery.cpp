@@ -155,10 +155,17 @@ std::wstring Utf8ToWide(const std::string& value) {
 bool IsPresentWsdPrinter(const DeviceInformation& device) {
     const auto properties = device.Properties();
 
+    // AEP Category is a boxed String[] (IPropertyValue), not an IVectorView.
     const auto categoryValue = properties.TryLookup(L"System.Devices.Aep.Category");
-    const auto categories = categoryValue.try_as<
-        winrt::Windows::Foundation::Collections::IVectorView<winrt::hstring>>();
-    if (!categories) return false;
+    const auto categoryProperty =
+        categoryValue.try_as<winrt::Windows::Foundation::IPropertyValue>();
+    if (!categoryProperty ||
+        categoryProperty.Type() != winrt::Windows::Foundation::PropertyType::StringArray) {
+        return false;
+    }
+
+    winrt::com_array<winrt::hstring> categories;
+    categoryProperty.GetStringArray(categories);
 
     bool isPrinter = false;
     for (const auto& category : categories) {
@@ -169,9 +176,13 @@ bool IsPresentWsdPrinter(const DeviceInformation& device) {
     }
     if (!isPrinter) return false;
 
+    // AEP IsPresent is a boxed Boolean and excludes cached/offline endpoints.
     const auto presentValue = properties.TryLookup(L"System.Devices.Aep.IsPresent");
-    const auto present = presentValue.try_as<winrt::Windows::Foundation::IReference<bool>>();
-    return present && present.Value();
+    const auto presentProperty =
+        presentValue.try_as<winrt::Windows::Foundation::IPropertyValue>();
+    return presentProperty &&
+        presentProperty.Type() == winrt::Windows::Foundation::PropertyType::Boolean &&
+        presentProperty.GetBoolean();
 }
 
 std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
