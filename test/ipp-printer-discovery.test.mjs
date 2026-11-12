@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
-import { discoverNetworkPrinterServices } from "../src/ipp-printer-discovery.mjs";
+import { discoverNetworkPrinterServices, pairDiscoveredWsdPrinter } from "../src/ipp-printer-discovery.mjs";
 
 const macOSHelperPath = fileURLToPath(
   new URL("../native/macos/brightdesk-ipp-discovery", import.meta.url),
@@ -201,6 +201,101 @@ test("parses legacy LPD services returned by the Windows native helper", async (
     availability: "discovered",
     canPrint: false,
   }]);
+});
+
+test("includes WSD printers from Windows Device Enumeration without marking them printable", async () => {
+  const deviceId = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
+  const displayName = "V1NEIE9mZmljZSBQcmludGVy";
+  const printers = await discoverNetworkPrinterServices({
+    platform: "win32",
+    async runCommand() {
+      return { stdout: `WSD\\t${deviceId}\\t${displayName}\\t1\\t0\\n` };
+    },
+  });
+
+  assert.deepEqual(printers, [{
+    id: `wsd:${deviceId}`,
+    displayName: "WSD Office Printer",
+    source: "windows-wsd",
+    protocol: "wsd",
+    availability: "discovered",
+    canPair: true,
+    isPaired: false,
+    canPrint: false,
+  }]);
+});
+
+test("ignores malformed WSD records from the native Windows helper", async () => {
+  const printers = await discoverNetworkPrinterServices({
+    platform: "win32",
+    async runCommand() {
+      return { stdout: "WSD\\tnot-base64\\t\\t2\\t0\\n" };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
+
+test("pairs only a discovered WSD endpoint through the native Windows helper", async () => {
+  const deviceId = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
+  const printer = {
+    id: `wsd:${deviceId}`,
+    displayName: "WSD Office Printer",
+    protocol: "wsd",
+    canPair: true,
+    isPaired: false,
+  };
+  let received;
+  const result = await pairDiscoveredWsdPrinter(printer, {
+    platform: "win32",
+    async runCommand(command, args, options) {
+      received = { command, args, options };
+      return { stdout: "WSD_PAIR_RESULT\\tPAIRED\\n" };
+    },
+  });
+
+  assert.equal(received.command, windowsHelperPath);
+  assert.deepEqual(received.args, ["--pair-wsd", deviceId]);
+  assert.deepEqual(received.options, { timeout: 120000, maxBuffer: 1048576, windowsHide: true });
+  assert.deepEqual(result, { status: "paired", protocol: "wsd", refreshRequired: true });
+});
+
+test("does not invoke Windows pairing for arbitrary or malformed printer IDs", async () => {
+  let invoked = false;
+  await assert.rejects(
+    pairDiscoveredWsdPrinter({ id: "wsd:../not-a-device", canPair: true }, {
+      platform: "win32",
+      async runCommand() { invoked = true; },
+    }),
+    { code: "INVALID_PRINTER_SELECTION" },
+  );
+  assert.equal(invoked, false);
+});
+
+test("reports user cancellation from the Windows WSD pairing dialog", async () => {
+  const deviceId = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
+  const result = await pairDiscoveredWsdPrinter({
+    id: `wsd:${deviceId}`,
+    canPair: true,
+    isPaired: false,
+  }, {
+    platform: "win32",
+    async runCommand() {
+      const error = new Error("pairing was canceled");
+      error.code = 2;
+      error.stdout = "WSD_PAIR_RESULT\\tCANCELED\\n";
+      throw error;
+    },
+  });
+
+  assert.deepEqual(result, { status: "cancelled", protocol: "wsd", refreshRequired: false });
+});
+
+test("rejects WSD pairing on non-Windows platforms", async () => {
+  await assert.rejects(
+    pairDiscoveredWsdPrinter({ id: "wsd:QUJD", canPair: true }, { platform: "darwin" }),
+    { code: "PRINTER_PAIRING_UNSUPPORTED" },
+  );
 });
 
 test("rejects platforms without a native discovery implementation", async () => {

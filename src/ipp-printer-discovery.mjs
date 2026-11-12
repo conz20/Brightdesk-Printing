@@ -12,6 +12,37 @@ const WINDOWS_BONJOUR_HELPER = fileURLToPath(
   new URL("../native/windows/brightdesk-ipp-discovery.exe", import.meta.url),
 );
 
+function decodeBase64Url(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,8192}$/.test(value)) return null;
+  const decoded = Buffer.from(value, "base64url");
+  if (decoded.toString("base64url") !== value) return null;
+  const text = decoded.toString("utf8");
+  if (text.length === 0 || text.includes("\\0")) return null;
+  return text;
+}
+
+function normalizeWindowsWsdService(line) {
+  const [recordType, encodedId, encodedName, canPair, isPaired, extra] = line.split("\\t");
+  if (recordType !== "WSD" || extra !== undefined || !["0", "1"].includes(canPair) || !["0", "1"].includes(isPaired)) {
+    return null;
+  }
+
+  const deviceId = decodeBase64Url(encodedId);
+  const displayName = decodeBase64Url(encodedName);
+  if (!deviceId || !displayName) return null;
+
+  return {
+    id: `wsd:${encodedId}`,
+    displayName,
+    source: "windows-wsd",
+    protocol: "wsd",
+    availability: "discovered",
+    canPair: canPair === "1",
+    isPaired: isPaired === "1",
+    canPrint: false,
+  };
+}
+
 function normalizePrinterService(uri) {
   if (typeof uri !== "string" || uri.trim() === "") return null;
 
@@ -148,12 +179,87 @@ export async function discoverNetworkPrinterServices({
   }
 
   const discovered = new Map();
-  for (const line of String(result?.stdout ?? "").split(/\r?\n/)) {
-    const printer = normalizePrinterService(line);
+  for (const line of String(result?.stdout ?? "").split(/\\r?\\n/)) {
+    const printer = platform === "win32" && line.startsWith("WSD\\t")
+      ? normalizeWindowsWsdService(line)
+      : normalizePrinterService(line);
     if (printer) discovered.set(printer.id, printer);
   }
 
-  return [...discovered.values()];
+  return [...discovered.values()];  return [...discovered.values()];
+}
+
+
+export async function pairDiscoveredWsdPrinter(printer, {
+  platform = process.platform,
+  runCommand = runSystemCommand,
+} = {}) {
+  if (platform !== "win32") {
+    throw new PrintingError(
+      "PRINTER_PAIRING_UNSUPPORTED",
+      "Windows WSD printer pairing is only available on Windows.",
+    );
+  }
+
+  if (!printer || typeof printer !== "object" || typeof printer.id !== "string" || !printer.id.startsWith("wsd:")) {
+    throw new PrintingError("INVALID_PRINTER_SELECTION", "Select a WSD printer discovered by Brightdesk before pairing.");
+  }
+
+  const encodedId = printer.id.slice(4);
+  if (!decodeBase64Url(encodedId)) {
+    throw new PrintingError("INVALID_PRINTER_SELECTION", "The selected WSD printer reference is invalid.");
+  }
+
+  if (printer.isPaired === true) {
+    return { status: "already-paired", protocol: "wsd", refreshRequired: true };
+  }
+
+  if (printer.canPair !== true) {
+    throw new PrintingError("PRINTER_NOT_PAIRABLE", "Windows does not currently allow this WSD printer to be paired.");
+  }
+
+  let result;
+  try {
+    result = await runCommand(WINDOWS_BONJOUR_HELPER, ["--pair-wsd", encodedId], {
+      timeout: 120000,
+      maxBuffer: 1048576,
+      windowsHide: true,
+    });
+  } catch (cause) {
+    const output = String(cause?.stdout ?? "");
+    if (output.includes("WSD_PAIR_RESULT\\tCANCELED")) {
+      return { status: "cancelled", protocol: "wsd", refreshRequired: false };
+    }
+    if (output.includes("WSD_PAIR_RESULT\\tNOT_FOUND")) {
+      throw new PrintingError("PRINTER_NOT_FOUND", "Windows could no longer find the selected WSD printer. Search again and retry.", { cause });
+    }
+    if (output.includes("WSD_PAIR_RESULT\\tNOT_PAIRABLE")) {
+      throw new PrintingError("PRINTER_NOT_PAIRABLE", "Windows reports that this WSD printer cannot be paired.", { cause });
+    }
+    throw new PrintingError("PRINTER_PAIRING_FAILED", "Windows could not pair the selected WSD printer.", { cause });
+  }
+
+  const status = String(result?.stdout ?? "").split(/\\r?\\n/)
+    .find((line) => line.startsWith("WSD_PAIR_RESULT\\t"))
+    ?.split("\\t")[1];
+
+  if (status === "PAIRED") {
+    return { status: "paired", protocol: "wsd", refreshRequired: true };
+  }
+  if (status === "ALREADY_PAIRED") {
+    return { status: "already-paired", protocol: "wsd", refreshRequired: true };
+  }
+  if (status === "CANCELED") {
+    return { status: "cancelled", protocol: "wsd", refreshRequired: false };
+  }
+  if (status === "NOT_FOUND") {
+    throw new PrintingError("PRINTER_NOT_FOUND", "Windows could no longer find the selected WSD printer. Search again and retry.");
+  }
+  if (status === "NOT_PAIRABLE") {
+    throw new PrintingError("PRINTER_NOT_PAIRABLE", "Windows reports that this WSD printer cannot be paired.");
+  }
+
+  throw new PrintingError("PRINTER_PAIRING_FAILED", "Windows could not pair the selected WSD printer.");
 }
 
 // Retain the original export name for early adopters of the draft package.

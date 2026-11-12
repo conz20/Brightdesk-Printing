@@ -1,6 +1,6 @@
 import { PrintingError } from "./printing-error.mjs";
 import { normalizePrintRequest } from "./validate-print-request.mjs";
-import { discoverNetworkPrinterServices } from "./ipp-printer-discovery.mjs";
+import { discoverNetworkPrinterServices, pairDiscoveredWsdPrinter } from "./ipp-printer-discovery.mjs";
 import { openPrinterSettings as openNativePrinterSettings } from "./printer-settings.mjs";
 
 function assertLiveWebContents(webContents, methodName) {
@@ -101,6 +101,7 @@ export async function submitPrintJob(webContents, input) {
 
 export function createElectronPrintAdapter(webContents, {
   discoverNetworkPrinters = discoverNetworkPrinterServices,
+  pairNetworkPrinter = pairDiscoveredWsdPrinter,
   platform = process.platform,
   shell,
   env = process.env,
@@ -109,6 +110,7 @@ export function createElectronPrintAdapter(webContents, {
   return Object.freeze({
     listPrinters: () => listSystemPrinters(webContents),
     discoverNetworkPrinters: () => discoverNetworkPrinters(),
+    pairNetworkPrinter: (printer) => pairNetworkPrinter(printer, { platform }),
     openPrinterSettings: () => openNativePrinterSettings({
       platform,
       shell,

@@ -116,6 +116,25 @@ test("exposes network discovery separately from configured printer queues", asyn
 });
 
 
+test("exposes WSD pairing only as an explicit user-invoked adapter operation", async () => {
+  let selected;
+  const printer = { id: "wsd:QUJD", canPair: true, isPaired: false };
+  const adapter = createElectronPrintAdapter({}, {
+    platform: "win32",
+    async pairNetworkPrinter(value) {
+      selected = value;
+      return { status: "paired", protocol: "wsd", refreshRequired: true };
+    },
+  });
+
+  assert.deepEqual(await adapter.pairNetworkPrinter(printer), {
+    status: "paired",
+    protocol: "wsd",
+    refreshRequired: true,
+  });
+  assert.equal(selected, printer);
+});
+
 test("opens native Windows printer settings through an explicit adapter action", async () => {
   let opened;
   const adapter = createElectronPrintAdapter({}, {
