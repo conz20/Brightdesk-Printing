@@ -63,6 +63,17 @@ The example assumes the product has already verified that a printer is selected 
 
 
 
+### Print submission result
+
+A successful `print()` call returns `status: "submitted"` and a `requestedPrinterName` field. Treat that field only as the exact system queue name Brightdesk passed to Electron before opening the visible print dialog:
+
+- When a queue was explicitly requested, `requestedPrinterName` echoes that requested queue name. It is not a receipt confirming the final destination; the user can choose a different printer in the system dialog.
+- When Brightdesk did not request a specific queue, `requestedPrinterName` is `null`. Do not infer which default printer the user selected.
+- Tell the user that the operating system accepted the submission, not that a particular printer received it or that pages physically printed.
+
+Keep the product's selected-printer UI state separate from the submission result. Do not label `requestedPrinterName` as the confirmed destination or use it as proof of physical completion.
+
+
 ### Windows WSD pairing
 
 Show an explicit Add/Pair action for a WSD printer discovery result. The `canPair` and `isPaired` fields are snapshots from discovery time; the printer can change state before the user acts. They may inform the initial UI label, but they must not be treated as the final eligibility check or used to skip the native pairing operation after the user selects the device.
