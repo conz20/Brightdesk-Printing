@@ -210,14 +210,6 @@ export async function pairDiscoveredWsdPrinter(printer, {
     throw new PrintingError("INVALID_PRINTER_SELECTION", "The selected WSD printer reference is invalid.");
   }
 
-  if (printer.isPaired === true) {
-    return { status: "already-paired", protocol: "wsd", refreshRequired: true };
-  }
-
-  if (printer.canPair !== true) {
-    throw new PrintingError("PRINTER_NOT_PAIRABLE", "Windows does not currently allow this WSD printer to be paired.");
-  }
-
   let result;
   try {
     result = await runCommand(WINDOWS_BONJOUR_HELPER, ["--pair-wsd", encodedId], {
