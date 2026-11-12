@@ -125,7 +125,9 @@ export async function discoverNetworkPrinterServices({
   let result;
   try {
     result = await runCommand(command, args, {
-      timeout: 15000,
+      // The Windows helper's browse, WSD watcher and resolve cleanup waits can
+      // total about 14 seconds. Leave process-start and scheduler headroom.
+      timeout: platform === "win32" ? 20000 : 15000,
       maxBuffer: 1048576,
       windowsHide: true,
     });
