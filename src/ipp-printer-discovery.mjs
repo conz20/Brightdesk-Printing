@@ -76,7 +76,9 @@ function normalizePrinterService(uri) {
 
   let displayName;
   try {
-    displayName = decodeURIComponent(authority)
+    const decodedAuthority = decodeURIComponent(authority);
+    if (/[ \u0000-\u001F\u007F-\u009F]/u.test(decodedAuthority)) return null;
+    displayName = decodedAuthority
       .replace(/\.local\.?$/i, "")
       .replaceAll("-", " ")
       .trim();
