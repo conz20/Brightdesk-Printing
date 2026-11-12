@@ -8,6 +8,7 @@
     "node": "24.22.2"
   },
   "scripts": {
+    "build:macos-discovery": "bash tools/build-macos-printer-discovery.sh",
     "test": "node --test"
   }
 }
