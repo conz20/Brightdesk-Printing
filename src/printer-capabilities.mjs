@@ -41,6 +41,21 @@ function uniqueTokens(values) {
   return output.length > 0 ? output : null;
 }
 
+function uniquePaperSizes(values) {
+  if (!Array.isArray(values)) return null;
+  const output = [];
+  const seen = new Set();
+  for (const value of values) {
+    if (typeof value !== "string") continue;
+    const label = value.trim();
+    if (!/^[A-Za-z0-9_. -]{1,64}$/.test(label) || seen.has(label.toLowerCase())) continue;
+    seen.add(label.toLowerCase());
+    output.push(label);
+    if (output.length >= MAX_LIST_ITEMS) break;
+  }
+  return output.length > 0 ? output : null;
+}
+
 function splitOptionValues(value) {
   if (Array.isArray(value)) {
     return value.filter((item) => typeof item === "string");
@@ -116,12 +131,8 @@ function normalizeDuplex(values, kind) {
   }
 
   const explicitlySimplex = ["none", "off", "false", "one-sided", "simplex"].some((value) => normalized.has(value));
-  if (modes.length > 0) {
-    return { supported: true, modes };
-  }
-  if (explicitlySimplex) {
-    return { supported: false, modes: [] };
-  }
+  if (modes.length > 0) return { supported: true, modes };
+  if (explicitlySimplex) return { supported: false, modes: [] };
   return null;
 }
 
@@ -146,13 +157,29 @@ function normalizeResolutionList(values) {
 }
 
 function normalizeMaximumCopies(value) {
-  let maximum = null;
-  if (typeof value === "number" && Number.isSafeInteger(value)) {
-    maximum = value;
+  if (isRecord(value) && Number.isSafeInteger(value.upper)) {
+    value = value.upper;
+  }
+
+  let candidates = [];
+  if (Array.isArray(value)) {
+    candidates = value.flatMap((item) => {
+      if (isRecord(item) && Number.isSafeInteger(item.upper)) return [item.upper];
+      if (typeof item === "number" && Number.isSafeInteger(item)) return [item];
+      if (typeof item === "string") {
+        const match = /^(\d+)(?:\s*[-:]\s*(\d+))?$/.exec(item.trim());
+        if (match) return [Number(match[2] ?? match[1])];
+      }
+      return [];
+    });
+  } else if (typeof value === "number" && Number.isSafeInteger(value)) {
+    candidates = [value];
   } else if (typeof value === "string") {
     const match = /^(\d+)(?:\s*[-:]\s*(\d+))?$/.exec(value.trim());
-    if (match) maximum = Number(match[2] ?? match[1]);
+    if (match) candidates = [Number(match[2] ?? match[1])];
   }
+
+  const maximum = candidates.length ? Math.max(...candidates) : null;
   return Number.isSafeInteger(maximum) && maximum >= 1 && maximum <= 100000
     ? maximum
     : null;
@@ -163,7 +190,7 @@ function normalizeWindowsCapabilities(value) {
 
   const color = typeof value.color === "boolean" ? value.color : null;
   const duplexSupported = typeof value.duplex === "boolean" ? value.duplex : null;
-  const paperSizes = uniqueTokens(value.paperSizes);
+  const paperSizes = uniquePaperSizes(value.paperSizes);
   const resolutionsDpi = Array.isArray(value.resolutionsDpi)
     ? value.resolutionsDpi
       .filter((item) => isRecord(item)
@@ -178,7 +205,7 @@ function normalizeWindowsCapabilities(value) {
     color,
     duplex: {
       supported: duplexSupported,
-      modes: null,
+      modes: duplexSupported === false ? [] : null,
     },
     paperSizes,
     resolutionsDpi: resolutionsDpi?.length ? resolutionsDpi : null,
@@ -245,27 +272,30 @@ export function normalizePrinterCapabilities({
     const color = normalizeColor(colorValues);
     if (color !== null) {
       capabilities.color = color;
-      sources.push(ippColor ? "cups-ipp-attributes" : "cups-options");
+      sources.push(ippColor ? "ipp-printer-attributes" : "cups-options");
     }
   }
 
   const ippSides = getOptionValues(options, ["sides-supported"]);
   const cupsSides = getCupsOption(cupsValues, ["sides", "duplex"]);
-  const sideValues = ippSides ?? cupsSides;
+  const cupsSideModes = getCupsOption(cupsValues, ["sides"]);
+  const cupsDuplexModes = getCupsOption(cupsValues, ["duplex"]);
+  const sideValues = ippSides ?? cupsSideModes ?? cupsDuplexModes;
   if (sideValues) {
-    const duplex = normalizeDuplex(sideValues, ippSides || cupsSides === getCupsOption(cupsValues, ["sides"]) ? "ipp-sides" : "cups-duplex");
+    const sideKind = ippSides || cupsSideModes ? "ipp-sides" : "cups-duplex";
+    const duplex = normalizeDuplex(sideValues, sideKind);
     if (duplex) {
       capabilities.duplex = duplex;
-      sources.push(ippSides ? "cups-ipp-attributes" : "cups-options");
+      sources.push(ippSides ? "ipp-printer-attributes" : "cups-options");
     }
   }
 
   const ippMedia = getOptionValues(options, ["media-supported", "media-ready"]);
   const cupsMedia = getCupsOption(cupsValues, ["pagesize", "pageregion", "media"]);
-  const media = uniqueTokens(ippMedia ?? cupsMedia);
+  const media = uniquePaperSizes(ippMedia ?? cupsMedia);
   if (media) {
     capabilities.paperSizes = media;
-    sources.push(ippMedia ? "cups-ipp-attributes" : "cups-options");
+    sources.push(ippMedia ? "ipp-printer-attributes" : "cups-options");
   }
 
   const ippResolutions = getOptionValues(options, ["printer-resolution-supported"]);
@@ -273,16 +303,14 @@ export function normalizePrinterCapabilities({
   const resolutionsDpi = normalizeResolutionList(ippResolutions ?? cupsResolutions);
   if (resolutionsDpi) {
     capabilities.resolutionsDpi = resolutionsDpi;
-    sources.push(ippResolutions ? "cups-ipp-attributes" : "cups-options");
+    sources.push(ippResolutions ? "ipp-printer-attributes" : "cups-options");
   }
 
   const copiesSupported = options["copies-supported"];
-  const maximumCopies = normalizeMaximumCopies(
-    Array.isArray(copiesSupported) ? copiesSupported[0] : copiesSupported,
-  );
+  const maximumCopies = normalizeMaximumCopies(copiesSupported);
   if (maximumCopies !== null) {
     capabilities.maximumCopies = maximumCopies;
-    sources.push("cups-ipp-attributes");
+    sources.push("ipp-printer-attributes");
   }
 
   if (platform === "win32" && windowsCapabilities !== undefined) {
