@@ -134,7 +134,7 @@ test("does not report pending Windows Bonjour resolutions as a completed empty s
   const main = nativeHelper.slice(nativeHelper.indexOf("int wmain"));
 
   assert.match(dnsSdDiscovery, /resolveTimedOut_/);
-  assert.match(dnsSdDiscovery, /pendingResolves_\\s*>\\s*0/);
-  assert.match(main, /discovery->TimedOut\\(\\)/);
+  assert.match(dnsSdDiscovery, /pendingResolves_\s*>\s*0/);
+  assert.match(main, /discovery->TimedOut\(\)/);
   assert.match(main, /WINDOWS_PRINTER_DISCOVERY_TIMEOUT/);
 });

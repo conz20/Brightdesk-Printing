@@ -674,9 +674,11 @@ public:
 
         {
             std::unique_lock<std::mutex> lock(mutex_);
-            resolveCompleted_.wait_for(lock, std::chrono::seconds(2), [this] {
-                return pendingResolves_ == 0;
-            });
+            const bool allResolvesCompleted = resolveCompleted_.wait_for(
+                lock, std::chrono::seconds(2), [this] {
+                    return pendingResolves_ == 0;
+                });
+            resolveTimedOut_ = !allResolvesCompleted && pendingResolves_ > 0;
         }
 
         std::vector<std::string> output;
@@ -704,6 +706,8 @@ public:
     }
 
     int ExitCode() const { return exitCode_; }
+
+    bool TimedOut() const { return resolveTimedOut_; }
 
     bool HasResults() {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -839,6 +843,7 @@ private:
     size_t pendingResolves_ = 0;
     std::set<std::string> results_;
     std::vector<std::wstring> errors_;
+    bool resolveTimedOut_ = false;
     int exitCode_ = 0;
 };
 
@@ -890,6 +895,10 @@ int wmain(int argc, wchar_t** argv) {
     // the other method was incomplete. Never turn a partial empty search
     // into a successful "no printers found" response.
     if (!wsdResult.records.empty() || discovery->HasResults()) return 0;
+    if (discovery->TimedOut()) {
+        std::cerr << "WINDOWS_PRINTER_DISCOVERY_TIMEOUT: Windows did not finish resolving advertised printer services." << std::endl;
+        return 4;
+    }
     if (discovery->ExitCode() != 0) return discovery->ExitCode();
 
     if (wsdResult.timedOut) {
