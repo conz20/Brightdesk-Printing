@@ -153,3 +153,31 @@ test("falls back to the legacy macOS Print & Fax pane when modern System Setting
     "x-apple.systempreferences:com.apple.preference.printfax",
   ]);
 });
+
+
+test("falls back to the KDE kcmshell printer manager with its add-printer action", async () => {
+  const attempts = [];
+  await openPrinterSettings({
+    platform: "linux",
+    env: { XDG_CURRENT_DESKTOP: "KDE" },
+    async launchCommand(command, args) {
+      attempts.push({ command, args });
+      if (command === "systemsettings") {
+        const error = new Error("systemsettings is not installed");
+        error.code = "ENOENT";
+        throw error;
+      }
+    },
+  });
+
+  assert.deepEqual(attempts, [
+    {
+      command: "systemsettings",
+      args: ["kcm_printer_manager", "--args", "--add-printer"],
+    },
+    {
+      command: "kcmshell6",
+      args: ["kcm_printer_manager", "--args", "--add-printer"],
+    },
+  ]);
+});
