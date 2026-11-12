@@ -105,12 +105,18 @@ See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md)
 
 - [Microsoft: EnumPrinters](https://learn.microsoft.com/en-us/windows/win32/printdocs/enumprinters)
 - [Microsoft: Add or install a printer in Windows](https://support.microsoft.com/en-us/windows/hardware/printer/add-or-install-a-printer-in-windows)
+- [Microsoft: Launch the default Windows app for a URI](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-default-app) — includes `ms-settings:`
 - [Apple: Add and manage printers on Mac](https://support.apple.com/guide/mac-help/add-and-manage-printers-mh14004/mac)
+- [Apple: Printers & Scanners settings](https://support.apple.com/guide/mac-help/prtct004/27/mac/27)
+- [Electron: shell.openExternal](https://www.electronjs.org/docs/latest/api/shell)
 - [CUPS: Command-line printer administration](https://openprinting.github.io/cups/doc/admin.html)
 - [CUPS: lpstat](https://openprinting.github.io/cups/doc/man-lpstat.html)
 - [CUPS: ippfind](https://openprinting.github.io/cups/doc/man-ippfind.html)
 - [CUPS: Using network printers](https://openprinting.github.io/cups/doc/network.html)
 - [OpenPrinting: ipp-usb](https://openprinting.github.io/projects/03-ipp-usb)
+- [OpenPrinting: system-config-printer](https://github.com/OpenPrinting/system-config-printer)
+- [GNOME: Set up a local printer](https://help.gnome.org/gnome-help/printing-setup.html)
+- [KDE: Print Manager](https://github.com/KDE/print-manager)
 
 ## Local macOS CI runner
 
