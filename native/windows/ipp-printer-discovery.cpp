@@ -426,6 +426,82 @@ std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
     return records;
 }
 
+std::optional<DeviceInformation> FindPresentWsdPrinter(
+    const std::wstring& expectedId, DWORD timeoutMs) {
+    WinRtApartment apartment;
+    std::mutex watcherMutex;
+    std::condition_variable watcherCondition;
+    std::optional<DeviceInformation> selected;
+    bool enumerationComplete = false;
+    bool stopped = false;
+
+    auto requestedProperties = winrt::single_threaded_vector<winrt::hstring>({
+        L"System.Devices.Aep.Category",
+        L"System.Devices.Aep.IsPresent"
+    });
+    auto watcher = DeviceInformation::CreateWatcher(
+        WSD_PROTOCOL_SELECTOR, requestedProperties, DeviceInformationKind::AssociationEndpoint);
+
+    auto addedToken = watcher.Added(
+        [&](DeviceWatcher const&, DeviceInformation const& device) {
+            try {
+                if (device.Id() != expectedId || !IsPresentWsdPrinter(device)) return;
+
+                {
+                    std::lock_guard<std::mutex> lock(watcherMutex);
+                    if (!selected.has_value()) selected = device;
+                }
+                watcherCondition.notify_all();
+            } catch (winrt::hresult_error const&) {
+                // The selected endpoint may disappear during the recheck.
+            }
+        });
+
+    auto enumerationToken = watcher.EnumerationCompleted(
+        [&](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&) {
+            {
+                std::lock_guard<std::mutex> lock(watcherMutex);
+                enumerationComplete = true;
+            }
+            watcherCondition.notify_all();
+        });
+
+    auto stoppedToken = watcher.Stopped(
+        [&](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
+            {
+                std::lock_guard<std::mutex> lock(watcherMutex);
+                stopped = true;
+            }
+            watcherCondition.notify_all();
+        });
+
+    watcher.Start();
+    {
+        std::unique_lock<std::mutex> lock(watcherMutex);
+        watcherCondition.wait_for(lock, std::chrono::milliseconds(timeoutMs), [&] {
+            return selected.has_value() || enumerationComplete || stopped;
+        });
+    }
+
+    const auto watcherStatus = watcher.Status();
+    if (watcherStatus == DeviceWatcherStatus::Started ||
+        watcherStatus == DeviceWatcherStatus::EnumerationCompleted) {
+        watcher.Stop();
+    }
+
+    {
+        std::unique_lock<std::mutex> lock(watcherMutex);
+        watcherCondition.wait_for(lock, std::chrono::seconds(2), [&] {
+            return stopped;
+        });
+    }
+
+    watcher.Added(addedToken);
+    watcher.EnumerationCompleted(enumerationToken);
+    watcher.Stopped(stoppedToken);
+    return selected;
+}
+
 int PairWsdPrinter(const std::string& encodedDeviceId) {
     const auto decodedId = Base64UrlDecode(encodedDeviceId);
     if (!decodedId) {
@@ -441,22 +517,10 @@ int PairWsdPrinter(const std::string& encodedDeviceId) {
             return 2;
         }
 
-        // Re-enumerate through the WSD-only selector so an arbitrary endpoint
-        // from another Windows protocol cannot be passed into PairAsync.
-        auto requestedProperties = winrt::single_threaded_vector<winrt::hstring>({
-            L"System.Devices.Aep.Category",
-            L"System.Devices.Aep.IsPresent"
-        });
-        const auto devices = DeviceInformation::FindAllAsync(
-            WSD_PROTOCOL_SELECTOR, requestedProperties, DeviceInformationKind::AssociationEndpoint).get();
-
-        std::optional<DeviceInformation> selected;
-        for (const auto& device : devices) {
-            if (device.Id() == expectedId && IsPresentWsdPrinter(device)) {
-                selected = device;
-                break;
-            }
-        }
+        // Recheck the exact selected endpoint with DeviceWatcher. Microsoft
+        // recommends watchers for network-backed AssociationEndpoint objects;
+        // FindAllAsync can delay results while the whole network enumeration completes.
+        const auto selected = FindPresentWsdPrinter(expectedId, 10000);
 
         if (!selected) {
             std::cout << "WSD_PAIR_RESULT\tNOT_FOUND\n";
