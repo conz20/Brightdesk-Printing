@@ -174,3 +174,38 @@ test("retains IPP results when ippfind exits one after a partial service-type ma
   assert.equal(printers.length, 1);
   assert.equal(printers[0].displayName, "Secure Printer");
 });
+
+
+test("explains that configured Linux printers remain usable when CUPS ippfind is missing", async () => {
+  await assert.rejects(
+    discoverIPPPrinters({
+      platform: "linux",
+      async runCommand() {
+        const error = new Error("ippfind not found");
+        error.code = "ENOENT";
+        throw error;
+      },
+    }),
+    {
+      code: "PRINTER_DISCOVERY_UNAVAILABLE",
+      message: "CUPS ippfind is not installed or available. You can still use configured printers; open your Linux printer settings to add a device, then refresh Brightdesk.",
+    },
+  );
+});
+
+test("reports a CUPS browsing failure instead of treating it as an empty printer list", async () => {
+  await assert.rejects(
+    discoverIPPPrinters({
+      platform: "linux",
+      async runCommand() {
+        const error = new Error("CUPS DNS-SD browse failed");
+        error.code = 2;
+        throw error;
+      },
+    }),
+    {
+      code: "PRINTER_DISCOVERY_FAILED",
+      message: "Network printer discovery could not be completed.",
+    },
+  );
+});
