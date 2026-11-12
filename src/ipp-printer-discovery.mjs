@@ -4,9 +4,12 @@ import { fileURLToPath } from "node:url";
 import { PrintingError } from "./printing-error.mjs";
 
 const execFileAsync = promisify(execFile);
-const SUPPORTED_PLATFORMS = new Set(["darwin", "linux"]);
+const SUPPORTED_PLATFORMS = new Set(["darwin", "linux", "win32"]);
 const MACOS_BONJOUR_HELPER = fileURLToPath(
   new URL("../native/macos/brightdesk-ipp-discovery", import.meta.url),
+);
+const WINDOWS_BONJOUR_HELPER = fileURLToPath(
+  new URL("../native/windows/brightdesk-ipp-discovery.exe", import.meta.url),
 );
 
 function normalizeIPPService(uri) {
@@ -55,6 +58,13 @@ function getDiscoveryCommand(platform) {
     };
   }
 
+  if (platform === "win32") {
+    return {
+      command: WINDOWS_BONJOUR_HELPER,
+      args: ["--timeout", "5"],
+    };
+  }
+
   return {
     command: "ippfind",
     args: ["-T", "5", "_ipp._tcp", "_ipps._tcp"],
@@ -64,8 +74,9 @@ function getDiscoveryCommand(platform) {
 /**
  * Finds IPP/IPPS services advertised through DNS-SD on macOS and Linux.
  *
- * macOS uses a small helper built against Apple's Network framework and Bonjour APIs.
- * Linux uses CUPS' ippfind utility. Discovery never installs a queue or driver.
+ * macOS and Windows use small helpers built against each platform's native
+ * Bonjour/DNS-SD APIs. Linux uses CUPS' ippfind utility. Discovery never installs
+ * a queue or driver.
  * A discovered service remains non-printable until the OS exposes a usable queue.
  */
 export async function discoverIPPPrinters({
@@ -89,7 +100,11 @@ export async function discoverIPPPrinters({
     });
   } catch (cause) {
     if (cause?.code === "ENOENT") {
-      const utility = platform === "darwin" ? "Brightdesk's bundled Bonjour helper" : "CUPS ippfind";
+      const utility = platform === "darwin"
+        ? "Brightdesk's bundled macOS Bonjour helper"
+        : platform === "win32"
+          ? "Brightdesk's bundled Windows Bonjour helper"
+          : "CUPS ippfind";
       throw new PrintingError(
         "PRINTER_DISCOVERY_UNAVAILABLE",
         `${utility} is not available. Rebuild or repair the Brightdesk Printing component, then try again.`,
