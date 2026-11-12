@@ -28,6 +28,7 @@
 
 #pragma comment(lib, "dnsapi.lib")
 #pragma comment(lib, "windowsapp.lib")
+#pragma comment(lib, "winspool.lib")
 
 using namespace winrt;
 using namespace winrt::Windows::Devices::Enumeration;
@@ -183,6 +184,148 @@ bool IsPresentWsdPrinter(const DeviceInformation& device) {
     return presentProperty &&
         presentProperty.Type() == winrt::Windows::Foundation::PropertyType::Boolean &&
         presentProperty.GetBoolean();
+}
+
+
+std::string JsonQuote(const std::wstring& value) {
+    const std::string utf8 = WideToUtf8(value);
+    std::string output = "\"";
+    static constexpr char HEX[] = "0123456789abcdef";
+    for (unsigned char character : utf8) {
+        switch (character) {
+        case '"': output += "\\\""; break;
+        case '\\': output += "\\\\"; break;
+        case '\b': output += "\\b"; break;
+        case '\f': output += "\\f"; break;
+        case '\n': output += "\\n"; break;
+        case '\r': output += "\\r"; break;
+        case '\t': output += "\\t"; break;
+        default:
+            if (character < 0x20) {
+                output += "\\u00";
+                output.push_back(HEX[(character >> 4) & 0x0F]);
+                output.push_back(HEX[character & 0x0F]);
+            } else {
+                output.push_back(static_cast<char>(character));
+            }
+            break;
+        }
+    }
+    output.push_back('"');
+    return output;
+}
+
+std::string JsonBooleanOrNull(int value) {
+    if (value < 0) return "null";
+    return value == 0 ? "false" : "true";
+}
+
+int QueryPrinterCapabilities(const std::string& encodedPrinterName) {
+    const auto decodedName = Base64UrlDecode(encodedPrinterName);
+    if (!decodedName || decodedName->find('\0') != std::string::npos || decodedName->size() > 255) {
+        std::cout << "{\"color\":null,\"duplex\":null,\"maximumCopies\":null,"
+                     "\"paperSizes\":null,\"resolutionsDpi\":null}\n";
+        return 2;
+    }
+
+    const std::wstring printerName = Utf8ToWide(*decodedName);
+    if (printerName.empty()) {
+        std::cout << "{\"color\":null,\"duplex\":null,\"maximumCopies\":null,"
+                     "\"paperSizes\":null,\"resolutionsDpi\":null}\n";
+        return 2;
+    }
+
+    HANDLE printerHandle = nullptr;
+    if (!OpenPrinterW(const_cast<LPWSTR>(printerName.c_str()), &printerHandle, nullptr)) {
+        std::cout << "{\"color\":null,\"duplex\":null,\"maximumCopies\":null,"
+                     "\"paperSizes\":null,\"resolutionsDpi\":null}\n";
+        return 0;
+    }
+
+    std::string json =
+        "{\"color\":null,\"duplex\":null,\"maximumCopies\":null,"
+        "\"paperSizes\":null,\"resolutionsDpi\":null}";
+
+    DWORD bytesNeeded = 0;
+    GetPrinterW(printerHandle, 2, nullptr, 0, &bytesNeeded);
+    if (bytesNeeded > 0 && bytesNeeded <= 1024 * 1024) {
+        std::vector<BYTE> printerBuffer(bytesNeeded);
+        if (GetPrinterW(printerHandle, 2, printerBuffer.data(), bytesNeeded, &bytesNeeded)) {
+            const auto* info = reinterpret_cast<const PRINTER_INFO_2W*>(printerBuffer.data());
+            if (info->pPortName != nullptr && *info->pPortName != L'\0') {
+                const std::wstring portName(info->pPortName);
+                const int color = DeviceCapabilitiesW(
+                    printerName.c_str(), portName.c_str(), DC_COLORDEVICE, nullptr, nullptr);
+                const int duplex = DeviceCapabilitiesW(
+                    printerName.c_str(), portName.c_str(), DC_DUPLEX, nullptr, nullptr);
+                const int copies = DeviceCapabilitiesW(
+                    printerName.c_str(), portName.c_str(), DC_COPIES, nullptr, nullptr);
+
+                std::string colorJson = JsonBooleanOrNull(color);
+                std::string duplexJson = JsonBooleanOrNull(duplex);
+                std::string copiesJson = copies > 0 && copies <= 100000
+                    ? std::to_string(copies)
+                    : "null";
+
+                std::string papersJson = "null";
+                const int paperCount = DeviceCapabilitiesW(
+                    printerName.c_str(), portName.c_str(), DC_PAPERNAMES, nullptr, nullptr);
+                if (paperCount > 0 && paperCount <= 256) {
+                    std::vector<wchar_t> paperBuffer(static_cast<size_t>(paperCount) * 64, L'\0');
+                    const int actualPapers = DeviceCapabilitiesW(
+                        printerName.c_str(), portName.c_str(), DC_PAPERNAMES,
+                        paperBuffer.data(), nullptr);
+                    if (actualPapers > 0) {
+                        papersJson = "[";
+                        const int boundedCount = (std::min)(actualPapers, paperCount);
+                        for (int index = 0; index < boundedCount; ++index) {
+                            const wchar_t* item = paperBuffer.data() + static_cast<size_t>(index) * 64;
+                            const size_t length = wcsnlen_s(item, 64);
+                            if (length == 0) continue;
+                            if (papersJson.size() > 1) papersJson.push_back(',');
+                            papersJson += JsonQuote(std::wstring(item, length));
+                        }
+                        papersJson.push_back(']');
+                        if (papersJson == "[]") papersJson = "null";
+                    }
+                }
+
+                std::string resolutionsJson = "null";
+                const int resolutionCount = DeviceCapabilitiesW(
+                    printerName.c_str(), portName.c_str(), DC_ENUMRESOLUTIONS, nullptr, nullptr);
+                if (resolutionCount > 0 && resolutionCount <= 256) {
+                    std::vector<LONG> resolutionBuffer(static_cast<size_t>(resolutionCount) * 2, 0);
+                    const int actualResolutions = DeviceCapabilitiesW(
+                        printerName.c_str(), portName.c_str(), DC_ENUMRESOLUTIONS,
+                        reinterpret_cast<LPWSTR>(resolutionBuffer.data()), nullptr);
+                    if (actualResolutions > 0) {
+                        resolutionsJson = "[";
+                        const int boundedCount = (std::min)(actualResolutions, resolutionCount);
+                        for (int index = 0; index < boundedCount; ++index) {
+                            const LONG x = resolutionBuffer[static_cast<size_t>(index) * 2];
+                            const LONG y = resolutionBuffer[static_cast<size_t>(index) * 2 + 1];
+                            if (x <= 0 || y <= 0 || x > 9600 || y > 9600) continue;
+                            if (resolutionsJson.size() > 1) resolutionsJson.push_back(',');
+                            resolutionsJson += "{\"x\":" + std::to_string(x) +
+                                ",\"y\":" + std::to_string(y) + "}";
+                        }
+                        resolutionsJson.push_back(']');
+                        if (resolutionsJson == "[]") resolutionsJson = "null";
+                    }
+                }
+
+                json = "{\"color\":" + colorJson +
+                    ",\"duplex\":" + duplexJson +
+                    ",\"maximumCopies\":" + copiesJson +
+                    ",\"paperSizes\":" + papersJson +
+                    ",\"resolutionsDpi\":" + resolutionsJson + "}";
+            }
+        }
+    }
+
+    ClosePrinter(printerHandle);
+    std::cout << json << '\\n';
+    return 0;
 }
 
 std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
@@ -586,6 +729,10 @@ int wmain(int argc, wchar_t** argv) {
 
     if (argc >= 3 && wcscmp(argv[1], L"--pair-wsd") == 0) {
         return PairWsdPrinter(WideToUtf8(std::wstring(argv[2])));
+    }
+
+    if (argc >= 3 && wcscmp(argv[1], L"--capabilities") == 0) {
+        return QueryPrinterCapabilities(WideToUtf8(std::wstring(argv[2])));
     }
 
     DWORD timeoutMs = 5000;
