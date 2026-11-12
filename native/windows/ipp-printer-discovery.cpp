@@ -426,7 +426,13 @@ std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
     return records;
 }
 
-std::optional<DeviceInformation> FindPresentWsdPrinter(
+struct WsdPrinterLookupResult {
+    std::optional<DeviceInformation> device;
+    bool timedOut = false;
+    bool stoppedUnexpectedly = false;
+};
+
+WsdPrinterLookupResult FindPresentWsdPrinter(
     const std::wstring& expectedId, DWORD timeoutMs) {
     // PairWsdPrinter owns the WinRT apartment for this helper's lifetime.
     std::mutex watcherMutex;
@@ -476,11 +482,16 @@ std::optional<DeviceInformation> FindPresentWsdPrinter(
         });
 
     watcher.Start();
+    bool timedOut = false;
+    bool stoppedUnexpectedly = false;
     {
         std::unique_lock<std::mutex> lock(watcherMutex);
-        watcherCondition.wait_for(lock, std::chrono::milliseconds(timeoutMs), [&] {
-            return selected.has_value() || enumerationComplete || stopped;
-        });
+        const bool signaled = watcherCondition.wait_for(
+            lock, std::chrono::milliseconds(timeoutMs), [&] {
+                return selected.has_value() || enumerationComplete || stopped;
+            });
+        timedOut = !signaled && !selected.has_value() && !enumerationComplete;
+        stoppedUnexpectedly = stopped && !selected.has_value() && !enumerationComplete;
     }
 
     const auto watcherStatus = watcher.Status();
@@ -499,7 +510,7 @@ std::optional<DeviceInformation> FindPresentWsdPrinter(
     watcher.Added(addedToken);
     watcher.EnumerationCompleted(enumerationToken);
     watcher.Stopped(stoppedToken);
-    return selected;
+    return { selected, timedOut, stoppedUnexpectedly };
 }
 
 int PairWsdPrinter(const std::string& encodedDeviceId) {
@@ -520,14 +531,22 @@ int PairWsdPrinter(const std::string& encodedDeviceId) {
         // Recheck the exact selected endpoint with DeviceWatcher. Microsoft
         // recommends watchers for network-backed AssociationEndpoint objects;
         // A full network snapshot can delay results while discovery completes.
-        const auto selected = FindPresentWsdPrinter(expectedId, 10000);
+        const auto lookup = FindPresentWsdPrinter(expectedId, 10000);
 
-        if (!selected) {
+        if (!lookup.device) {
+            if (lookup.timedOut) {
+                std::cout << "WSD_PAIR_RESULT\tTIMEOUT\n";
+                return 4;
+            }
+            if (lookup.stoppedUnexpectedly) {
+                std::cout << "WSD_PAIR_RESULT\tFAILED\n";
+                return 3;
+            }
             std::cout << "WSD_PAIR_RESULT\tNOT_FOUND\n";
             return 2;
         }
 
-        const auto pairing = selected->Pairing();
+        const auto pairing = lookup.device->Pairing();
         if (pairing.IsPaired()) {
             std::cout << "WSD_PAIR_RESULT\tALREADY_PAIRED\n";
             return 0;

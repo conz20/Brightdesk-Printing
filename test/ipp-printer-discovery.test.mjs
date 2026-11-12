@@ -363,6 +363,28 @@ test("refuses WSD pairing when Windows says the printer cannot pair", async () =
   assert.equal(invoked, false);
 });
 
+test("reports an incomplete Windows WSD recheck as a timeout, not as a missing printer", async () => {
+  await assert.rejects(
+    pairDiscoveredWsdPrinter({
+      id: "wsd:QUJD",
+      canPair: false,
+      isPaired: false,
+    }, {
+      platform: "win32",
+      async runCommand() {
+        const error = new Error("Windows did not complete device enumeration");
+        error.code = 4;
+        error.stdout = "WSD_PAIR_RESULT\tTIMEOUT\n";
+        throw error;
+      },
+    }),
+    {
+      code: "PRINTER_DISCOVERY_TIMEOUT",
+      message: "Windows did not finish checking for the selected WSD printer. Search again before trying to pair it.",
+    },
+  );
+});
+
 test("reports when the selected WSD printer is no longer present on Windows", async () => {
   const deviceId = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
   await assert.rejects(

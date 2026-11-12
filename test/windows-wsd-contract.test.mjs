@@ -77,6 +77,12 @@ const pairingImplementation = nativeHelper.slice(
   nativeHelper.indexOf("struct Discovery;"),
 );
 
+test("does not report WSD pairing as not-found when DeviceWatcher enumeration times out", () => {
+  assert.match(nativeHelper, /struct WsdPrinterLookupResult/);
+  assert.match(nativeHelper, /timedOut = !signaled && !selected\.has_value\(\) && !enumerationComplete/);
+  assert.match(nativeHelper, /WSD_PAIR_RESULT\\tTIMEOUT/);
+});
+
 test("rechecks a selected network WSD printer with DeviceWatcher instead of snapshot enumeration", () => {
   assert.match(nativeHelper, /std::optional<DeviceInformation> FindPresentWsdPrinter/);
   assert.match(pairingImplementation, /FindPresentWsdPrinter\(expectedId/);

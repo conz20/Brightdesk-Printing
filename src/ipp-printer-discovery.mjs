@@ -228,6 +228,9 @@ export async function pairDiscoveredWsdPrinter(printer, {
     if (output.includes("WSD_PAIR_RESULT\tNOT_PAIRABLE")) {
       throw new PrintingError("PRINTER_NOT_PAIRABLE", "Windows reports that this WSD printer cannot be paired.", { cause });
     }
+    if (output.includes("WSD_PAIR_RESULT\tTIMEOUT")) {
+      throw new PrintingError("PRINTER_DISCOVERY_TIMEOUT", "Windows did not finish checking for the selected WSD printer. Search again before trying to pair it.", { cause });
+    }
     throw new PrintingError("PRINTER_PAIRING_FAILED", "Windows could not pair the selected WSD printer.", { cause });
   }
 
