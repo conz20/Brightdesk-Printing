@@ -34,6 +34,12 @@ test("uses the WSD protocol selector and waits for initial DeviceWatcher enumera
   assert.match(nativeHelper, /DeviceWatcherStatus::EnumerationCompleted/);
 });
 
+test("includes the official Windows graphics and spooler declarations for capability queries", () => {
+  assert.match(nativeHelper, /#include <wingdi\.h>/);
+  assert.match(nativeHelper, /#include <winspool\.h>/);
+  assert.match(nativeHelper, /#pragma comment\(lib, "winspool\.lib"\)/);
+});
+
 test("queries installed Windows printer capabilities through DeviceCapabilitiesW", () => {
   assert.match(nativeHelper, /OpenPrinterW\(/);
   assert.match(nativeHelper, /GetPrinterW\(/);

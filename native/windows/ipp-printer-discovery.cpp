@@ -1,6 +1,8 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <wingdi.h>
+#include <winspool.h>
 #include <windns.h>
 
 #include <algorithm>
