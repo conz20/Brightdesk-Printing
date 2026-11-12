@@ -152,8 +152,8 @@ test("waits for Windows DNS-SD browse cancellation callbacks before declaring an
   );
 
   assert.match(dnsSdDiscovery, /pendingBrowses_/);
-  assert.match(dnsSdDiscovery, /FinishBrowse\\(const BrowseContext\\* context\\)/);
-  assert.match(dnsSdDiscovery, /FinishBrowse\\(&browseContexts_\\[index\\]\\)/);
+  assert.ok(dnsSdDiscovery.includes("FinishBrowse(BrowseContext* context)"));
+  assert.ok(dnsSdDiscovery.includes("FinishBrowse(&browseContexts_[index])"));
   assert.match(dnsSdDiscovery, /DnsServiceBrowseCancel\\(&cancel\\)/);
   assert.match(dnsSdDiscovery, /allBrowsesCompleted/);
   assert.match(dnsSdDiscovery, /browseTimedOut_/);

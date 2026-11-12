@@ -736,7 +736,7 @@ public:
         return !results_.empty();
     }
 
-    void OnBrowse(DWORD status, const BrowseContext* context, PDNS_RECORD records) {
+    void OnBrowse(DWORD status, BrowseContext* context, PDNS_RECORD records) {
         if (status == ERROR_SUCCESS && records != nullptr) {
             for (PDNS_RECORD record = records; record != nullptr; record = record->pNext) {
                 if (record->wType != DNS_TYPE_PTR) continue;
@@ -806,15 +806,14 @@ public:
     }
 
 private:
-    void FinishBrowse(const BrowseContext* context) {
+    void FinishBrowse(BrowseContext* context) {
         if (context == nullptr) return;
 
         bool completedNow = false;
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            auto* mutableContext = const_cast<BrowseContext*>(context);
-            if (!mutableContext->completed) {
-                mutableContext->completed = true;
+            if (!context->completed) {
+                context->completed = true;
                 if (pendingBrowses_ > 0) --pendingBrowses_;
                 completedNow = true;
             }
