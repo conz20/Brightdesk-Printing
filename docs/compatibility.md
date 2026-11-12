@@ -44,9 +44,13 @@ Do not convert a missing status field into a positive readiness claim. A printer
 
 ## Current implementation limits
 
-The first adapter calls Electron's `webContents.getPrintersAsync()`. It returns the system printer list available to Electron. It does not independently discover an unconfigured printer that the operating system has not exposed to the desktop runtime, and the first API does not yet open the native Add Printer workflow.
+The adapter calls Electron's `webContents.getPrintersAsync()` for configured queues and exposes a separate network discovery operation:
 
-The required discovery and native-setup fallback must be implemented and tested on Windows, macOS and Linux before Brightdesk can claim that broader behaviour is complete.
+- macOS uses a bundled helper built with Apple's Network framework to find Bonjour-advertised IPP/IPPS services. Product builds must compile and bundle the helper and declare the Bonjour service types plus local-network usage description in the app Info.plist.
+- Linux uses CUPS `ippfind` where the utility is installed.
+- Windows native WSD/DNS-SD discovery is not implemented yet.
+
+A discovered network service is not a configured printer queue and remains unavailable for printing until the user adds it through the operating system. USB devices that have not been configured, legacy/vendor-only devices, native Add Printer hand-off, capability inspection and real hardware tests remain outstanding. The current implementation does not promise universal detection.
 
 ## Print completion
 
