@@ -65,7 +65,7 @@ Use CUPS and its IPP interfaces. CUPS provides local and network printing, queue
 
 ### Brightdesk implementation status
 
-The same IPP DNS-SD discovery module supports Linux where CUPS `ippfind` is installed. The system's existing CUPS queues remain visible through Electron. Modern IPP-over-USB devices can be discovered where the Linux distribution provides and runs `ipp-usb`; legacy USB discovery still depends on the distribution's own CUPS/udev support. Linux integration and physical-printer tests remain pending.
+The same IPP DNS-SD discovery module supports Linux where CUPS `ippfind` is installed. If that system utility is absent, Brightdesk reports network discovery as unavailable but continues to list configured queues through Electron and offers the native printer-settings hand-off. It must not suggest rebuilding Brightdesk to restore a missing operating-system package. Modern IPP-over-USB devices can be discovered where the Linux distribution provides and runs `ipp-usb`; legacy USB discovery still depends on the distribution's own CUPS/udev support. Linux integration and physical-printer tests remain pending.
 
 ## Shared discovery contract
 
