@@ -18,8 +18,20 @@
 #include <string>
 #include <vector>
 #include <utility>
+#include <optional>
+#include <thread>
+
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Devices.Enumeration.h>
+#include <winrt/base.h>
 
 #pragma comment(lib, "dnsapi.lib")
+#pragma comment(lib, "windowsapp.lib")
+
+using namespace winrt;
+using namespace winrt::Windows::Devices::Enumeration;
+
+
 
 namespace {
 
@@ -60,6 +72,228 @@ std::string EscapePath(const std::wstring& path) {
     }
     return output;
 }
+
+
+constexpr wchar_t WSD_PROTOCOL_SELECTOR[] =
+    L"System.Devices.Aep.ProtocolId:=\"{782232aa-a2f9-4993-971b-aedc551346b0}\"";
+
+class WinRtApartment {
+public:
+    WinRtApartment() {
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
+    }
+    ~WinRtApartment() {
+        winrt::uninit_apartment();
+    }
+    WinRtApartment(const WinRtApartment&) = delete;
+    WinRtApartment& operator=(const WinRtApartment&) = delete;
+};
+
+std::string Base64UrlEncode(const std::string& input) {
+    static constexpr char ALPHABET[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    std::string output;
+    uint32_t accumulator = 0;
+    int bits = 0;
+    for (unsigned char value : input) {
+        accumulator = (accumulator << 8) | value;
+        bits += 8;
+        while (bits >= 6) {
+            bits -= 6;
+            output.push_back(ALPHABET[(accumulator >> bits) & 0x3F]);
+        }
+    }
+    if (bits > 0) {
+        output.push_back(ALPHABET[(accumulator << (6 - bits)) & 0x3F]);
+    }
+    return output;
+}
+
+std::optional<std::string> Base64UrlDecode(const std::string& input) {
+    if (input.empty() || input.size() > 8192) return std::nullopt;
+    std::string output;
+    uint32_t accumulator = 0;
+    int bits = 0;
+    for (unsigned char value : input) {
+        int digit = -1;
+        if (value >= 'A' && value <= 'Z') digit = value - 'A';
+        else if (value >= 'a' && value <= 'z') digit = value - 'a' + 26;
+        else if (value >= '0' && value <= '9') digit = value - '0' + 52;
+        else if (value == '-') digit = 62;
+        else if (value == '_') digit = 63;
+        if (digit < 0) return std::nullopt;
+        accumulator = (accumulator << 6) | static_cast<uint32_t>(digit);
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            output.push_back(static_cast<char>((accumulator >> bits) & 0xFF));
+        }
+    }
+    if (bits >= 6 || (bits > 0 && (accumulator & ((1U << bits) - 1U)) != 0)) {
+        return std::nullopt;
+    }
+    if (output.empty()) return std::nullopt;
+    return output;
+}
+
+std::wstring Utf8ToWide(const std::string& value) {
+    if (value.empty()) return {};
+    const int length = MultiByteToWideChar(
+        CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
+        static_cast<int>(value.size()), nullptr, 0);
+    if (length <= 0) return {};
+    std::wstring output(static_cast<size_t>(length), L'\0');
+    if (MultiByteToWideChar(
+        CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
+        static_cast<int>(value.size()), output.data(), length) != length) {
+        return {};
+    }
+    return output;
+}
+
+std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
+    std::vector<std::string> records;
+    try {
+        WinRtApartment apartment;
+        std::mutex recordsMutex;
+        std::mutex stoppedMutex;
+        std::condition_variable stoppedCondition;
+        bool stopped = false;
+
+        auto watcher = DeviceInformation::CreateWatcher(
+            WSD_PROTOCOL_SELECTOR, nullptr, DeviceInformationKind::AssociationEndpoint);
+
+        auto addedToken = watcher.Added(
+            [&](DeviceWatcher const&, DeviceInformation const& device) {
+                try {
+                    const auto pairing = device.Pairing();
+                    const bool canPair = pairing.CanPair();
+                    const bool isPaired = pairing.IsPaired();
+                    if (!canPair && !isPaired) return;
+
+                    const std::string id = WideToUtf8(std::wstring(device.Id().c_str()));
+                    std::string name = WideToUtf8(std::wstring(device.Name().c_str()));
+                    if (id.empty()) return;
+                    if (name.empty()) name = "WSD printer";
+
+                    const std::string record =
+                        "WSD\t" + Base64UrlEncode(id) + "\t" +
+                        Base64UrlEncode(name) + "\t" +
+                        (canPair ? "1" : "0") + "\t" +
+                        (isPaired ? "1" : "0");
+
+                    std::lock_guard<std::mutex> lock(recordsMutex);
+                    records.push_back(record);
+                } catch (winrt::hresult_error const&) {
+                    // An endpoint can disappear while the watcher is updating.
+                }
+            });
+
+        auto stoppedToken = watcher.Stopped(
+            [&](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
+                {
+                    std::lock_guard<std::mutex> lock(stoppedMutex);
+                    stopped = true;
+                }
+                stoppedCondition.notify_all();
+            });
+
+        watcher.Start();
+        std::this_thread::sleep_for(std::chrono::milliseconds(timeoutMs));
+        watcher.Stop();
+
+        {
+            std::unique_lock<std::mutex> lock(stoppedMutex);
+            stoppedCondition.wait_for(lock, std::chrono::seconds(2), [&] {
+                return stopped;
+            });
+        }
+
+        watcher.Added(addedToken);
+        watcher.Stopped(stoppedToken);
+    } catch (winrt::hresult_error const& error) {
+        std::wcerr << L"WSD_DISCOVERY_WARNING: " << error.message().c_str() << std::endl;
+    } catch (...) {
+        std::wcerr << L"WSD_DISCOVERY_WARNING: Windows device enumeration failed." << std::endl;
+    }
+
+    std::sort(records.begin(), records.end());
+    records.erase(std::unique(records.begin(), records.end()), records.end());
+    return records;
+}
+
+int PairWsdPrinter(const std::string& encodedDeviceId) {
+    const auto decodedId = Base64UrlDecode(encodedDeviceId);
+    if (!decodedId) {
+        std::cout << "WSD_PAIR_RESULT\tNOT_FOUND\n";
+        return 2;
+    }
+
+    try {
+        WinRtApartment apartment;
+        const auto expectedId = Utf8ToWide(*decodedId);
+        if (expectedId.empty()) {
+            std::cout << "WSD_PAIR_RESULT\tNOT_FOUND\n";
+            return 2;
+        }
+
+        // Re-enumerate through the WSD-only selector so an arbitrary endpoint
+        // from another Windows protocol cannot be passed into PairAsync.
+        const auto devices = DeviceInformation::FindAllAsync(
+            WSD_PROTOCOL_SELECTOR, nullptr, DeviceInformationKind::AssociationEndpoint).get();
+
+        std::optional<DeviceInformation> selected;
+        for (const auto& device : devices) {
+            if (device.Id() == expectedId) {
+                selected = device;
+                break;
+            }
+        }
+
+        if (!selected) {
+            std::cout << "WSD_PAIR_RESULT\tNOT_FOUND\n";
+            return 2;
+        }
+
+        const auto pairing = selected->Pairing();
+        if (pairing.IsPaired()) {
+            std::cout << "WSD_PAIR_RESULT\tALREADY_PAIRED\n";
+            return 0;
+        }
+        if (!pairing.CanPair()) {
+            std::cout << "WSD_PAIR_RESULT\tNOT_PAIRABLE\n";
+            return 2;
+        }
+
+        // Basic pairing leaves any required consent ceremony to Windows.
+        const auto result = pairing.PairAsync().get();
+        if (result.Status() == DevicePairingResultStatus::Paired) {
+            std::cout << "WSD_PAIR_RESULT\tPAIRED\n";
+            return 0;
+        }
+        if (result.Status() == DevicePairingResultStatus::AlreadyPaired) {
+            std::cout << "WSD_PAIR_RESULT\tALREADY_PAIRED\n";
+            return 0;
+        }
+        if (result.Status() == DevicePairingResultStatus::PairingCanceled) {
+            std::cout << "WSD_PAIR_RESULT\tCANCELED\n";
+            return 0;
+        }
+
+        std::cout << "WSD_PAIR_RESULT\tFAILED\t"
+            << static_cast<int>(result.Status()) << '\n';
+        return 3;
+    } catch (winrt::hresult_error const& error) {
+        std::wcerr << L"WSD_PAIR_ERROR: " << error.message().c_str() << std::endl;
+        std::cout << "WSD_PAIR_RESULT\tFAILED\n";
+        return 3;
+    } catch (...) {
+        std::wcerr << L"WSD_PAIR_ERROR: Windows could not complete WSD pairing." << std::endl;
+        std::cout << "WSD_PAIR_RESULT\tFAILED\n";
+        return 3;
+    }
+}
+
 
 struct Discovery;
 
@@ -283,6 +517,10 @@ int wmain(int argc, wchar_t** argv) {
         return 0;
     }
 
+    if (argc >= 3 && wcscmp(argv[1], L"--pair-wsd") == 0) {
+        return PairWsdPrinter(WideToUtf8(std::wstring(argv[2])));
+    }
+
     DWORD timeoutMs = 5000;
     for (int index = 1; index + 1 < argc; ++index) {
         if (wcscmp(argv[index], L"--timeout") == 0) {
@@ -296,8 +534,21 @@ int wmain(int argc, wchar_t** argv) {
     }
     timeoutMs = (std::max<DWORD>)(1000, (std::min<DWORD>)(timeoutMs, 30000));
 
+    // Run WinDNS and WSD DeviceWatcher discovery concurrently.
+    std::vector<std::string> wsdRecords;
+    std::thread wsdThread([&wsdRecords, timeoutMs] {
+        wsdRecords = DiscoverWsdPrinters(timeoutMs);
+    });
+
     // The process remains alive while WinDNS invokes its asynchronous callbacks.
-    auto* discovery = new Discovery();
-    discovery->Run(timeoutMs);
-    return discovery->ExitCode();
+    Discovery discovery;
+    discovery.Run(timeoutMs);
+    wsdThread.join();
+
+    for (const auto& record : wsdRecords) {
+        std::cout << record << '\n';
+    }
+
+    if (!wsdRecords.empty()) return 0;
+    return discovery.ExitCode();
 }
