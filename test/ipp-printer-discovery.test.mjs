@@ -109,7 +109,7 @@ test("reports a missing native discovery helper clearly", async () => {
     }),
     {
       code: "PRINTER_DISCOVERY_UNAVAILABLE",
-      message: "Brightdesk's bundled Bonjour helper is not available. Rebuild or repair the Brightdesk Printing component, then try again.",
+      message: "Brightdesk's bundled macOS Bonjour helper is not available. Rebuild or repair the Brightdesk Printing component, then try again.",
     },
   );
 });
