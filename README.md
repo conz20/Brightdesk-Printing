@@ -88,6 +88,14 @@ Run the test suite:
 npm test
 ```
 
+Run the hardware-free virtual printer acceptance tests:
+
+```sh
+npm run test:virtual-printer
+```
+
+These tests exercise configured-queue listing, capability reporting, print submission and failure handling with an in-memory virtual queue. They do not require or claim access to physical printer hardware. See [hardware-free printer testing](docs/virtual-printer-testing.md) for the exact coverage and limits.
+
 For a Windows product build, compile the combined WinDNS and WSD printer discovery helper from a Visual Studio Developer PowerShell with the Windows SDK and C++/WinRT headers:
 
 ```sh
