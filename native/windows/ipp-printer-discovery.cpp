@@ -428,7 +428,7 @@ std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
 
 std::optional<DeviceInformation> FindPresentWsdPrinter(
     const std::wstring& expectedId, DWORD timeoutMs) {
-    WinRtApartment apartment;
+    // PairWsdPrinter owns the WinRT apartment for this helper's lifetime.
     std::mutex watcherMutex;
     std::condition_variable watcherCondition;
     std::optional<DeviceInformation> selected;
@@ -519,7 +519,7 @@ int PairWsdPrinter(const std::string& encodedDeviceId) {
 
         // Recheck the exact selected endpoint with DeviceWatcher. Microsoft
         // recommends watchers for network-backed AssociationEndpoint objects;
-        // FindAllAsync can delay results while the whole network enumeration completes.
+        // A full network snapshot can delay results while discovery completes.
         const auto selected = FindPresentWsdPrinter(expectedId, 10000);
 
         if (!selected) {
