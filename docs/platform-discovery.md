@@ -22,7 +22,7 @@ Microsoft documents the Windows print architecture as an application-facing, dev
 
 ### Brightdesk implementation status
 
-Not implemented in this repository yet. The Windows implementation needs a small, reviewable native bridge/helper for Windows device enumeration and pairing. A PowerShell list of installed queues is not a substitute for network discovery and must not be labelled as such.
+The repository now contains a native C++ helper using WinDNS `DnsServiceBrowse` and `DnsServiceResolve` for `_ipp._tcp.local` and `_ipps._tcp.local`. It resolves the advertised hostname, port and `rp` TXT property and emits an IPP/IPPS URI. Build it with `npm run build:windows-discovery` from a Visual Studio Developer PowerShell. The source and dispatcher are present, but a Windows build and real-printer verification have not yet been completed. This covers IPP DNS-SD only; WSD discovery/pairing and USB devices not yet configured as queues still need separate native support.
 
 ## macOS
 
@@ -102,6 +102,10 @@ No platform may be marked hardware-verified without an actual device test. A suc
 - Microsoft, [Print Spooler Architecture](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/print-spooler-architecture)
 - Microsoft, [EnumPrinters](https://learn.microsoft.com/en-us/windows/win32/printdocs/enumprinters)
 - Microsoft, [Installing Printers that Support Web Services for Devices](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/web-services-device-installation)
+- Microsoft, [DnsServiceBrowse](https://learn.microsoft.com/en-us/windows/win32/api/windns/nf-windns-dnsservicebrowse)
+- Microsoft, [DNS_SERVICE_BROWSE_REQUEST](https://learn.microsoft.com/en-us/windows/win32/api/windns/ns-windns-dns_service_browse_request)
+- Microsoft, [DnsServiceResolve](https://learn.microsoft.com/en-us/windows/win32/api/windns/nf-windns-dnsserviceresolve)
+- Microsoft, [DNS_SERVICE_INSTANCE](https://learn.microsoft.com/en-us/windows/win32/api/windns/ns-windns-dns_service_instance)
 - Microsoft, [Enumerate devices](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/enumerate-devices)
 - Microsoft, [DeviceWatcher](https://learn.microsoft.com/en-us/uwp/api/windows.devices.enumeration.devicewatcher)
 - Microsoft, [Print Schema](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/print-schema)
