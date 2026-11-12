@@ -113,7 +113,8 @@ export interface PrinterSettingsResult {
 export interface PrintSubmissionResult {
   /** The operating system accepted the submission; this is not a physical completion receipt. */
   status: "submitted";
-  printerName: string | null;
+  /** Queue requested before the visible system dialog; not proof of the final destination. */
+  requestedPrinterName: string | null;
 }
 
 export type PrintingErrorCode =

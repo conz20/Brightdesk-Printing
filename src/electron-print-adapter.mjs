@@ -66,6 +66,19 @@ export async function listSystemPrinters(webContents) {
 
 export async function submitPrintJob(webContents, input) {
   const request = normalizePrintRequest(input);
+
+  // A printer selected from an earlier discovery can disappear before the
+  // user confirms printing. Never silently fall back to a different queue.
+  if (request.printerName !== undefined) {
+    const printers = await listSystemPrinters(webContents);
+    if (!printers.some((printer) => printer.systemName === request.printerName)) {
+      throw new PrintingError(
+        "PRINTER_NOT_FOUND",
+        "The selected printer is no longer available. Refresh the printer list and choose an available printer.",
+      );
+    }
+  }
+
   assertLiveWebContents(webContents, "print");
   const options = toElectronOptions(request);
 
@@ -83,7 +96,7 @@ export async function submitPrintJob(webContents, input) {
         if (success === true) {
           resolve({
             status: "submitted",
-            printerName: request.printerName ?? null,
+            requestedPrinterName: request.printerName ?? null,
           });
           return;
         }

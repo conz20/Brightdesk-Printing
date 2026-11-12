@@ -34,6 +34,9 @@ test("submits with the visible system print dialog and normalized settings", asy
   let receivedOptions;
   const adapter = createElectronPrintAdapter({
     isDestroyed: () => false,
+    async getPrintersAsync() {
+      return [{ name: "Office_Printer", displayName: "Office Printer" }];
+    },
     print(options, callback) {
       receivedOptions = options;
       callback(true, "");
@@ -59,7 +62,29 @@ test("submits with the visible system print dialog and normalized settings", asy
     deviceName: "Office_Printer",
     pageRanges: [{ from: 0, to: 1 }],
   });
-  assert.deepEqual(result, { status: "submitted", printerName: "Office_Printer" });
+  assert.deepEqual(result, { status: "submitted", requestedPrinterName: "Office_Printer" });
+});
+
+test("does not submit to a printer queue that disappeared after it was selected", async () => {
+  let printCalled = false;
+  const adapter = createElectronPrintAdapter({
+    isDestroyed: () => false,
+    async getPrintersAsync() {
+      return [];
+    },
+    print() {
+      printCalled = true;
+    },
+  });
+
+  await assert.rejects(
+    adapter.print({ printerName: "Office_Printer" }),
+    {
+      code: "PRINTER_NOT_FOUND",
+      message: "The selected printer is no longer available. Refresh the printer list and choose an available printer.",
+    },
+  );
+  assert.equal(printCalled, false);
 });
 
 test("reports operating-system print failures", async () => {
