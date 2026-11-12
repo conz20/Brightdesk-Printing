@@ -158,3 +158,28 @@ test("waits for Windows DNS-SD browse cancellation callbacks before declaring an
   assert.match(dnsSdDiscovery, /allBrowsesCompleted/);
   assert.match(dnsSdDiscovery, /browseTimedOut_/);
 });
+
+
+test("freezes DNS-SD results before delayed resolve callbacks can update status", () => {
+  const dnsSdDiscovery = nativeHelper.slice(
+    nativeHelper.indexOf("class Discovery"),
+    nativeHelper.indexOf("} // namespace"),
+  );
+  const run = dnsSdDiscovery.slice(
+    dnsSdDiscovery.indexOf("void Run(DWORD timeoutMs)"),
+    dnsSdDiscovery.indexOf("int ExitCode() const"),
+  );
+  const resolve = dnsSdDiscovery.slice(
+    dnsSdDiscovery.indexOf("void OnResolve"),
+    dnsSdDiscovery.indexOf("private:"),
+  );
+  const hasResults = dnsSdDiscovery.slice(
+    dnsSdDiscovery.indexOf("bool HasResults()"),
+    dnsSdDiscovery.indexOf("void OnBrowse"),
+  );
+
+  assert.ok(run.includes("resultsFinalized_ = true"));
+  assert.ok(run.includes("hasResults_ = !results_.empty()"));
+  assert.ok(resolve.includes("if (!resultsFinalized_)"));
+  assert.ok(hasResults.includes("return hasResults_"));
+});
