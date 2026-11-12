@@ -33,6 +33,9 @@ import { createElectronPrintAdapter } from "@brightdesk/printing";
 const printing = createElectronPrintAdapter(window.webContents);
 
 const printers = await printing.listPrinters();
+const networkDiscoveries = await printing.discoverNetworkPrinters();
+// Discovery results are suggestions only; they are not print queues.
+// Let the user add a device through OS settings, then refresh listPrinters().
 const result = await printing.print({
   printerName: printers[0]?.systemName,
   orientation: "portrait",
@@ -48,3 +51,12 @@ if (result.status === "submitted") {
 ```
 
 The example assumes the product has already verified that a printer is selected and that the document is ready to print. Production integration must also handle user cancellation and unavailable printers in the product's normal UI.
+
+
+## Discovery and queue distinction
+
+- `listPrinters()` returns configured queues exposed by Electron and the operating system.
+- `discoverNetworkPrinters()` returns advertised IPP/IPPS network services where the platform implementation is available.
+- A discovery record has `canPrint: false`; do not pass its URI or ID as a printer name.
+- The product must guide the user to the operating system's Add Printer flow. After the user completes setup, call `listPrinters()` again.
+- If discovery is unsupported or unavailable on a platform, show a clear explanation and offer the native system settings route. Do not silently create a queue or install a driver.
