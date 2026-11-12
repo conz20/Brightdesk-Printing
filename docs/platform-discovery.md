@@ -57,6 +57,7 @@ Use CUPS and its IPP interfaces. CUPS provides local and network printing, queue
 
 - Use configured destinations from the system print service.
 - Use CUPS `ippfind` for advertised IPP and IPPS network printers. Keep the search bounded to DNS-SD printer services; do not use broad IP-range or port scanning.
+- Do not make `lpinfo -v` a new product dependency: OpenPrinting currently marks `lpinfo` as deprecated. It can still be useful as a diagnostic on older CUPS installations, but Brightdesk should prefer the system's configured queues plus the IPP discovery path.
 - Use the Linux distribution's CUPS and udev integration for USB devices. For modern IPP-over-USB printers, the distribution may provide `ipp-usb`, which exposes the USB printer's IPP service locally so CUPS and IPP discovery can use the same driverless path.
 - Use the desktop environment's printer settings for adding a discovered device and any required system package.
 - Legacy USB or vendor-specific printers may need a distribution-supported CUPS backend, Printer Application or manufacturer driver. Brightdesk must not download or install those packages itself.
@@ -88,7 +89,7 @@ The user must add the printer through the operating system, after which Brightde
 
 ## Ordered implementation plan
 
-1. **Shared discovery contract and initial IPP DNS-SD** — implemented in this PR for macOS/Linux, with isolated Node tests.
+1. **Shared discovery contract and initial IPP DNS-SD** — implemented in this PR for macOS, Windows and Linux, with isolated Node tests. Native helper builds and hardware acceptance are still platform-specific follow-up checks.
 2. **macOS native Bonjour helper** — source and build script added; Mac CI compilation and real-device/package verification are still required.
 3. **macOS native Add Printer hand-off** — use Core Printing or the supported System Settings route; test the user approval and return-to-Brightdesk flow.
 4. **Windows native discovery** — build and verify the WinDNS IPP/IPPS helper on Windows, implement configured queue enumeration plus WSD device discovery/pairing, and use the native Windows Add device / Add manually UI.
