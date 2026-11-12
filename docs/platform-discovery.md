@@ -35,7 +35,7 @@ Use Apple's Core Printing and the standard macOS print panel. Core Printing prov
 - Use Apple's Network framework `NWBrowser` with Bonjour TXT records to browse local `_ipp._tcp` and `_ipps._tcp` services.
 - Resolve only the endpoint of a printer service that was advertised through Bonjour. Do not scan arbitrary network addresses or ports. No document or print-job data is sent during discovery.
 - Keep the discovered service separate from the configured queue. The user still needs to add it through macOS printer settings before Brightdesk marks it as available for printing.
-- The app bundle must declare the Bonjour service types and a clear local-network purpose in `NSBonjourServices` and `NSLocalNetworkUsageDescription`, then handle the user's macOS local-network permission decision.
+- The app bundle must declare the Bonjour service types and a clear local-network purpose in `NSBonjourServices` and `NSLocalNetworkUsageDescription`. macOS can report denied local-network permission through the Network framework's waiting state; Brightdesk must show that as a permission/access problem, not as an empty printer list.
 - AirPrint/IPP-compatible devices can often be used without separate manufacturer drivers.
 - USB devices not yet configured as printers, printers that do not advertise IPP/IPPS, and devices blocked by network policy are outside this network-discovery path.
 
@@ -107,7 +107,9 @@ No platform may be marked hardware-verified without an actual device test. A suc
 - Microsoft, [Print Schema](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/print-schema)
 - Apple, [Network framework](https://developer.apple.com/documentation/network)
 - Apple, [NWBrowser](https://developer.apple.com/documentation/network/nwbrowser)
-- Apple, [Bonjour service declarations and local-network privacy](https://developer.apple.com/documentation/foundation/bonjour)
+- Apple, [Bonjour service declarations](https://developer.apple.com/documentation/foundation/bonjour)
+- Apple, [Understanding local network privacy (TN3179)](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)
+- Apple, [Local Network Usage Description](https://developer.apple.com/documentation/bundleresources/information-property-list/nslocalnetworkusagedescription)
 - Apple, [Core Printing](https://developer.apple.com/documentation/applicationservices/core_printing)
 - Apple, [PMServerCreatePrinterList](https://developer.apple.com/documentation/applicationservices/1459953-pmservercreateprinterlist)
 - OpenPrinting, [CUPS](https://openprinting.github.io/cups/)
