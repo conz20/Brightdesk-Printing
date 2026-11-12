@@ -111,6 +111,25 @@ test("reports a missing native discovery helper clearly", async () => {
   );
 });
 
+
+test("reports macOS local-network permission denial with a direct user action", async () => {
+  await assert.rejects(
+    discoverIPPPrinters({
+      platform: "darwin",
+      async runCommand() {
+        const error = new Error("local network access denied");
+        error.code = 1;
+        error.stderr = "LOCAL_NETWORK_ACCESS_DENIED: Allow Brightdesk to discover devices on your local network.";
+        throw error;
+      },
+    }),
+    {
+      code: "PRINTER_DISCOVERY_PERMISSION_REQUIRED",
+      message: "Allow Brightdesk to discover printers on your local network in System Settings > Privacy & Security > Local Network, then try again.",
+    },
+  );
+});
+
 test("does not claim IPP DNS-SD discovery is implemented on Windows yet", async () => {
   await assert.rejects(
     discoverIPPPrinters({ platform: "win32" }),
