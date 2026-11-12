@@ -6,6 +6,9 @@ import { discoverIPPPrinters } from "../src/ipp-printer-discovery.mjs";
 const macOSHelperPath = fileURLToPath(
   new URL("../native/macos/brightdesk-ipp-discovery", import.meta.url),
 );
+const windowsHelperPath = fileURLToPath(
+  new URL("../native/windows/brightdesk-ipp-discovery.exe", import.meta.url),
+);
 
 test("discovers IPP and secure IPP services with Apple's native Bonjour helper on macOS", async () => {
   let received;
@@ -130,9 +133,29 @@ test("reports macOS local-network permission denial with a direct user action", 
   );
 });
 
-test("does not claim IPP DNS-SD discovery is implemented on Windows yet", async () => {
+test("uses the native Windows DNS-SD helper for IPP and secure IPP services", async () => {
+  let received;
+  const printers = await discoverIPPPrinters({
+    platform: "win32",
+    async runCommand(command, args, options) {
+      received = { command, args, options };
+      return { stdout: "ipp://Windows-Office.local:631/ipp/print\\n" };
+    },
+  });
+
+  assert.deepEqual(received, {
+    command: windowsHelperPath,
+    args: ["--timeout", "5"],
+    options: { timeout: 15000, maxBuffer: 1048576, windowsHide: true },
+  });
+  assert.equal(printers.length, 1);
+  assert.equal(printers[0].displayName, "Windows Office");
+  assert.equal(printers[0].canPrint, false);
+});
+
+test("rejects platforms without a native discovery implementation", async () => {
   await assert.rejects(
-    discoverIPPPrinters({ platform: "win32" }),
+    discoverIPPPrinters({ platform: "freebsd" }),
     { code: "PRINTER_DISCOVERY_UNSUPPORTED" },
   );
 });
