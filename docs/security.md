@@ -14,7 +14,7 @@
 - If no usable printer is available, Brightdesk may offer a clearly labelled action to open the platform's native printer setup. The user must choose to open it.
 - Brightdesk must not silently create printer queues, change system printer settings, download vendor software or install printer drivers.
 - Any driver or printer setup that the operating system requires remains visible to the user and subject to the operating system's normal permission prompts.
-- WSD pairing is only initiated after the user selects a WSD printer. The native helper rechecks that the opaque identifier still belongs to a present WSD printer endpoint before calling Windows basic pairing. Windows controls any required consent dialog.
+- WSD pairing is only initiated after the user selects a WSD printer. The native helper rechecks that the opaque identifier still belongs to a present WSD printer endpoint before calling Windows basic pairing. Windows controls any required consent dialog. Discovery is restricted to present association endpoints categorised by Windows as printers; scanners and offline cached WSD endpoints are not shown as available discoveries.
 - No hidden or automatic print operation is exposed by the initial contract.
 
 ## Trust boundary

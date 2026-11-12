@@ -62,6 +62,22 @@ if (result.status === "submitted") {
 The example assumes the product has already verified that a printer is selected and that the document is ready to print. Production integration must also handle user cancellation and unavailable printers in the product's normal UI.
 
 
+
+### Windows WSD pairing
+
+Only show the Pair action for a selected Windows WSD printer where `canPair === true` and `isPaired !== true`. Invoke it only from the user's explicit Add printer action:
+
+```js
+const result = await printing.pairNetworkPrinter(selectedWsdPrinter);
+
+if (result.refreshRequired) {
+  const configuredPrinters = await printing.listPrinters();
+  // Update the product's printer list from the operating-system queues.
+}
+```
+
+Windows handles any required pairing consent. Its WSDMON port monitor installs the printer queue after successful pairing. Still refresh and verify that the queue appears; do not mark a device ready from the pairing result alone. A cancelled pairing leaves the device unpaired and should be reported as cancelled, not as a failure or successful connection.
+
 ## Discovery and queue distinction
 
 - `listPrinters()` returns configured queues exposed by Electron and the operating system.
