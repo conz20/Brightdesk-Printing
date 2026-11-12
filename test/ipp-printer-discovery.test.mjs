@@ -177,7 +177,7 @@ test("uses the native Windows DNS-SD helper for IPP and secure IPP services", as
 
   assert.deepEqual(received, {
     command: windowsHelperPath,
-    args: ["--timeout", "5"],
+    args: ["--timeout", "10"],
     options: { timeout: 15000, maxBuffer: 1048576, windowsHide: true },
   });
   assert.equal(printers.length, 1);

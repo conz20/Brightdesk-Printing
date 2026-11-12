@@ -16,7 +16,7 @@ Microsoft documents the Windows print architecture as an application-facing, dev
 
 - Use the Windows printing subsystem to enumerate configured printer queues (Win32 `EnumPrinters`).
 - Use Windows device enumeration for discovery of network-attached devices. Microsoft documents WSD printer discovery and pairing through `Windows.Devices.Enumeration`; once paired, the WSD port monitor installs the printer.
-- Use `DeviceWatcher` for live WSD endpoint discovery. Restrict the selector to the WSD protocol, then use `System.Devices.Aep.Category` and `System.Devices.Aep.IsPresent` to show only present printer endpoints, not unrelated WSD devices or cached/offline endpoints.
+- Use `DeviceWatcher` for WSD endpoint discovery. Restrict the selector to the WSD protocol, then use `System.Devices.Aep.Category` and `System.Devices.Aep.IsPresent` to show only present printer endpoints, not unrelated WSD devices or cached/offline endpoints. Wait for `EnumerationCompleted` so the initial scan can return early, with a bounded timeout for slow networks.
 - Treat WSD and DNS-SD as supported discovery paths, not as a promise that every printer exposes either protocol.
 - Prefer Microsoft's modern IPP inbox class driver for compatible IPP printers. Print Support Apps are an optional vendor extension for device-specific settings and experiences; Brightdesk must not require one for basic printing.
 

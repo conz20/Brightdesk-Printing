@@ -25,10 +25,13 @@ test("excludes cached or offline WSD endpoints using the AEP IsPresent property"
   assert.match(nativeHelper, /presentProperty\.GetBoolean\(\)/);
 });
 
-test("uses the WSD protocol selector and a DeviceWatcher for discovery", () => {
+test("uses the WSD protocol selector and waits for initial DeviceWatcher enumeration", () => {
   assert.match(nativeHelper, /782232aa-a2f9-4993-971b-aedc551346b0/);
   assert.match(nativeHelper, /DeviceInformation::CreateWatcher/);
   assert.match(nativeHelper, /DeviceInformationKind::AssociationEndpoint/);
+  assert.match(nativeHelper, /watcher\.EnumerationCompleted/);
+  assert.match(nativeHelper, /enumerationComplete \|\| stopped/);
+  assert.match(nativeHelper, /DeviceWatcherStatus::EnumerationCompleted/);
 });
 
 test("rechecks the selected present WSD printer before Windows pairing", () => {

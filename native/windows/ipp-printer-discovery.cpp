@@ -190,8 +190,9 @@ std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
     try {
         WinRtApartment apartment;
         std::mutex recordsMutex;
-        std::mutex stoppedMutex;
-        std::condition_variable stoppedCondition;
+        std::mutex watcherMutex;
+        std::condition_variable watcherCondition;
+        bool enumerationComplete = false;
         bool stopped = false;
 
         auto requestedProperties = winrt::single_threaded_vector<winrt::hstring>({
@@ -227,27 +228,47 @@ std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
                 }
             });
 
+        auto enumerationToken = watcher.EnumerationCompleted(
+            [&](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&) {
+                {
+                    std::lock_guard<std::mutex> lock(watcherMutex);
+                    enumerationComplete = true;
+                }
+                watcherCondition.notify_all();
+            });
+
         auto stoppedToken = watcher.Stopped(
             [&](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
                 {
-                    std::lock_guard<std::mutex> lock(stoppedMutex);
+                    std::lock_guard<std::mutex> lock(watcherMutex);
                     stopped = true;
                 }
-                stoppedCondition.notify_all();
+                watcherCondition.notify_all();
             });
 
         watcher.Start();
-        std::this_thread::sleep_for(std::chrono::milliseconds(timeoutMs));
-        watcher.Stop();
+        {
+            std::unique_lock<std::mutex> lock(watcherMutex);
+            watcherCondition.wait_for(lock, std::chrono::milliseconds(timeoutMs), [&] {
+                return enumerationComplete || stopped;
+            });
+        }
+
+        const auto watcherStatus = watcher.Status();
+        if (watcherStatus == DeviceWatcherStatus::Started ||
+            watcherStatus == DeviceWatcherStatus::EnumerationCompleted) {
+            watcher.Stop();
+        }
 
         {
-            std::unique_lock<std::mutex> lock(stoppedMutex);
-            stoppedCondition.wait_for(lock, std::chrono::seconds(2), [&] {
+            std::unique_lock<std::mutex> lock(watcherMutex);
+            watcherCondition.wait_for(lock, std::chrono::seconds(2), [&] {
                 return stopped;
             });
         }
 
         watcher.Added(addedToken);
+        watcher.EnumerationCompleted(enumerationToken);
         watcher.Stopped(stoppedToken);
     } catch (winrt::hresult_error const& error) {
         std::wcerr << L"WSD_DISCOVERY_WARNING: " << error.message().c_str() << std::endl;

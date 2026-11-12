@@ -92,7 +92,7 @@ function getDiscoveryCommand(platform) {
   if (platform === "win32") {
     return {
       command: WINDOWS_BONJOUR_HELPER,
-      args: ["--timeout", "5"],
+      args: ["--timeout", "10"],
     };
   }
 
