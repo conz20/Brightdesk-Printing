@@ -10,7 +10,8 @@
   "scripts": {
     "build:macos-discovery": "bash tools/build-macos-printer-discovery.sh",
     "build:windows-discovery": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/build-windows-printer-discovery.ps1",
-    "test": "node --test"
+    "test": "node --test",
+    "test:virtual-printer": "node --test test/virtual-printer-integration.test.mjs"
   },
   "main": "./index.mjs",
   "exports": {
