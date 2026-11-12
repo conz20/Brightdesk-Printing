@@ -30,12 +30,14 @@ All ten Brightdesk customer products use the same shared printing contract:
 import { createElectronPrintAdapter } from "@brightdesk/printing";
 
 // Create this adapter in the trusted desktop main process.
-const printing = createElectronPrintAdapter(window.webContents);
+const printing = createElectronPrintAdapter(window.webContents, { shell });
 
 const printers = await printing.listPrinters();
 const networkDiscoveries = await printing.discoverNetworkPrinters();
 // Discovery results are suggestions only; they are not print queues.
-// Let the user add a device through OS settings, then refresh listPrinters().
+// Only call this from a user-selected "Add printer" action.
+await printing.openPrinterSettings();
+// After the user returns from OS settings, refresh listPrinters().
 const result = await printing.print({
   printerName: printers[0]?.systemName,
   orientation: "portrait",
@@ -58,8 +60,9 @@ The example assumes the product has already verified that a printer is selected 
 - `listPrinters()` returns configured queues exposed by Electron and the operating system.
 - `discoverNetworkPrinters()` returns advertised IPP/IPPS network services where the platform implementation is available.
 - A discovery record has `canPrint: false`; do not pass its URI or ID as a printer name.
-- The product must guide the user to the operating system's Add Printer flow. After the user completes setup, call `listPrinters()` again.
-- If discovery is unsupported or unavailable on a platform, show a clear explanation and offer the native system settings route. Do not silently create a queue or install a driver.
+- The product must invoke `openPrinterSettings()` only in response to the user's "Add printer" action. After the user completes setup and returns, call `listPrinters()` again.
+- If discovery is unsupported or unavailable on a platform, show a clear explanation and offer `openPrinterSettings()`. Do not silently create a queue or install a driver.
+- The Electron main process must pass the trusted `shell` module when constructing the adapter on Windows/macOS. The Linux hand-off launches only a fixed allowlist of installed printer-manager commands without invoking a shell.
 - For macOS product builds, compile and bundle `native/macos/brightdesk-ipp-discovery` using `npm run build:macos-discovery`; declare `_ipp._tcp`, `_ipps._tcp` and `NSLocalNetworkUsageDescription` in the product app's Info.plist. The product must handle local-network permission being denied.
 - Windows IPP/IPPS DNS-SD discovery uses the native WinDNS helper. Compile and bundle `native/windows/brightdesk-ipp-discovery.exe` with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. This helper still needs a Windows build and real-printer verification; WSD discovery/pairing is not implemented yet. Do not show an empty list as proof that no printer exists.
 - Linux discovery uses CUPS `ippfind` for IPP/IPPS services. Modern IPP-over-USB printers can be exposed by the distribution's `ipp-usb` service. Brightdesk must use the existing CUPS queue after the operating system adds it; never install `ipp-usb`, CUPS backends or printer drivers itself.
