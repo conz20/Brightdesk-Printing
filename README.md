@@ -69,13 +69,19 @@ Run the test suite:
 npm test
 ```
 
+For a Windows product build, compile the native Bonjour helper from a Visual Studio Developer PowerShell:
+
+```sh
+npm run build:windows-discovery
+```
+
 For a macOS product build, compile the native Bonjour helper:
 
 ```sh
 npm run build:macos-discovery
 ```
 
-This build step requires the Xcode Swift compiler. Bundle the generated helper with the product and include the Bonjour/local-network declarations in the product app's Info.plist. The package uses Node.js built-ins and has no runtime npm dependencies.
+The macOS build step requires the Xcode Swift compiler; bundle the generated helper and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and links to the Windows DNS API already supplied by Windows. Bundle the generated helper with the Windows product. The package uses Node.js built-ins and has no runtime npm dependencies.
 
 ## Repository boundaries
 
