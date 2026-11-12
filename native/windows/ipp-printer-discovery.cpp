@@ -151,6 +151,28 @@ std::wstring Utf8ToWide(const std::string& value) {
     return output;
 }
 
+bool IsPresentWsdPrinter(const DeviceInformation& device) {
+    const auto properties = device.Properties();
+
+    const auto categoryValue = properties.TryLookup(L"System.Devices.Aep.Category");
+    const auto categories = categoryValue.try_as<
+        winrt::Windows::Foundation::Collections::IVectorView<winrt::hstring>>();
+    if (!categories) return false;
+
+    bool isPrinter = false;
+    for (const auto& category : categories) {
+        if (_wcsicmp(category.c_str(), L"Printer") == 0) {
+            isPrinter = true;
+            break;
+        }
+    }
+    if (!isPrinter) return false;
+
+    const auto presentValue = properties.TryLookup(L"System.Devices.Aep.IsPresent");
+    const auto present = presentValue.try_as<winrt::Windows::Foundation::IReference<bool>>();
+    return present && present.Value();
+}
+
 std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
     std::vector<std::string> records;
     try {
@@ -160,16 +182,20 @@ std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
         std::condition_variable stoppedCondition;
         bool stopped = false;
 
+        auto requestedProperties = winrt::single_threaded_vector<winrt::hstring>({
+            L"System.Devices.Aep.Category",
+            L"System.Devices.Aep.IsPresent"
+        });
         auto watcher = DeviceInformation::CreateWatcher(
-            WSD_PROTOCOL_SELECTOR, nullptr, DeviceInformationKind::AssociationEndpoint);
+            WSD_PROTOCOL_SELECTOR, requestedProperties, DeviceInformationKind::AssociationEndpoint);
 
         auto addedToken = watcher.Added(
             [&](DeviceWatcher const&, DeviceInformation const& device) {
                 try {
+                    if (!IsPresentWsdPrinter(device)) return;
                     const auto pairing = device.Pairing();
                     const bool canPair = pairing.CanPair();
                     const bool isPaired = pairing.IsPaired();
-                    if (!canPair && !isPaired) return;
 
                     const std::string id = WideToUtf8(std::wstring(device.Id().c_str()));
                     std::string name = WideToUtf8(std::wstring(device.Name().c_str()));
@@ -239,12 +265,16 @@ int PairWsdPrinter(const std::string& encodedDeviceId) {
 
         // Re-enumerate through the WSD-only selector so an arbitrary endpoint
         // from another Windows protocol cannot be passed into PairAsync.
+        auto requestedProperties = winrt::single_threaded_vector<winrt::hstring>({
+            L"System.Devices.Aep.Category",
+            L"System.Devices.Aep.IsPresent"
+        });
         const auto devices = DeviceInformation::FindAllAsync(
-            WSD_PROTOCOL_SELECTOR, nullptr, DeviceInformationKind::AssociationEndpoint).get();
+            WSD_PROTOCOL_SELECTOR, requestedProperties, DeviceInformationKind::AssociationEndpoint).get();
 
         std::optional<DeviceInformation> selected;
         for (const auto& device : devices) {
-            if (device.Id() == expectedId) {
+            if (device.Id() == expectedId && IsPresentWsdPrinter(device)) {
                 selected = device;
                 break;
             }
@@ -541,8 +571,8 @@ int wmain(int argc, wchar_t** argv) {
     });
 
     // The process remains alive while WinDNS invokes its asynchronous callbacks.
-    Discovery discovery;
-    discovery.Run(timeoutMs);
+    auto* discovery = new Discovery();
+    discovery->Run(timeoutMs);
     wsdThread.join();
 
     for (const auto& record : wsdRecords) {
@@ -550,5 +580,5 @@ int wmain(int argc, wchar_t** argv) {
     }
 
     if (!wsdRecords.empty()) return 0;
-    return discovery.ExitCode();
+    return discovery->ExitCode();
 }

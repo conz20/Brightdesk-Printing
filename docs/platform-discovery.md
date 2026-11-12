@@ -16,13 +16,13 @@ Microsoft documents the Windows print architecture as an application-facing, dev
 
 - Use the Windows printing subsystem to enumerate configured printer queues (Win32 `EnumPrinters`).
 - Use Windows device enumeration for discovery of network-attached devices. Microsoft documents WSD printer discovery and pairing through `Windows.Devices.Enumeration`; once paired, the WSD port monitor installs the printer.
-- For a dynamic discovery experience, investigate `DeviceWatcher` rather than blocking a long-running snapshot operation. Microsoft documents added, removed and updated device events.
+- Use `DeviceWatcher` for live WSD endpoint discovery. Restrict the selector to the WSD protocol, then use `System.Devices.Aep.Category` and `System.Devices.Aep.IsPresent` to show only present printer endpoints, not unrelated WSD devices or cached/offline endpoints.
 - Treat WSD and DNS-SD as supported discovery paths, not as a promise that every printer exposes either protocol.
 - Prefer Microsoft's modern IPP inbox class driver for compatible IPP printers. Print Support Apps are an optional vendor extension for device-specific settings and experiences; Brightdesk must not require one for basic printing.
 
 ### Brightdesk implementation status
 
-The repository now contains a native C++ helper using WinDNS `DnsServiceBrowse` and `DnsServiceResolve` for `_ipp._tcp.local`, `_ipps._tcp.local` and `_printer._tcp.local`. It resolves the advertised hostname, port and `rp` TXT property and emits an IPP, IPPS or LPD URI. Build it with `npm run build:windows-discovery` from a Visual Studio Developer PowerShell. The source and dispatcher are present, but a Windows build and real-printer verification have not yet been completed. This covers IPP, IPPS and LPD DNS-SD;  WSD discovery/pairing and USB devices not yet configured as queues still need separate native support.
+The repository now contains a native C++ helper using WinDNS `DnsServiceBrowse` and `DnsServiceResolve` for `_ipp._tcp.local`, `_ipps._tcp.local` and `_printer._tcp.local`. It also uses C++/WinRT `DeviceWatcher` with the WSD protocol selector to discover only present endpoints whose Windows AEP category is `Printer`. The helper returns an opaque, base64url-encoded device identity plus `CanPair`/`IsPaired` state; it does not expose raw Windows device identifiers to the renderer. Build it with `npm run build:windows-discovery` from a Visual Studio Developer PowerShell and the Windows SDK. The WSD pairing action re-enumerates the exact identity through the WSD-only selector, checks the printer category and presence again, then calls basic `PairAsync`; Windows handles any required system consent dialog. After pairing, the Windows WSDMON port monitor installs the printer queue. Brightdesk must refresh `listPrinters()` and must not treat discovery or pairing alone as proof that the queue is ready. Windows build and real-printer verification are still pending.
 
 ## macOS
 
@@ -92,7 +92,7 @@ The user must add the printer through the operating system. The adapter's `openP
 1. **Shared discovery contract and initial IPP/IPPS/LPD DNS-SD** — implemented in this PR for macOS, Windows and Linux, with isolated Node tests. Native helper builds and hardware acceptance are still platform-specific follow-up checks.
 2. **macOS native Bonjour helper** — source and build script added; Mac CI compilation and real-device/package verification are still required.
 3. **Native printer-settings hand-off** — implemented through fixed trusted OS settings URIs on Windows/macOS and an allowlist of desktop-native printer manager commands on Linux. End-to-end user approval and return-to-Brightdesk testing still required.
-4. **Windows native discovery** — build and verify the WinDNS IPP/IPPS/LPD helper on Windows, implement configured queue enumeration plus WSD device discovery/pairing, and use the native Windows Add device / Add manually UI.
+4. **Windows native discovery** — build and verify the combined WinDNS and WSD `DeviceWatcher` helper on Windows, verify configured queue enumeration, pair selected WSD printer endpoints through Windows-managed consent, refresh the installed queues, and test the native Add device / Add manually fallback UI.
 5. **Linux native integration** — verify CUPS destinations, DNS-SD discovery and the desktop printer-manager hand-off on a supported Linux runner.
 6. **Capability inspection** — query real printer capabilities only through the OS/IPP interface and report unknown values as unknown.
 7. **Cross-platform acceptance** — test configured queues, discovered-but-not-added devices, unavailable devices, user cancellation, refresh and print submission separately.
