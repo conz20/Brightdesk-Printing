@@ -1,15 +1,18 @@
 import Foundation
+import Network
 import Darwin
 
-/// Uses Apple's Bonjour APIs to find local IPP/IPPS printer services.
+/// Uses Apple's Network framework to discover local IPP/IPPS Bonjour services.
 ///
-/// This helper only discovers advertised services. It never adds a queue,
-/// installs a driver, connects to a printer, or sends document data.
-final class IPPServiceBrowser: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
+/// This helper only browses services advertised on the local network and
+/// resolves their advertised endpoints. It never adds a queue, installs a
+/// driver, sends print data, or scans arbitrary address ranges.
+final class IPPServiceDiscovery {
     private let timeout: TimeInterval
-    private var browsers: [NetServiceBrowser] = []
-    private var services: [ObjectIdentifier: NetService] = [:]
-    private var uriByService: [ObjectIdentifier: String] = [:]
+    private let queue = DispatchQueue(label: "com.brightdesk.printing.bonjour")
+    private var browsers: [NWBrowser] = []
+    private var connections: [NWConnection] = []
+    private var requestedEndpoints = Set<NWEndpoint>()
     private var results = Set<String>()
     private var searchErrors: [String] = []
 
@@ -18,78 +21,97 @@ final class IPPServiceBrowser: NSObject, NetServiceBrowserDelegate, NetServiceDe
     }
 
     func run() {
-        for serviceType in ["_ipp._tcp.", "_ipps._tcp."] {
-            let browser = NetServiceBrowser()
-            browser.delegate = self
+        for serviceType in ["_ipp._tcp", "_ipps._tcp"] {
+            let browser = NWBrowser(
+                for: .bonjourWithTXTRecord(type: serviceType, domain: "local."),
+                using: .tcp
+            )
+            browser.stateUpdateHandler = { [weak self] state in
+                if case .failed(let error) = state {
+                    self?.searchErrors.append("\(serviceType): \(error)")
+                }
+            }
+            browser.browseResultsChangedHandler = { [weak self] discovered, _ in
+                for result in discovered {
+                    self?.resolve(result, serviceType: serviceType)
+                }
+            }
             browsers.append(browser)
-            browser.searchForServices(ofType: serviceType, inDomain: "local.")
+            browser.start(queue: queue)
         }
 
-        RunLoop.current.run(until: Date().addingTimeInterval(timeout))
+        Thread.sleep(forTimeInterval: timeout)
 
-        browsers.forEach { $0.stop() }
-        services.values.forEach { $0.stop() }
+        queue.sync {
+            browsers.forEach { $0.cancel() }
+            connections.forEach { $0.cancel() }
+        }
 
-        if results.isEmpty && !searchErrors.isEmpty {
+        let discoveredURIs = queue.sync { results.sorted() }
+        if discoveredURIs.isEmpty && !searchErrors.isEmpty {
             fputs("Bonjour printer discovery failed: \(searchErrors.joined(separator: "; "))\n", stderr)
             exit(EXIT_FAILURE)
         }
 
-        for uri in results.sorted() {
+        for uri in discoveredURIs {
             print(uri)
         }
     }
 
-    func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
-        let key = ObjectIdentifier(service)
-        services[key] = service
-        service.delegate = self
-        service.resolve(withTimeout: min(timeout, 3.0))
-    }
+    private func resolve(_ result: NWBrowser.Result, serviceType: String) {
+        guard requestedEndpoints.insert(result.endpoint).inserted else { return }
+        guard case .bonjour(let txtRecord) = result.metadata else { return }
+        guard let resourcePath = txtRecord["rp"], !resourcePath.isEmpty else { return }
 
-    func netServiceBrowser(_ browser: NetServiceBrowser, didRemove service: NetService, moreComing: Bool) {
-        let key = ObjectIdentifier(service)
-        if let uri = uriByService.removeValue(forKey: key) {
-            results.remove(uri)
+        let connection = NWConnection(to: result.endpoint, using: .tcp)
+        connections.append(connection)
+        connection.stateUpdateHandler = { [weak self, weak connection] state in
+            guard let self, let connection else { return }
+            switch state {
+            case .ready:
+                if
+                    let remoteEndpoint = connection.currentPath?.remoteEndpoint,
+                    case .hostPort(let host, let port) = remoteEndpoint
+                {
+                    self.recordURI(
+                        host: Self.hostName(from: host),
+                        port: port.rawValue,
+                        resourcePath: resourcePath,
+                        serviceType: serviceType
+                    )
+                }
+                connection.cancel()
+            case .failed, .cancelled:
+                connection.cancel()
+            default:
+                break
+            }
         }
-        services.removeValue(forKey: key)
+        connection.start(queue: queue)
     }
 
-    func netServiceBrowser(_ browser: NetServiceBrowser, didNotSearch errorDict: [String: NSNumber]) {
-        let code = errorDict[NetService.errorCode]?.stringValue ?? "unknown"
-        searchErrors.append("service browse error \(code)")
-    }
-
-    func netServiceDidResolveAddress(_ sender: NetService) {
-        let host = (sender.hostName ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "."))
-        guard !host.isEmpty, (1...65535).contains(sender.port) else { return }
-
-        guard
-            let recordData = sender.txtRecordData(),
-            let txt = try? NetService.dictionary(fromTXTRecord: recordData),
-            let resourceData = txt["rp"],
-            let resourcePath = String(data: resourceData, encoding: .utf8),
-            !resourcePath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        else {
-            return
-        }
-
-        let scheme = sender.type.lowercased().hasPrefix("_ipps.") ? "ipps" : "ipp"
+    private func recordURI(host: String, port: UInt16, resourcePath: String, serviceType: String) {
+        guard !host.isEmpty, port > 0 else { return }
         var components = URLComponents()
-        components.scheme = scheme
+        components.scheme = serviceType.hasPrefix("_ipps.") ? "ipps" : "ipp"
         components.host = host
-        components.port = sender.port
-        let cleanPath = resourcePath.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        components.path = "/" + cleanPath
-
+        components.port = Int(port)
+        components.path = resourcePath.hasPrefix("/") ? resourcePath : "/" + resourcePath
         guard let uri = components.url?.absoluteString else { return }
-        let key = ObjectIdentifier(sender)
-        uriByService[key] = uri
         results.insert(uri)
     }
 
-    func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {
-        services.removeValue(forKey: ObjectIdentifier(sender))
+    private static func hostName(from host: NWEndpoint.Host) -> String {
+        switch host {
+        case .name(let name, _):
+            return name.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        case .ipv4(let address):
+            return String(describing: address)
+        case .ipv6(let address):
+            return String(describing: address)
+        @unknown default:
+            return ""
+        }
     }
 }
 
@@ -105,4 +127,4 @@ let requestedTimeout = timeoutIndex.flatMap { index in
 } ?? 5.0
 let timeout = min(max(requestedTimeout, 1.0), 10.0)
 
-IPPServiceBrowser(timeout: timeout).run()
+IPPServiceDiscovery(timeout: timeout).run()
