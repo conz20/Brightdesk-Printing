@@ -272,7 +272,7 @@ test("maps a WSD endpoint that becomes non-pairable to a clear error", async () 
       async runCommand() {
         const error = new Error("Windows reports the device is no longer pairable");
         error.code = 2;
-        error.stdout = "WSD_PAIR_RESULT\\tNOT_PAIRABLE\\n";
+        error.stdout = "WSD_PAIR_RESULT\tNOT_PAIRABLE\n";
         throw error;
       },
     }),
@@ -354,7 +354,7 @@ test("reports when the selected WSD printer is no longer present on Windows", as
       async runCommand() {
         const error = new Error("device is no longer present");
         error.code = 2;
-        error.stdout = "WSD_PAIR_RESULT\\tNOT_FOUND\\n";
+        error.stdout = "WSD_PAIR_RESULT\tNOT_FOUND\n";
         throw error;
       },
     }),
