@@ -36,9 +36,15 @@ const printing = createElectronPrintAdapter(window.webContents, { shell });
 const printers = await printing.listPrinters();
 const networkDiscoveries = await printing.discoverNetworkPrinters();
 // Discovery results are suggestions only; they are not print queues.
-// Only call this from a user-selected "Add printer" action.
-await printing.openPrinterSettings();
-// After the user returns from OS settings, refresh listPrinters().
+
+// Connect this function to the product's "Add printer" button.
+async function onAddPrinterSelected() {
+  await printing.openPrinterSettings();
+  // The user completes setup in the operating system and returns to Brightdesk.
+  return printing.listPrinters();
+}
+
+// Call printing.print() only after the user selects an available queue.
 const result = await printing.print({
   printerName: printers[0]?.systemName,
   orientation: "portrait",
