@@ -551,3 +551,22 @@ test("rejects printer service URIs containing control characters", async () => {
 
   assert.deepEqual(printers, []);
 });
+
+
+test("rejects percent-encoded control characters in printer service hostnames", async () => {
+  const printers = await discoverNetworkPrinterServices({
+    platform: "darwin",
+    async runCommand() {
+      return {
+        stdout: [
+          "ipp://Office%0APrinter.local:631/ipp/print",
+          "ipps://Secure%09Printer.local:443/ipp/print",
+          "lpd://Legacy%7FPrinter.local:515/queue",
+          "ipp://Office%C2%85Printer.local:631/ipp/print",
+        ].join("\n"),
+      };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
