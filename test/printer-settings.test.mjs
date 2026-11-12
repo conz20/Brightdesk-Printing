@@ -181,3 +181,35 @@ test("falls back to the KDE kcmshell printer manager with its add-printer action
     },
   ]);
 });
+
+
+test("supports the Plasma 5 kcmshell printer manager fallback", async () => {
+  const attempts = [];
+  await openPrinterSettings({
+    platform: "linux",
+    env: { XDG_SESSION_DESKTOP: "plasma" },
+    async launchCommand(command, args) {
+      attempts.push({ command, args });
+      if (command !== "kcmshell5") {
+        const error = new Error("printer manager is not installed");
+        error.code = "ENOENT";
+        throw error;
+      }
+    },
+  });
+
+  assert.deepEqual(attempts, [
+    {
+      command: "systemsettings",
+      args: ["kcm_printer_manager", "--args", "--add-printer"],
+    },
+    {
+      command: "kcmshell6",
+      args: ["kcm_printer_manager", "--args", "--add-printer"],
+    },
+    {
+      command: "kcmshell5",
+      args: ["kcm_printer_manager", "--args", "--add-printer"],
+    },
+  ]);
+});
