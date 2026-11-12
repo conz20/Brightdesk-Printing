@@ -337,18 +337,24 @@ struct WsdDiscoveryResult {
     bool failed = false;
 };
 
-WsdDiscoveryResult DiscoverWsdPrinters(DWORD timeoutMs) {
+struct WsdDiscoveryState {
+    std::mutex recordsMutex;
+    std::mutex watcherMutex;
+    std::condition_variable watcherCondition;
     std::vector<std::string> records;
     bool enumerationComplete = false;
     bool stopped = false;
     bool timedOut = false;
     bool stoppedUnexpectedly = false;
     bool failed = false;
+};
+
+WsdDiscoveryResult DiscoverWsdPrinters(DWORD timeoutMs) {
+    // Watcher callbacks capture shared state by value. If Windows delivers a
+    // delayed callback while the watcher is shutting down, its data remains alive.
+    auto state = std::make_shared<WsdDiscoveryState>();
     try {
         WinRtApartment apartment;
-        std::mutex recordsMutex;
-        std::mutex watcherMutex;
-        std::condition_variable watcherCondition;
         auto requestedProperties = winrt::single_threaded_vector<winrt::hstring>({
             L"System.Devices.Aep.Category",
             L"System.Devices.Aep.IsPresent"
@@ -357,7 +363,7 @@ WsdDiscoveryResult DiscoverWsdPrinters(DWORD timeoutMs) {
             WSD_PROTOCOL_SELECTOR, requestedProperties, DeviceInformationKind::AssociationEndpoint);
 
         auto addedToken = watcher.Added(
-            [&](DeviceWatcher const&, DeviceInformation const& device) {
+            [state](DeviceWatcher const&, DeviceInformation const& device) {
                 try {
                     if (!IsPresentWsdPrinter(device)) return;
                     const auto pairing = device.Pairing();
@@ -375,40 +381,40 @@ WsdDiscoveryResult DiscoverWsdPrinters(DWORD timeoutMs) {
                         (canPair ? "1" : "0") + "\t" +
                         (isPaired ? "1" : "0");
 
-                    std::lock_guard<std::mutex> lock(recordsMutex);
-                    records.push_back(record);
+                    std::lock_guard<std::mutex> lock(state->recordsMutex);
+                    state->records.push_back(record);
                 } catch (winrt::hresult_error const&) {
                     // An endpoint can disappear while the watcher is updating.
                 }
             });
 
         auto enumerationToken = watcher.EnumerationCompleted(
-            [&](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&) {
+            [state](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&) {
                 {
-                    std::lock_guard<std::mutex> lock(watcherMutex);
-                    enumerationComplete = true;
+                    std::lock_guard<std::mutex> lock(state->watcherMutex);
+                    state->enumerationComplete = true;
                 }
-                watcherCondition.notify_all();
+                state->watcherCondition.notify_all();
             });
 
         auto stoppedToken = watcher.Stopped(
-            [&](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
+            [state](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
                 {
-                    std::lock_guard<std::mutex> lock(watcherMutex);
-                    stopped = true;
+                    std::lock_guard<std::mutex> lock(state->watcherMutex);
+                    state->stopped = true;
                 }
-                watcherCondition.notify_all();
+                state->watcherCondition.notify_all();
             });
 
         watcher.Start();
         {
-            std::unique_lock<std::mutex> lock(watcherMutex);
-            const bool signaled = watcherCondition.wait_for(
+            std::unique_lock<std::mutex> lock(state->watcherMutex);
+            const bool signaled = state->watcherCondition.wait_for(
                 lock, std::chrono::milliseconds(timeoutMs), [&] {
-                    return enumerationComplete || stopped;
+                    return state->enumerationComplete || state->stopped;
                 });
-            timedOut = !signaled && !enumerationComplete;
-            stoppedUnexpectedly = stopped && !enumerationComplete;
+            state->timedOut = !signaled && !state->enumerationComplete;
+            state->stoppedUnexpectedly = state->stopped && !state->enumerationComplete;
         }
 
         const auto watcherStatus = watcher.Status();
@@ -418,9 +424,9 @@ WsdDiscoveryResult DiscoverWsdPrinters(DWORD timeoutMs) {
         }
 
         {
-            std::unique_lock<std::mutex> lock(watcherMutex);
-            watcherCondition.wait_for(lock, std::chrono::seconds(2), [&] {
-                return stopped;
+            std::unique_lock<std::mutex> lock(state->watcherMutex);
+            state->watcherCondition.wait_for(lock, std::chrono::seconds(2), [&] {
+                return state->stopped;
             });
         }
 
@@ -428,17 +434,32 @@ WsdDiscoveryResult DiscoverWsdPrinters(DWORD timeoutMs) {
         watcher.EnumerationCompleted(enumerationToken);
         watcher.Stopped(stoppedToken);
     } catch (winrt::hresult_error const& error) {
-        failed = true;
+        state->failed = true;
         std::wcerr << L"WSD_DISCOVERY_WARNING: " << error.message().c_str() << std::endl;
     } catch (...) {
-        failed = true;
+        state->failed = true;
         std::wcerr << L"WSD_DISCOVERY_WARNING: Windows device enumeration failed." << std::endl;
     }
 
+    std::vector<std::string> records;
+    {
+        std::lock_guard<std::mutex> lock(state->recordsMutex);
+        records = state->records;
+    }
     std::sort(records.begin(), records.end());
     records.erase(std::unique(records.begin(), records.end()), records.end());
-    return { std::move(records), timedOut, stoppedUnexpectedly, failed };
+    return { std::move(records), state->timedOut, state->stoppedUnexpectedly, state->failed };
 }
+
+struct WsdLookupState {
+    std::mutex watcherMutex;
+    std::condition_variable watcherCondition;
+    std::optional<DeviceInformation> selected;
+    bool enumerationComplete = false;
+    bool stopped = false;
+    bool timedOut = false;
+    bool stoppedUnexpectedly = false;
+};
 
 struct WsdPrinterLookupResult {
     std::optional<DeviceInformation> device;
@@ -449,12 +470,8 @@ struct WsdPrinterLookupResult {
 WsdPrinterLookupResult FindPresentWsdPrinter(
     const std::wstring& expectedId, DWORD timeoutMs) {
     // PairWsdPrinter owns the WinRT apartment for this helper's lifetime.
-    std::mutex watcherMutex;
-    std::condition_variable watcherCondition;
-    std::optional<DeviceInformation> selected;
-    bool enumerationComplete = false;
-    bool stopped = false;
-
+    // Shared state prevents delayed watcher callbacks from using dead stack references.
+    auto state = std::make_shared<WsdLookupState>();
     auto requestedProperties = winrt::single_threaded_vector<winrt::hstring>({
         L"System.Devices.Aep.Category",
         L"System.Devices.Aep.IsPresent"
@@ -463,49 +480,51 @@ WsdPrinterLookupResult FindPresentWsdPrinter(
         WSD_PROTOCOL_SELECTOR, requestedProperties, DeviceInformationKind::AssociationEndpoint);
 
     auto addedToken = watcher.Added(
-        [&](DeviceWatcher const&, DeviceInformation const& device) {
+        [state, expectedId](DeviceWatcher const&, DeviceInformation const& device) {
             try {
                 if (device.Id() != expectedId || !IsPresentWsdPrinter(device)) return;
 
                 {
-                    std::lock_guard<std::mutex> lock(watcherMutex);
-                    if (!selected.has_value()) selected = device;
+                    std::lock_guard<std::mutex> lock(state->watcherMutex);
+                    if (!state->selected.has_value()) state->selected = device;
                 }
-                watcherCondition.notify_all();
+                state->watcherCondition.notify_all();
             } catch (winrt::hresult_error const&) {
                 // The selected endpoint may disappear during the recheck.
             }
         });
 
     auto enumerationToken = watcher.EnumerationCompleted(
-        [&](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&) {
+        [state](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&) {
             {
-                std::lock_guard<std::mutex> lock(watcherMutex);
-                enumerationComplete = true;
+                std::lock_guard<std::mutex> lock(state->watcherMutex);
+                state->enumerationComplete = true;
             }
-            watcherCondition.notify_all();
+            state->watcherCondition.notify_all();
         });
 
     auto stoppedToken = watcher.Stopped(
-        [&](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
+        [state](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
             {
-                std::lock_guard<std::mutex> lock(watcherMutex);
-                stopped = true;
+                std::lock_guard<std::mutex> lock(state->watcherMutex);
+                state->stopped = true;
             }
-            watcherCondition.notify_all();
+            state->watcherCondition.notify_all();
         });
 
     watcher.Start();
-    bool timedOut = false;
-    bool stoppedUnexpectedly = false;
+    WsdPrinterLookupResult result;
     {
-        std::unique_lock<std::mutex> lock(watcherMutex);
-        const bool signaled = watcherCondition.wait_for(
+        std::unique_lock<std::mutex> lock(state->watcherMutex);
+        const bool signaled = state->watcherCondition.wait_for(
             lock, std::chrono::milliseconds(timeoutMs), [&] {
-                return selected.has_value() || enumerationComplete || stopped;
+                return state->selected.has_value() || state->enumerationComplete || state->stopped;
             });
-        timedOut = !signaled && !selected.has_value() && !enumerationComplete;
-        stoppedUnexpectedly = stopped && !selected.has_value() && !enumerationComplete;
+        state->timedOut = !signaled && !state->selected.has_value() && !state->enumerationComplete;
+        state->stoppedUnexpectedly = state->stopped && !state->selected.has_value() && !state->enumerationComplete;
+        // Freeze the outcome at the deadline; late Added events cannot change
+        // a timeout into a successful recheck after the caller has moved on.
+        result = { state->selected, state->timedOut, state->stoppedUnexpectedly };
     }
 
     const auto watcherStatus = watcher.Status();
@@ -515,16 +534,16 @@ WsdPrinterLookupResult FindPresentWsdPrinter(
     }
 
     {
-        std::unique_lock<std::mutex> lock(watcherMutex);
-        watcherCondition.wait_for(lock, std::chrono::seconds(2), [&] {
-            return stopped;
+        std::unique_lock<std::mutex> lock(state->watcherMutex);
+        state->watcherCondition.wait_for(lock, std::chrono::seconds(2), [&] {
+            return state->stopped;
         });
     }
 
     watcher.Added(addedToken);
     watcher.EnumerationCompleted(enumerationToken);
     watcher.Stopped(stoppedToken);
-    return { selected, timedOut, stoppedUnexpectedly };
+    return result;
 }
 
 int PairWsdPrinter(const std::string& encodedDeviceId) {

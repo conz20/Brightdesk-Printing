@@ -90,6 +90,35 @@ test("does not report WSD pairing as not-found when DeviceWatcher enumeration ti
   assert.match(nativeHelper, /WSD_PAIR_RESULT\\tTIMEOUT/);
 });
 
+
+const wsdDiscoveryImplementation = nativeHelper.slice(
+  nativeHelper.indexOf("WsdDiscoveryResult DiscoverWsdPrinters"),
+  nativeHelper.indexOf("WsdPrinterLookupResult FindPresentWsdPrinter"),
+);
+const wsdPairingLookupImplementation = nativeHelper.slice(
+  nativeHelper.indexOf("WsdPrinterLookupResult FindPresentWsdPrinter"),
+  nativeHelper.indexOf("int PairWsdPrinter"),
+);
+
+test("keeps DeviceWatcher callback state alive independently of temporary stack frames", () => {
+  assert.match(nativeHelper, /struct WsdDiscoveryState/);
+  assert.match(nativeHelper, /struct WsdLookupState/);
+
+  assert.match(wsdDiscoveryImplementation, /std::make_shared<WsdDiscoveryState>/);
+  assert.match(wsdDiscoveryImplementation, /watcher\.Added\(\s*\[state\]/);
+  assert.match(wsdDiscoveryImplementation, /watcher\.EnumerationCompleted\(\s*\[state\]/);
+  assert.match(wsdDiscoveryImplementation, /watcher\.Stopped\(\s*\[state\]/);
+
+  assert.match(wsdPairingLookupImplementation, /std::make_shared<WsdLookupState>/);
+  assert.match(wsdPairingLookupImplementation, /watcher\.Added\(\s*\[state, expectedId\]/);
+  assert.match(wsdPairingLookupImplementation, /watcher\.EnumerationCompleted\(\s*\[state\]/);
+  assert.match(wsdPairingLookupImplementation, /watcher\.Stopped\(\s*\[state\]/);
+
+  for (const implementation of [wsdDiscoveryImplementation, wsdPairingLookupImplementation]) {
+    assert.doesNotMatch(implementation, /watcher\.(?:Added|EnumerationCompleted|Stopped)\(\s*\[&/);
+  }
+});
+
 test("rechecks a selected network WSD printer with DeviceWatcher instead of snapshot enumeration", () => {
   assert.match(nativeHelper, /std::optional<DeviceInformation> FindPresentWsdPrinter/);
   assert.match(pairingImplementation, /FindPresentWsdPrinter\(expectedId/);
