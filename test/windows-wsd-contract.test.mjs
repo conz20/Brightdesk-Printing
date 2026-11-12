@@ -135,6 +135,26 @@ test("does not report pending Windows Bonjour resolutions as a completed empty s
 
   assert.match(dnsSdDiscovery, /resolveTimedOut_/);
   assert.match(dnsSdDiscovery, /pendingResolves_\s*>\s*0/);
+  assert.match(dnsSdDiscovery, /pendingBrowses_\s*>\s*0/);
+  assert.match(dnsSdDiscovery, /DnsServiceBrowseCancel\(&cancel\)/);
+  assert.match(dnsSdDiscovery, /FinishBrowse\(context\)/);
+  assert.match(dnsSdDiscovery, /browseTimedOut_/);
+  assert.match(dnsSdDiscovery, /allBrowsesCompleted/);
   assert.match(main, /discovery->TimedOut\(\)/);
   assert.match(main, /WINDOWS_PRINTER_DISCOVERY_TIMEOUT/);
+});
+
+
+test("waits for Windows DNS-SD browse cancellation callbacks before declaring an empty search", () => {
+  const dnsSdDiscovery = nativeHelper.slice(
+    nativeHelper.indexOf("class Discovery"),
+    nativeHelper.indexOf("} // namespace"),
+  );
+
+  assert.match(dnsSdDiscovery, /pendingBrowses_/);
+  assert.match(dnsSdDiscovery, /FinishBrowse\\(const BrowseContext\\* context\\)/);
+  assert.match(dnsSdDiscovery, /FinishBrowse\\(&browseContexts_\\[index\\]\\)/);
+  assert.match(dnsSdDiscovery, /DnsServiceBrowseCancel\\(&cancel\\)/);
+  assert.match(dnsSdDiscovery, /allBrowsesCompleted/);
+  assert.match(dnsSdDiscovery, /browseTimedOut_/);
 });

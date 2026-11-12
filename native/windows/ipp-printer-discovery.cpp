@@ -628,6 +628,7 @@ struct Discovery;
 struct BrowseContext {
     Discovery* owner = nullptr;
     std::string scheme;
+    bool completed = false;
 };
 
 struct ResolveContext {
@@ -640,9 +641,9 @@ struct ResolveContext {
 class Discovery {
 public:
     void Run(DWORD timeoutMs) {
-        browseContexts_[0] = { this, "ipp" };
-        browseContexts_[1] = { this, "ipps" };
-        browseContexts_[2] = { this, "lpd" };
+        browseContexts_[0] = { this, "ipp", false };
+        browseContexts_[1] = { this, "ipps", false };
+        browseContexts_[2] = { this, "lpd", false };
 
         const std::array<std::wstring, 3> queryNames = {
             L"_ipp._tcp.local",
@@ -651,6 +652,11 @@ public:
         };
 
         for (size_t index = 0; index < queryNames.size(); ++index) {
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                ++pendingBrowses_;
+            }
+
             DNS_SERVICE_BROWSE_REQUEST request{};
             request.Version = DNS_QUERY_REQUEST_VERSION1;
             request.InterfaceIndex = 0;
@@ -660,6 +666,7 @@ public:
 
             const DNS_STATUS status = DnsServiceBrowse(&request, &browseCancels_[index]);
             if (status != DNS_REQUEST_PENDING) {
+                FinishBrowse(&browseContexts_[index]);
                 AddError(L"DnsServiceBrowse failed with status " + std::to_wstring(status));
             }
         }
@@ -668,8 +675,23 @@ public:
 
         for (auto& cancel : browseCancels_) {
             if (cancel.reserved != nullptr) {
-                DnsServiceBrowseCancel(&cancel);
+                const DNS_STATUS cancelStatus = DnsServiceBrowseCancel(&cancel);
+                if (cancelStatus != ERROR_SUCCESS) {
+                    AddError(L"DnsServiceBrowseCancel failed with status " + std::to_wstring(cancelStatus));
+                }
             }
+        }
+
+        // DnsServiceBrowseCancel produces one final ERROR_CANCELLED callback.
+        // Wait for every accepted browse to finish before deciding that search
+        // is empty or taking the final result snapshot.
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            const bool allBrowsesCompleted = resolveCompleted_.wait_for(
+                lock, std::chrono::seconds(2), [this] {
+                    return pendingBrowses_ == 0;
+                });
+            browseTimedOut_ = !allBrowsesCompleted && pendingBrowses_ > 0;
         }
 
         {
@@ -707,7 +729,7 @@ public:
 
     int ExitCode() const { return exitCode_; }
 
-    bool TimedOut() const { return resolveTimedOut_; }
+    bool TimedOut() const { return browseTimedOut_ || resolveTimedOut_; }
 
     bool HasResults() {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -722,8 +744,11 @@ public:
                 if (instance == nullptr || *instance == L'\0') continue;
                 Resolve(instance, context->scheme);
             }
-        } else if (status != ERROR_SUCCESS && status != ERROR_CANCELLED) {
-            AddError(L"Bonjour browse callback returned status " + std::to_wstring(status));
+        } else if (status != ERROR_SUCCESS) {
+            if (status != ERROR_CANCELLED) {
+                AddError(L"Bonjour browse callback returned status " + std::to_wstring(status));
+            }
+            FinishBrowse(context);
         }
 
         if (records != nullptr) {
@@ -781,6 +806,22 @@ public:
     }
 
 private:
+    void FinishBrowse(const BrowseContext* context) {
+        if (context == nullptr) return;
+
+        bool completedNow = false;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            auto* mutableContext = const_cast<BrowseContext*>(context);
+            if (!mutableContext->completed) {
+                mutableContext->completed = true;
+                if (pendingBrowses_ > 0) --pendingBrowses_;
+                completedNow = true;
+            }
+        }
+        if (completedNow) resolveCompleted_.notify_all();
+    }
+
     static VOID WINAPI BrowseCallback(DWORD status, PVOID queryContext, PDNS_RECORD records) {
         auto* context = static_cast<BrowseContext*>(queryContext);
         if (context != nullptr && context->owner != nullptr) {
@@ -840,9 +881,11 @@ private:
     std::vector<std::unique_ptr<ResolveContext>> resolveContexts_;
     std::mutex mutex_;
     std::condition_variable resolveCompleted_;
+    size_t pendingBrowses_ = 0;
     size_t pendingResolves_ = 0;
     std::set<std::string> results_;
     std::vector<std::wstring> errors_;
+    bool browseTimedOut_ = false;
     bool resolveTimedOut_ = false;
     int exitCode_ = 0;
 };
