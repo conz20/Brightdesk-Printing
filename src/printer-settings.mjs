@@ -7,15 +7,21 @@ const WINDOWS_PRINTER_SETTINGS_URI = "ms-settings:printers";
 
 function getLinuxPrinterSettingsCommands(env = process.env) {
   const desktop = String(env.XDG_CURRENT_DESKTOP ?? "").toLowerCase();
-  const session = String(env.DESKTOP_SESSION ?? "").toLowerCase();
+  const session = [
+    env.DESKTOP_SESSION ?? "",
+    env.XDG_SESSION_DESKTOP ?? "",
+  ].join(":").toLowerCase();
 
-  const kde = desktop.includes("kde") || session.includes("plasma");
+  const kde = desktop.includes("kde")
+    || session.includes("plasma")
+    || String(env.KDE_FULL_SESSION ?? "").toLowerCase() === "true";
   const gnome = desktop.includes("gnome") || session.includes("gnome");
   const deepin = desktop.includes("deepin") || session.includes("deepin");
 
   const kdeCommands = [
     ["systemsettings", ["kcm_printer_manager", "--args", "--add-printer"]],
     ["kcmshell6", ["kcm_printer_manager", "--args", "--add-printer"]],
+    ["kcmshell5", ["kcm_printer_manager", "--args", "--add-printer"]],
   ];
   const gnomeCommands = [["gnome-control-center", ["printers"]]];
   const deepinCommands = [["dde-printer", []]];
