@@ -45,7 +45,7 @@ The repository now contains a small Swift helper using Apple's current Network f
 
 The helper must also be built and bundled by each Brightdesk macOS product build. Its Bonjour service declarations and local-network usage description must be present in the product app's Info.plist. The current PR has not yet verified this helper against a real printer or confirmed every product's packaging configuration.
 
-The native Add Printer hand-off and physical printer verification remain follow-up work. Core Printing exposes `PMServerLaunchPrinterBrowser` and `PMServerCreatePrinterList` for the local print server.
+The adapter now provides a user-invoked native settings hand-off to System Settings → Printers & Scanners. Core Printing also exposes `PMServerLaunchPrinterBrowser` and `PMServerCreatePrinterList` for the local print server, which remain candidates for a deeper native Add Printer experience. Physical printer verification remains follow-up work.
 
 ## Linux
 
@@ -59,7 +59,7 @@ Use CUPS and its IPP interfaces. CUPS provides local and network printing, queue
 - Use CUPS `ippfind` for advertised IPP and IPPS network printers. Keep the search bounded to DNS-SD printer services; do not use broad IP-range or port scanning.
 - Do not make `lpinfo -v` a new product dependency: OpenPrinting currently marks `lpinfo` as deprecated. It can still be useful as a diagnostic on older CUPS installations, but Brightdesk should prefer the system's configured queues plus the IPP discovery path.
 - Use the Linux distribution's CUPS and udev integration for USB devices. For modern IPP-over-USB printers, the distribution may provide `ipp-usb`, which exposes the USB printer's IPP service locally so CUPS and IPP discovery can use the same driverless path.
-- Use the desktop environment's printer settings for adding a discovered device and any required system package.
+- Use the adapter's user-invoked `openPrinterSettings()` action to launch the desktop's printer manager. It prefers KDE `systemsettings` / `kcmshell6`, GNOME `gnome-control-center printers`, or Deepin `dde-printer`, and falls back to `system-config-printer` where present. These are fixed executable/argument pairs launched without a shell.
 - Legacy USB or vendor-specific printers may need a distribution-supported CUPS backend, Printer Application or manufacturer driver. Brightdesk must not download or install those packages itself.
 - Use the configured queues exposed by CUPS/Electron for devices already installed. `lpstat -e` can report available network destinations; do not treat a discovered destination as a configured local queue.
 
@@ -85,15 +85,15 @@ The discovery function does not:
 - scan arbitrary IP ranges or probe unrelated devices;
 - upload printer information or document contents.
 
-The user must add the printer through the operating system, after which Brightdesk refreshes its configured printer list.
+The user must add the printer through the operating system. The adapter's `openPrinterSettings()` action is a setup hand-off only; after the user returns, Brightdesk refreshes its configured printer list.
 
 ## Ordered implementation plan
 
 1. **Shared discovery contract and initial IPP DNS-SD** — implemented in this PR for macOS, Windows and Linux, with isolated Node tests. Native helper builds and hardware acceptance are still platform-specific follow-up checks.
 2. **macOS native Bonjour helper** — source and build script added; Mac CI compilation and real-device/package verification are still required.
-3. **macOS native Add Printer hand-off** — use Core Printing or the supported System Settings route; test the user approval and return-to-Brightdesk flow.
+3. **Native printer-settings hand-off** — implemented through fixed trusted OS settings URIs on Windows/macOS and an allowlist of desktop-native printer manager commands on Linux. End-to-end user approval and return-to-Brightdesk testing still required.
 4. **Windows native discovery** — build and verify the WinDNS IPP/IPPS helper on Windows, implement configured queue enumeration plus WSD device discovery/pairing, and use the native Windows Add device / Add manually UI.
-5. **Linux native integration** — verify CUPS destinations, DNS-SD discovery and the desktop Add Printer hand-off on a supported Linux runner.
+5. **Linux native integration** — verify CUPS destinations, DNS-SD discovery and the desktop printer-manager hand-off on a supported Linux runner.
 6. **Capability inspection** — query real printer capabilities only through the OS/IPP interface and report unknown values as unknown.
 7. **Cross-platform acceptance** — test configured queues, discovered-but-not-added devices, unavailable devices, user cancellation, refresh and print submission separately.
 
