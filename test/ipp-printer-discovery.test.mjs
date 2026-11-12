@@ -30,7 +30,7 @@ test("discovers IPP and secure IPP services on macOS without adding printer queu
     },
     {
       id: "ipps://Studio-Printer.local:443/ipp/print",
-      displayName: "Studio-Printer.local",
+      displayName: "Studio Printer",
       uri: "ipps://Studio-Printer.local:443/ipp/print",
       source: "ipp-dns-sd",
       availability: "discovered",
