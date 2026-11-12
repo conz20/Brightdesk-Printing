@@ -57,7 +57,9 @@ export interface WindowsWsdPrinterDiscovery {
   source: "windows-wsd";
   protocol: "wsd";
   availability: "discovered";
+  /** Discovery-time snapshot only; Windows rechecks the current value before pairing. */
   canPair: boolean;
+  /** Discovery-time snapshot only; Windows rechecks the current value before pairing. */
   isPaired: boolean;
   canPrint: false;
 }

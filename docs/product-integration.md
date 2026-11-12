@@ -65,7 +65,9 @@ The example assumes the product has already verified that a printer is selected 
 
 ### Windows WSD pairing
 
-Only show the Pair action for a selected Windows WSD printer where `canPair === true` and `isPaired !== true`. Invoke it only from the user's explicit Add printer action:
+Show an explicit Add/Pair action for a WSD printer discovery result. The `canPair` and `isPaired` fields are snapshots from discovery time; the printer can change state before the user acts. They may inform the initial UI label, but they must not be treated as the final eligibility check or used to skip the native pairing operation after the user selects the device.
+
+Invoke pairing only in response to that user's explicit action:
 
 ```js
 const result = await printing.pairNetworkPrinter(selectedWsdPrinter);
@@ -76,7 +78,7 @@ if (result.refreshRequired) {
 }
 ```
 
-Windows handles any required pairing consent. This uses the Windows 10-and-later device enumeration/pairing APIs and also applies to Windows 11. Its WSDMON port monitor installs the printer queue after successful pairing. Still refresh and verify that the queue appears; do not mark a device ready from the pairing result alone. A cancelled pairing leaves the device unpaired and should be reported as cancelled, not as a failure or successful connection.
+The native helper re-enumerates the exact selected WSD endpoint and checks its current presence, printer category and pairing state. It reports already-paired, no-longer-present, non-pairable, timed-out and cancelled outcomes separately. Windows handles any required pairing consent. This uses the Windows 10-and-later device enumeration/pairing APIs and also applies to Windows 11. Its WSDMON port monitor installs the printer queue after successful pairing. Always refresh and verify that the queue appears; do not mark a device ready from the discovery snapshot or pairing result alone. A cancelled pairing leaves the device unpaired and should be reported as cancelled, not as a failure or successful connection.
 
 ## Printer capabilities
 
