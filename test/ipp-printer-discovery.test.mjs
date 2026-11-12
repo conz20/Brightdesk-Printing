@@ -185,6 +185,24 @@ test("uses the native Windows DNS-SD helper for IPP and secure IPP services", as
   assert.equal(printers[0].canPrint, false);
 });
 
+test("reports an incomplete Windows WSD search as a timeout rather than an empty printer list", async () => {
+  await assert.rejects(
+    discoverNetworkPrinterServices({
+      platform: "win32",
+      async runCommand() {
+        const error = new Error("Windows WSD enumeration timed out");
+        error.code = 4;
+        error.stderr = "WINDOWS_PRINTER_DISCOVERY_TIMEOUT: Windows did not finish WSD printer enumeration.";
+        throw error;
+      },
+    }),
+    {
+      code: "PRINTER_DISCOVERY_TIMEOUT",
+      message: "Windows did not finish searching for WSD printers. Search again in a moment.",
+    },
+  );
+});
+
 test("parses legacy LPD services returned by the Windows native helper", async () => {
   const printers = await discoverNetworkPrinterServices({
     platform: "win32",

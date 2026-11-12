@@ -330,16 +330,25 @@ int QueryPrinterCapabilities(const std::string& encodedPrinterName) {
     return 0;
 }
 
-std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
+struct WsdDiscoveryResult {
     std::vector<std::string> records;
+    bool timedOut = false;
+    bool stoppedUnexpectedly = false;
+    bool failed = false;
+};
+
+WsdDiscoveryResult DiscoverWsdPrinters(DWORD timeoutMs) {
+    std::vector<std::string> records;
+    bool enumerationComplete = false;
+    bool stopped = false;
+    bool timedOut = false;
+    bool stoppedUnexpectedly = false;
+    bool failed = false;
     try {
         WinRtApartment apartment;
         std::mutex recordsMutex;
         std::mutex watcherMutex;
         std::condition_variable watcherCondition;
-        bool enumerationComplete = false;
-        bool stopped = false;
-
         auto requestedProperties = winrt::single_threaded_vector<winrt::hstring>({
             L"System.Devices.Aep.Category",
             L"System.Devices.Aep.IsPresent"
@@ -394,9 +403,12 @@ std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
         watcher.Start();
         {
             std::unique_lock<std::mutex> lock(watcherMutex);
-            watcherCondition.wait_for(lock, std::chrono::milliseconds(timeoutMs), [&] {
-                return enumerationComplete || stopped;
-            });
+            const bool signaled = watcherCondition.wait_for(
+                lock, std::chrono::milliseconds(timeoutMs), [&] {
+                    return enumerationComplete || stopped;
+                });
+            timedOut = !signaled && !enumerationComplete;
+            stoppedUnexpectedly = stopped && !enumerationComplete;
         }
 
         const auto watcherStatus = watcher.Status();
@@ -416,14 +428,16 @@ std::vector<std::string> DiscoverWsdPrinters(DWORD timeoutMs) {
         watcher.EnumerationCompleted(enumerationToken);
         watcher.Stopped(stoppedToken);
     } catch (winrt::hresult_error const& error) {
+        failed = true;
         std::wcerr << L"WSD_DISCOVERY_WARNING: " << error.message().c_str() << std::endl;
     } catch (...) {
+        failed = true;
         std::wcerr << L"WSD_DISCOVERY_WARNING: Windows device enumeration failed." << std::endl;
     }
 
     std::sort(records.begin(), records.end());
     records.erase(std::unique(records.begin(), records.end()), records.end());
-    return records;
+    return { std::move(records), timedOut, stoppedUnexpectedly, failed };
 }
 
 struct WsdPrinterLookupResult {
@@ -672,6 +686,11 @@ public:
 
     int ExitCode() const { return exitCode_; }
 
+    bool HasResults() {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return !results_.empty();
+    }
+
     void OnBrowse(DWORD status, const BrowseContext* context, PDNS_RECORD records) {
         if (status == ERROR_SUCCESS && records != nullptr) {
             for (PDNS_RECORD record = records; record != nullptr; record = record->pNext) {
@@ -834,9 +853,9 @@ int wmain(int argc, wchar_t** argv) {
     timeoutMs = (std::max<DWORD>)(1000, (std::min<DWORD>)(timeoutMs, 30000));
 
     // Run WinDNS and WSD DeviceWatcher discovery concurrently.
-    std::vector<std::string> wsdRecords;
-    std::thread wsdThread([&wsdRecords, timeoutMs] {
-        wsdRecords = DiscoverWsdPrinters(timeoutMs);
+    WsdDiscoveryResult wsdResult;
+    std::thread wsdThread([&wsdResult, timeoutMs] {
+        wsdResult = DiscoverWsdPrinters(timeoutMs);
     });
 
     // The process remains alive while WinDNS invokes its asynchronous callbacks.
@@ -844,10 +863,23 @@ int wmain(int argc, wchar_t** argv) {
     discovery->Run(timeoutMs);
     wsdThread.join();
 
-    for (const auto& record : wsdRecords) {
+    for (const auto& record : wsdResult.records) {
         std::cout << record << '\n';
     }
 
-    if (!wsdRecords.empty()) return 0;
-    return discovery->ExitCode();
+    // A successful result from either discovery method is useful, even if
+    // the other method was incomplete. Never turn a partial empty search
+    // into a successful "no printers found" response.
+    if (!wsdResult.records.empty() || discovery->HasResults()) return 0;
+    if (discovery->ExitCode() != 0) return discovery->ExitCode();
+
+    if (wsdResult.timedOut) {
+        std::cerr << "WINDOWS_PRINTER_DISCOVERY_TIMEOUT: Windows did not finish WSD printer enumeration." << std::endl;
+        return 4;
+    }
+    if (wsdResult.stoppedUnexpectedly || wsdResult.failed) {
+        std::cerr << "WINDOWS_PRINTER_DISCOVERY_FAILED: Windows WSD printer enumeration did not complete." << std::endl;
+        return 1;
+    }
+    return 0;
 }

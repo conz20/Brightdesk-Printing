@@ -149,6 +149,14 @@ export async function discoverNetworkPrinterServices({
       );
     }
 
+    if (platform === "win32" && String(cause?.stderr ?? "").includes("WINDOWS_PRINTER_DISCOVERY_TIMEOUT")) {
+      throw new PrintingError(
+        "PRINTER_DISCOVERY_TIMEOUT",
+        "Windows did not finish searching for WSD printers. Search again in a moment.",
+        { cause },
+      );
+    }
+
     if (platform === "win32" && String(cause?.stderr ?? "").includes("WINDOWS_PRINTER_DISCOVERY_FAILED")) {
       throw new PrintingError(
         "PRINTER_DISCOVERY_FAILED",

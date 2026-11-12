@@ -77,6 +77,13 @@ const pairingImplementation = nativeHelper.slice(
   nativeHelper.indexOf("struct Discovery;"),
 );
 
+test("does not report an incomplete WSD discovery search as a successful empty result", () => {
+  assert.match(nativeHelper, /struct WsdDiscoveryResult/);
+  assert.match(nativeHelper, /timedOut = !signaled && !enumerationComplete/);
+  assert.match(nativeHelper, /WINDOWS_PRINTER_DISCOVERY_TIMEOUT/);
+  assert.match(nativeHelper, /discovery->HasResults\(\)/);
+});
+
 test("does not report WSD pairing as not-found when DeviceWatcher enumeration times out", () => {
   assert.match(nativeHelper, /struct WsdPrinterLookupResult/);
   assert.match(nativeHelper, /timedOut = !signaled && !selected\.has_value\(\) && !enumerationComplete/);
