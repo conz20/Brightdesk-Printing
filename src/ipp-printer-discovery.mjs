@@ -12,6 +12,10 @@ const WINDOWS_BONJOUR_HELPER = fileURLToPath(
   new URL("../native/windows/brightdesk-ipp-discovery.exe", import.meta.url),
 );
 
+function hasUnsafePrinterText(value) {
+  return /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u.test(value);
+}
+
 function decodeBase64Url(value) {
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,8192}$/.test(value)) return null;
   const decoded = Buffer.from(value, "base64url");
@@ -24,7 +28,7 @@ function decodeBase64Url(value) {
   }
   // Device IDs and display names are untrusted discovery data. Reject control
   // characters to prevent malformed identities and UI/log line injection.
-  if (text.length === 0 || /[\u0000-\u001F\u007F-\u009F]/u.test(text)) return null;
+  if (text.length === 0 || hasUnsafePrinterText(text)) return null;
   return text;
 }
 
@@ -77,7 +81,7 @@ function normalizePrinterService(uri) {
   let displayName;
   try {
     const decodedAuthority = decodeURIComponent(authority);
-    if (/[\u0000-\u001F\u007F-\u009F]/u.test(decodedAuthority)) return null;
+    if (hasUnsafePrinterText(decodedAuthority)) return null;
     displayName = decodedAuthority
       .replace(/\.local\.?$/i, "")
       .replaceAll("-", " ")
