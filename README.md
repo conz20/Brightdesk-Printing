@@ -100,6 +100,8 @@ See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md)
 - [Microsoft: Add or install a printer in Windows](https://support.microsoft.com/en-us/windows/hardware/printer/add-or-install-a-printer-in-windows)
 - [Apple: Add and manage printers on Mac](https://support.apple.com/guide/mac-help/add-and-manage-printers-mh14004/mac)
 - [CUPS: Command-line printer administration](https://openprinting.github.io/cups/doc/admin.html)
+- [CUPS: lpstat](https://openprinting.github.io/cups/doc/man-lpstat.html)
+- [CUPS: ippfind](https://openprinting.github.io/cups/doc/man-ippfind.html)
 - [CUPS: Using network printers](https://openprinting.github.io/cups/doc/network.html)
 - [OpenPrinting: ipp-usb](https://openprinting.github.io/projects/03-ipp-usb)
 
