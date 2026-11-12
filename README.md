@@ -53,11 +53,11 @@ The adapter uses Electron's `webContents.getPrintersAsync()` to read configured 
 
 - **macOS:** Apple Network framework Bonjour helper for advertised IPP/IPPS network printers. Build it with `npm run build:macos-discovery` and bundle the generated helper with each macOS product. The product app's Info.plist must declare `_ipp._tcp`, `_ipps._tcp` and `NSLocalNetworkUsageDescription`.
 - **Linux:** CUPS `ippfind` for advertised IPP/IPPS printers. The system utility must be present.
-- **Windows:** native WSD/DNS-SD discovery is not implemented yet; the current network-discovery call returns a clear unsupported result.
+- **Windows:** a native WinDNS helper browses for IPP/IPPS services and resolves their host, port and `rp` resource-path record. Build it with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. WSD discovery and pairing are still outstanding.
 
 Discovery results are marked as found but not available for printing (`canPrint: false`) until the user adds the printer through the operating system and Brightdesk can see its configured queue.
 
-**Still outstanding:** universal USB/legacy/vendor-specific discovery, native Add Printer hand-off on each platform, Windows WSD/DNS-SD implementation, capability inspection and physical-printer verification. No claim is made that every printer is detectable or usable.
+**Still outstanding:** universal USB/legacy/vendor-specific discovery, Windows WSD discovery and pairing, native Add Printer hand-off on each platform, capability inspection and physical-printer verification. The Windows helper source is present but still needs a Windows build and hardware verification. No claim is made that every printer is detectable or usable.
 
 ## Development
 
