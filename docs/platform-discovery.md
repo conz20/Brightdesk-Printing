@@ -22,7 +22,7 @@ Microsoft documents the Windows print architecture as an application-facing, dev
 
 ### Brightdesk implementation status
 
-The repository now contains a native C++ helper using WinDNS `DnsServiceBrowse` and `DnsServiceResolve` for `_ipp._tcp.local`, `_ipps._tcp.local` and `_printer._tcp.local`. It resolves the advertised hostname, port and `rp` TXT property and emits an IPP/IPPS URI. Build it with `npm run build:windows-discovery` from a Visual Studio Developer PowerShell. The source and dispatcher are present, but a Windows build and real-printer verification have not yet been completed. This covers IPP, IPPS and LPD DNS-SD;  WSD discovery/pairing and USB devices not yet configured as queues still need separate native support.
+The repository now contains a native C++ helper using WinDNS `DnsServiceBrowse` and `DnsServiceResolve` for `_ipp._tcp.local`, `_ipps._tcp.local` and `_printer._tcp.local`. It resolves the advertised hostname, port and `rp` TXT property and emits an IPP, IPPS or LPD URI. Build it with `npm run build:windows-discovery` from a Visual Studio Developer PowerShell. The source and dispatcher are present, but a Windows build and real-printer verification have not yet been completed. This covers IPP, IPPS and LPD DNS-SD;  WSD discovery/pairing and USB devices not yet configured as queues still need separate native support.
 
 ## macOS
 
@@ -37,7 +37,7 @@ Use Apple's Core Printing and the standard macOS print panel. Core Printing prov
 - Keep the discovered service separate from the configured queue. The user still needs to add it through macOS printer settings before Brightdesk marks it as available for printing.
 - The app bundle must declare the Bonjour service types and a clear local-network purpose in `NSBonjourServices` and `NSLocalNetworkUsageDescription`. macOS can report denied local-network permission through the Network framework's waiting state; Brightdesk must show that as a permission/access problem, not as an empty printer list.
 - AirPrint/IPP-compatible devices can often be used without separate manufacturer drivers.
-- USB devices not yet configured as printers, printers that do not advertise IPP/IPPS, and devices blocked by network policy are outside this network-discovery path.
+- USB devices not yet configured as printers, printers that do not advertise IPP/IPPS/LPD, and devices blocked by network policy are outside this network-discovery path.
 
 ### Brightdesk implementation status
 
@@ -57,7 +57,7 @@ Use CUPS and its IPP interfaces. CUPS provides local and network printing, queue
 
 - Use configured destinations from the system print service.
 - Use CUPS `ippfind` for advertised IPP, IPPS and legacy LPD network printers. Keep the search bounded to DNS-SD printer services; do not use broad IP-range or port scanning.
-- Do not make `lpinfo -v` a new product dependency: OpenPrinting currently marks `lpinfo` as deprecated. It can still be useful as a diagnostic on older CUPS installations, but Brightdesk should prefer the system's configured queues plus the IPP discovery path.
+- Do not make `lpinfo -v` a new product dependency: OpenPrinting currently marks `lpinfo` as deprecated. It can still be useful as a diagnostic on older CUPS installations, but Brightdesk should prefer the system's configured queues plus the DNS-SD IPP/IPPS/LPD discovery path.
 - Use the Linux distribution's CUPS and udev integration for USB devices. For modern IPP-over-USB printers, the distribution may provide `ipp-usb`, which exposes the USB printer's IPP service locally so CUPS and IPP discovery can use the same driverless path.
 - Use the adapter's user-invoked `openPrinterSettings()` action to launch the desktop's printer manager. It prefers KDE `systemsettings` / `kcmshell6` / `kcmshell5`, GNOME `gnome-control-center printers`, or Deepin `dde-printer`, and falls back to `system-config-printer` where present. These are fixed executable/argument pairs launched without a shell.
 - Legacy USB or vendor-specific printers may need a distribution-supported CUPS backend, Printer Application or manufacturer driver. Brightdesk must not download or install those packages itself.
@@ -89,10 +89,10 @@ The user must add the printer through the operating system. The adapter's `openP
 
 ## Ordered implementation plan
 
-1. **Shared discovery contract and initial IPP DNS-SD** — implemented in this PR for macOS, Windows and Linux, with isolated Node tests. Native helper builds and hardware acceptance are still platform-specific follow-up checks.
+1. **Shared discovery contract and initial IPP/IPPS/LPD DNS-SD** — implemented in this PR for macOS, Windows and Linux, with isolated Node tests. Native helper builds and hardware acceptance are still platform-specific follow-up checks.
 2. **macOS native Bonjour helper** — source and build script added; Mac CI compilation and real-device/package verification are still required.
 3. **Native printer-settings hand-off** — implemented through fixed trusted OS settings URIs on Windows/macOS and an allowlist of desktop-native printer manager commands on Linux. End-to-end user approval and return-to-Brightdesk testing still required.
-4. **Windows native discovery** — build and verify the WinDNS IPP/IPPS helper on Windows, implement configured queue enumeration plus WSD device discovery/pairing, and use the native Windows Add device / Add manually UI.
+4. **Windows native discovery** — build and verify the WinDNS IPP/IPPS/LPD helper on Windows, implement configured queue enumeration plus WSD device discovery/pairing, and use the native Windows Add device / Add manually UI.
 5. **Linux native integration** — verify CUPS destinations, DNS-SD discovery and the desktop printer-manager hand-off on a supported Linux runner.
 6. **Capability inspection** — query real printer capabilities only through the OS/IPP interface and report unknown values as unknown.
 7. **Cross-platform acceptance** — test configured queues, discovered-but-not-added devices, unavailable devices, user cancellation, refresh and print submission separately.

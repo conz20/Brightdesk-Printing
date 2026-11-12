@@ -5,7 +5,7 @@
 - Print content remains local to the Brightdesk desktop product and the operating system's print subsystem.
 - This package does not upload, synchronize, index or persist document content.
 - This package does not send telemetry, analytics, advertisements or crash reports.
-- Printer discovery uses supported operating-system facilities. Brightdesk does not perform broad network-port scans, probe unrelated devices or open arbitrary direct printer connections.
+- Printer discovery uses supported operating-system facilities and resolves only advertised printer-service endpoints. Brightdesk does not perform broad network-port scans, probe unrelated devices or send print jobs during discovery.
 
 ## User control
 
@@ -21,7 +21,7 @@
 - Call the adapter only from the trusted desktop main process.
 - Do not expose raw Electron `webContents` or arbitrary print options to an untrusted renderer.
 - Validate renderer-provided settings at the IPC boundary and in this package.
-- Treat printer names, descriptions, status strings and network discovery results as untrusted external data; validate and safely render them.
+- Treat printer names, descriptions, status strings and network discovery results as untrusted external data; validate and safely render them. Discovered LPD services are legacy, non-printable suggestions only; Brightdesk must not create an LPD queue or submit a job directly to a discovered service.
 - Avoid logging document contents, print payloads or private printer configuration.
 
 ## Dependency boundary

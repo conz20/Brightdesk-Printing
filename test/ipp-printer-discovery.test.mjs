@@ -107,7 +107,7 @@ test("deduplicates discovered printer URIs", async () => {
   assert.equal(printers.length, 1);
 });
 
-test("ignores non-IPP output and malformed lines", async () => {
+test("ignores unsupported output and malformed lines", async () => {
   const printers = await discoverNetworkPrinterServices({
     platform: "darwin",
     async runCommand() {
@@ -118,7 +118,7 @@ test("ignores non-IPP output and malformed lines", async () => {
   assert.deepEqual(printers, []);
 });
 
-test("returns an empty list when no IPP printers are found", async () => {
+test("returns an empty list when no network printer services are found", async () => {
   const printers = await discoverNetworkPrinterServices({
     platform: "darwin",
     async runCommand() {
@@ -210,7 +210,7 @@ test("rejects platforms without a native discovery implementation", async () => 
   );
 });
 
-test("retains IPP results when ippfind exits one after a partial service-type match", async () => {
+test("retains printer services when ippfind exits one after a partial service-type match", async () => {
   const printers = await discoverNetworkPrinterServices({
     platform: "linux",
     async runCommand() {

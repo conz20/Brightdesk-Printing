@@ -86,7 +86,7 @@ export async function discoverNetworkPrinterServices({
   if (!SUPPORTED_PLATFORMS.has(platform)) {
     throw new PrintingError(
       "PRINTER_DISCOVERY_UNSUPPORTED",
-      `IPP DNS-SD discovery is not implemented for platform "${platform}".`,
+      `Network printer DNS-SD discovery is not implemented for platform "${platform}".`,
     );
   }
 
@@ -121,7 +121,7 @@ export async function discoverNetworkPrinterServices({
     if (platform === "win32" && String(cause?.stderr ?? "").includes("WINDOWS_PRINTER_DISCOVERY_FAILED")) {
       throw new PrintingError(
         "PRINTER_DISCOVERY_FAILED",
-        "Windows could not complete IPP network printer discovery. Check that the computer is connected to the network and that local network discovery is allowed.",
+        "Windows could not complete network printer service discovery. Check that the computer is connected to the network and that local network discovery is allowed.",
         { cause },
       );
     }
@@ -135,7 +135,7 @@ export async function discoverNetworkPrinterServices({
     }
 
     // ippfind may exit 1 when one service type has no matches. Keep results
-    // already returned for the other service type rather than discarding them.
+    // already returned for the other service types rather than discarding them.
     if (platform === "linux" && cause?.code === 1) {
       result = { stdout: cause.stdout ?? "" };
     } else {
