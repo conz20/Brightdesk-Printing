@@ -56,7 +56,12 @@ function normalizePrinterService(uri) {
 
   if (!["ipp:", "ipps:", "lpd:"].includes(parsed.protocol) || !parsed.hostname) return null;
 
-  const authority = normalizedURI.match(/^[a-z][a-z0-9+.-]*:\/\/([^/:?#]+)/i)?.[1] ?? parsed.hostname;
+  // DNS-SD data is untrusted. Never return credentials embedded in a printer
+  // URI to product code or display them as part of the discovered printer name.
+  const authorityMatch = normalizedURI.match(/^[a-z][a-z0-9+.-]*:\/\/([^/:?#]+)/i);
+  const authority = authorityMatch?.[1] ?? parsed.hostname;
+  if (authority.includes("@") || parsed.username || parsed.password) return null;
+
   let displayName;
   try {
     displayName = decodeURIComponent(authority)
