@@ -51,7 +51,7 @@ function getDiscoveryCommand(platform) {
   if (platform === "darwin") {
     return {
       command: MACOS_BONJOUR_HELPER,
-      args: ["--timeout", "5"],
+      args: ["--timeout", "10"],
     };
   }
 
@@ -83,7 +83,7 @@ export async function discoverIPPPrinters({
   let result;
   try {
     result = await runCommand(command, args, {
-      timeout: 8000,
+      timeout: 15000,
       maxBuffer: 1048576,
       windowsHide: true,
     });
