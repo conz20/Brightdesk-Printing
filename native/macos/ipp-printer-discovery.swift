@@ -29,8 +29,13 @@ final class IPPServiceDiscovery {
             browser.stateUpdateHandler = { [weak self] state in
                 guard let self else { return }
                 switch state {
+                case .ready:
+                    self.searchErrors.removeAll { $0.hasPrefix("\(serviceType) ") }
                 case .waiting(let error):
-                    self.searchErrors.append("\(serviceType) is waiting for network access: \(error)")
+                    let message = "\(serviceType) is waiting for network access: \(error)"
+                    if !self.searchErrors.contains(message) {
+                        self.searchErrors.append(message)
+                    }
                 case .failed(let error):
                     self.searchErrors.append("\(serviceType) failed: \(error)")
                 default:
