@@ -27,7 +27,7 @@ Brightdesk product
 - Add platform-native discovery where the operating system supports it, without requiring a Brightdesk printer driver.
 - Normalize printer metadata into a small cross-product shape.
 - Distinguish a device that was found from a configured queue that can accept print jobs.
-- Offer a user-invoked link or action to the operating system's native Add Printer workflow when no usable queue is available.
+- Expose `openPrinterSettings()` as a user-invoked action to open the operating system's native Add Printer workflow when no usable queue is available.
 - Refresh printer discovery after the user returns from system setup.
 - Validate shared print settings before submission.
 - Translate the shared options to the desktop runtime's supported print options.
@@ -35,11 +35,11 @@ Brightdesk product
 
 ## Platform integration model
 
-- **Windows:** use the Windows Print Spooler for configured queues. The current native helper uses WinDNS `DnsServiceBrowse`/`DnsServiceResolve` for advertised IPP/IPPS services. WSD discovery/pairing and broader USB device discovery remain separate work. If no suitable queue is available, give the user the Windows **Printers & scanners → Add device** workflow, including its manual-add route. Do not silently create queues or install drivers.
-- **macOS:** use Core Printing and Electron to enumerate configured queues. The current native helper uses Apple's Network framework to browse Bonjour IPP/IPPS printer services. Each macOS product must bundle the helper and declare Bonjour service types plus a local-network usage description in its Info.plist. If no queue is usable, the user still needs the native **System Settings → Printers & Scanners → Add Printer** workflow.
-- **Linux:** use the system print service, commonly CUPS. Use the configured queues exposed by Electron, plus CUPS IPP/IPPS DNS-SD discovery. For modern IPP-over-USB printers, rely on the distribution's `ipp-usb` service when installed; older USB/vendor-specific devices depend on the distribution's CUPS/udev backend and compatible system drivers. Direct the user to desktop printer settings for setup.
+- **Windows:** use the Windows Print Spooler for configured queues. The current native helper uses WinDNS `DnsServiceBrowse`/`DnsServiceResolve` for advertised IPP/IPPS services. WSD discovery/pairing and broader USB device discovery remain separate work. If no suitable queue is available, `openPrinterSettings()` opens Windows **Printers & scanners** via `ms-settings:printers`, including the manual-add route. Do not silently create queues or install drivers.
+- **macOS:** use Core Printing and Electron to enumerate configured queues. The current native helper uses Apple's Network framework to browse Bonjour IPP/IPPS printer services. Each macOS product must bundle the helper and declare Bonjour service types plus a local-network usage description in its Info.plist. If no queue is usable, `openPrinterSettings()` opens **System Settings → Printers & Scanners**.
+- **Linux:** use the system print service, commonly CUPS. Use the configured queues exposed by Electron, plus CUPS IPP/IPPS DNS-SD discovery. For modern IPP-over-USB printers, rely on the distribution's `ipp-usb` service when installed; older USB/vendor-specific devices depend on the distribution's CUPS/udev backend and compatible system drivers. `openPrinterSettings()` launches the detected desktop's printer manager (KDE, GNOME or Deepin), then tries known Linux printer setup tools. If none is available, it returns a clear instruction to use the desktop's Settings → Printers panel.
 
-Electron's `webContents.getPrintersAsync()` remains the cross-platform configured-queue enumeration path. Linux CUPS, macOS Network framework and Windows WinDNS provide separate IPP/IPPS discovery backends behind one shared adapter. Windows WSD discovery/pairing and native Add Printer hand-off still need implementation.
+Electron's `webContents.getPrintersAsync()` remains the cross-platform configured-queue enumeration path. Linux CUPS, macOS Network framework and Windows WinDNS provide separate IPP/IPPS discovery backends behind one shared adapter. Windows WSD discovery/pairing and physical platform verification remain outstanding.
 
 ## Discovery boundaries
 
@@ -62,9 +62,10 @@ The current adapter contract is:
 
 - `listPrinters()` returns configured system printer information.
 - `discoverNetworkPrinters()` separately returns advertised IPP/IPPS services on supported platforms. A discovery result is not a configured queue.
+- `openPrinterSettings()` launches the native printer setup UI only when the user invokes it. Windows and macOS use fixed trusted settings URIs; Linux uses an allowlist of known desktop printer-manager commands without a shell.
 - `print(request)` submits the current document using user-visible system settings.
 
-A narrow, explicit capability to open the native printer setup workflow is still required (or a clear unsupported result where a platform does not permit it). The user must invoke that action. The renderer must not receive raw Electron objects or driver-specific metadata. Products should expose a narrow, validated IPC interface and keep the print operation in the trusted main process.
+The native setup action never accepts a caller-provided URL or command, creates a queue, installs a driver or changes system printer configuration itself. The user must invoke that action. The renderer must not receive raw Electron objects or driver-specific metadata. Products should expose a narrow, validated IPC interface and keep the print operation in the trusted main process.
 
 ## Delivery result
 
