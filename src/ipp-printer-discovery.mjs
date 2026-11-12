@@ -16,8 +16,15 @@ function decodeBase64Url(value) {
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,8192}$/.test(value)) return null;
   const decoded = Buffer.from(value, "base64url");
   if (decoded.toString("base64url") !== value) return null;
-  const text = decoded.toString("utf8");
-  if (text.length === 0 || text.includes("\0")) return null;
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(decoded);
+  } catch {
+    return null;
+  }
+  // Device IDs and display names are untrusted discovery data. Reject control
+  // characters to prevent malformed identities and UI/log line injection.
+  if (text.length === 0 || /[\\u0000-\\u001F\\u007F-\\u009F]/u.test(text)) return null;
   return text;
 }
 
