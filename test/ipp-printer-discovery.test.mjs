@@ -260,6 +260,26 @@ test("pairs only a discovered WSD endpoint through the native Windows helper", a
   assert.deepEqual(result, { status: "paired", protocol: "wsd", refreshRequired: true });
 });
 
+test("maps a WSD endpoint that becomes non-pairable to a clear error", async () => {
+  const deviceId = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
+  await assert.rejects(
+    pairDiscoveredWsdPrinter({
+      id: `wsd:${deviceId}`,
+      canPair: true,
+      isPaired: false,
+    }, {
+      platform: "win32",
+      async runCommand() {
+        const error = new Error("Windows reports the device is no longer pairable");
+        error.code = 2;
+        error.stdout = "WSD_PAIR_RESULT\\tNOT_PAIRABLE\\n";
+        throw error;
+      },
+    }),
+    { code: "PRINTER_NOT_PAIRABLE" },
+  );
+});
+
 test("does not invoke Windows pairing for arbitrary or malformed printer IDs", async () => {
   let invoked = false;
   await assert.rejects(

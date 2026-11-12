@@ -39,4 +39,5 @@ test("rechecks the selected present WSD printer before Windows pairing", () => {
   assert.match(nativeHelper, /pairing\.PairAsync\(\)\.get\(\)/);
   assert.match(nativeHelper, /DevicePairingResultStatus::Paired/);
   assert.match(nativeHelper, /DevicePairingResultStatus::PairingCanceled/);
+  assert.match(nativeHelper, /DevicePairingResultStatus::NotReadyToPair/);
 });

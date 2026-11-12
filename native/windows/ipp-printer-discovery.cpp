@@ -342,6 +342,10 @@ int PairWsdPrinter(const std::string& encodedDeviceId) {
             std::cout << "WSD_PAIR_RESULT\tCANCELED\n";
             return 0;
         }
+        if (result.Status() == DevicePairingResultStatus::NotReadyToPair) {
+            std::cout << "WSD_PAIR_RESULT\tNOT_PAIRABLE\n";
+            return 2;
+        }
 
         std::cout << "WSD_PAIR_RESULT\tFAILED\t"
             << static_cast<int>(result.Status()) << '\n';
