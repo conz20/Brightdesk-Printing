@@ -161,12 +161,17 @@ export interface ElectronPrintOptions {
 /** Minimal Electron webContents surface required by the shared adapter. */
 export interface PrintingWebContents {
   getPrintersAsync(): Promise<NativePrinterInfo[]>;
-  print(options: ElectronPrintOptions, callback: (success: boolean, failureReason: string) => void): void;
+  print(options: ElectronPrintOptions, callback: (success: boolean, failureReason?: string) => void): void;
   isDestroyed?(): boolean;
 }
 
+export interface NativeShellExternalOptions {
+  activate?: boolean;
+  logUsage?: boolean;
+}
+
 export interface NativeShell {
-  openExternal(url: string, options?: Record<string, unknown>): Promise<void>;
+  openExternal(url: string, options?: NativeShellExternalOptions): Promise<void>;
   openPath?(path: string): Promise<string>;
 }
 

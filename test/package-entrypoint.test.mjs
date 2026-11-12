@@ -27,6 +27,8 @@ test("publishes TypeScript declarations for the package root", async () => {
   assert.match(declaration, /export interface PrinterCapabilityReport/);
   assert.match(declaration, /export interface WindowsWsdPrinterDiscovery/);
   assert.match(declaration, /export declare class PrintingError/);
+  assert.match(declaration, /failureReason\?: string/);
+  assert.match(declaration, /openExternal\(url: string, options\?: NativeShellExternalOptions\)/);
 });
 
 test("declares the root ES module as the package entry point", () => {
