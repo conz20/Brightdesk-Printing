@@ -70,7 +70,7 @@ function normalizePrinterService(uri) {
 
   // DNS-SD data is untrusted. Never return credentials embedded in a printer
   // URI to product code or display them as part of the discovered printer name.
-  const authorityMatch = normalizedURI.match(/^[a-z][a-z0-9+.-]*:\/\/([^/:?#]+)/i);
+  const authorityMatch = normalizedURI.match(/^[a-z][a-z0-9+.-]*:\/\/(\[[^\]]+\]|[^/:?#]+)/i);
   const authority = authorityMatch?.[1] ?? parsed.hostname;
   if (authority.includes("@") || parsed.username || parsed.password) return null;
 
