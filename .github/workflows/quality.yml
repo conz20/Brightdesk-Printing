@@ -1,0 +1,57 @@
+name: Brightdesk Printing quality
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: printing-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node.js and macOS native tests
+    runs-on: [self-hosted, macOS, ARM64, brightdesk-printing-ci]
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Build native macOS Bonjour discovery helper
+        run: npm run build:macos-discovery
+
+      - name: Run test suite
+        run: npm test
+
+  windows:
+    # One-off user-approved hosted build. A new SHA needs fresh cost approval.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.sha == '1521cbfeb10ce2b07b8843b93df5ca6fd5ff8a30'
+    name: Windows native helper build and tests
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Build and smoke-test Windows native printer helper
+        shell: pwsh
+        run: npm run build:windows-discovery
