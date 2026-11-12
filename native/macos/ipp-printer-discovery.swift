@@ -27,8 +27,14 @@ final class IPPServiceDiscovery {
                 using: .tcp
             )
             browser.stateUpdateHandler = { [weak self] state in
-                if case .failed(let error) = state {
-                    self?.searchErrors.append("\(serviceType): \(error)")
+                guard let self else { return }
+                switch state {
+                case .waiting(let error):
+                    self.searchErrors.append("\(serviceType) is waiting for network access: \(error)")
+                case .failed(let error):
+                    self.searchErrors.append("\(serviceType) failed: \(error)")
+                default:
+                    break
                 }
             }
             browser.browseResultsChangedHandler = { [weak self] discovered, _ in
@@ -124,7 +130,7 @@ let arguments = CommandLine.arguments
 let timeoutIndex = arguments.firstIndex(of: "--timeout")
 let requestedTimeout = timeoutIndex.flatMap { index in
     arguments.indices.contains(index + 1) ? Double(arguments[index + 1]) : nil
-} ?? 5.0
-let timeout = min(max(requestedTimeout, 1.0), 10.0)
+} ?? 10.0
+let timeout = min(max(requestedTimeout, 1.0), 30.0)
 
 IPPServiceDiscovery(timeout: timeout).run()
