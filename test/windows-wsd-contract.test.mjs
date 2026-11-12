@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
+const nativeHelperPath = fileURLToPath(
+  new URL("../native/windows/ipp-printer-discovery.cpp", import.meta.url),
+);
+const nativeHelper = await readFile(nativeHelperPath, "utf8");
+
+test("reads the Windows AEP printer category as a boxed String array", () => {
+  assert.match(nativeHelper, /PropertyType::StringArray/);
+  assert.match(nativeHelper, /GetStringArray\(categories\)/);
+  assert.match(nativeHelper, /_wcsicmp\(category\.c_str\(\), L"Printer"\)/);
+  assert.doesNotMatch(
+    nativeHelper,
+    /IVectorView<winrt::hstring>/,
+    "System.Devices.Aep.Category is a boxed String[] property",
+  );
+});
+
+test("excludes cached or offline WSD endpoints using the AEP IsPresent property", () => {
+  assert.match(nativeHelper, /System\.Devices\.Aep\.IsPresent/);
+  assert.match(nativeHelper, /PropertyType::Boolean/);
+  assert.match(nativeHelper, /presentProperty\.GetBoolean\(\)/);
+});
+
+test("uses the WSD protocol selector and a DeviceWatcher for discovery", () => {
+  assert.match(nativeHelper, /782232aa-a2f9-4993-971b-aedc551346b0/);
+  assert.match(nativeHelper, /DeviceInformation::CreateWatcher/);
+  assert.match(nativeHelper, /DeviceInformationKind::AssociationEndpoint/);
+});
+
+test("rechecks the selected present WSD printer before Windows pairing", () => {
+  assert.match(nativeHelper, /device\.Id\(\) == expectedId && IsPresentWsdPrinter\(device\)/);
+  assert.match(nativeHelper, /pairing\.PairAsync\(\)\.get\(\)/);
+  assert.match(nativeHelper, /DevicePairingResultStatus::Paired/);
+  assert.match(nativeHelper, /DevicePairingResultStatus::PairingCanceled/);
+});

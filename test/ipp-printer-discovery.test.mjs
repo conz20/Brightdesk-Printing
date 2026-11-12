@@ -291,6 +291,57 @@ test("reports user cancellation from the Windows WSD pairing dialog", async () =
   assert.deepEqual(result, { status: "cancelled", protocol: "wsd", refreshRequired: false });
 });
 
+test("does not repeat pairing for a WSD printer Windows already paired", async () => {
+  let invoked = false;
+  const result = await pairDiscoveredWsdPrinter({
+    id: "wsd:QUJD",
+    canPair: false,
+    isPaired: true,
+  }, {
+    platform: "win32",
+    async runCommand() { invoked = true; },
+  });
+
+  assert.deepEqual(result, { status: "already-paired", protocol: "wsd", refreshRequired: true });
+  assert.equal(invoked, false);
+});
+
+test("refuses WSD pairing when Windows says the printer cannot pair", async () => {
+  let invoked = false;
+  await assert.rejects(
+    pairDiscoveredWsdPrinter({
+      id: "wsd:QUJD",
+      canPair: false,
+      isPaired: false,
+    }, {
+      platform: "win32",
+      async runCommand() { invoked = true; },
+    }),
+    { code: "PRINTER_NOT_PAIRABLE" },
+  );
+  assert.equal(invoked, false);
+});
+
+test("reports when the selected WSD printer is no longer present on Windows", async () => {
+  const deviceId = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
+  await assert.rejects(
+    pairDiscoveredWsdPrinter({
+      id: `wsd:${deviceId}`,
+      canPair: true,
+      isPaired: false,
+    }, {
+      platform: "win32",
+      async runCommand() {
+        const error = new Error("device is no longer present");
+        error.code = 2;
+        error.stdout = "WSD_PAIR_RESULT\\tNOT_FOUND\\n";
+        throw error;
+      },
+    }),
+    { code: "PRINTER_NOT_FOUND" },
+  );
+});
+
 test("rejects WSD pairing on non-Windows platforms", async () => {
   await assert.rejects(
     pairDiscoveredWsdPrinter({ id: "wsd:QUJD", canPair: true }, { platform: "darwin" }),
