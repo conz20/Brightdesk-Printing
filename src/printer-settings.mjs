@@ -100,13 +100,23 @@ export async function openPrinterSettings({
       await shell.openExternal(uri, options);
     } catch (cause) {
       if (platform === "darwin") {
-        try {
-          // The legacy Print & Fax preference pane is the macOS 12-and-earlier
-          // destination. Modern macOS releases use the System Settings extension.
-          await shell.openExternal(
-            "x-apple.systempreferences:com.apple.preference.printfax",
-            options,
+        // macOS 12 and earlier use the legacy Print & Fax preference pane.
+        // Electron resolves openPath() with an error string on failure.
+        if (typeof shell.openPath !== "function") {
+          throw new PrintingError(
+            "PRINTER_SETUP_UNAVAILABLE",
+            "The operating system's printer settings could not be opened.",
+            { cause },
           );
+        }
+
+        try {
+          const fallbackError = await shell.openPath(
+            "/System/Library/PreferencePanes/PrintAndFax.prefPane",
+          );
+          if (typeof fallbackError === "string" && fallbackError.trim() !== "") {
+            throw new Error(fallbackError);
+          }
         } catch (fallbackCause) {
           throw new PrintingError(
             "PRINTER_SETUP_UNAVAILABLE",
