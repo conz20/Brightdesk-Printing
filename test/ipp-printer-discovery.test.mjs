@@ -492,3 +492,20 @@ test("reports a CUPS browsing failure instead of treating it as an empty printer
     },
   );
 });
+
+
+test("rejects discovered printer URIs that embed usernames or passwords", async () => {
+  const printers = await discoverNetworkPrinterServices({
+    platform: "darwin",
+    async runCommand() {
+      return {
+        stdout: [
+          "ipp://user:secret@printer.local:631/ipp/print",
+          "ipps://user%40example.com:secret@secure-printer.local/ipp/print",
+        ].join("\\n"),
+      };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
