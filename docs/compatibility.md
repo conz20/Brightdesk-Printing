@@ -1,28 +1,63 @@
 # Platform and printer compatibility
 
-## Supported desktop targets
+## Compatibility goal
 
-| Platform | System print path | Compatibility condition |
+Brightdesk aims to detect and use the widest practical range of printers exposed through the host operating system. Users must not need a Brightdesk-specific printer driver or printer package.
+
+This does not mean every printer can work without a driver. A printer must expose a protocol supported by the operating system or have a compatible operating-system/manufacturer driver. Brightdesk must not promise universal compatibility.
+
+## Platform discovery and fallback
+
+| Platform | Discovery reference | Native fallback when no usable queue is found |
 |---|---|---|
-| Windows | Windows printing subsystem | Printer is installed and available to the current user |
-| macOS | macOS printing subsystem | Printer is configured and available in macOS |
-| Linux | System print service, commonly CUPS with IPP | CUPS/IPP and any required driver are installed and configured |
+| Windows | Windows Print Spooler enumeration, including appropriate local and connected-printer scopes through `EnumPrinters` | Windows Settings → Bluetooth & devices → Printers & scanners → Add device; offer Add manually when automatic discovery fails |
+| macOS | Core Printing printer list for the local print server | System Settings → Printers & Scanners → Add Printer |
+| Linux | System print service, commonly CUPS; use supported destination and device discovery such as `lpstat -e` and CUPS backends | Desktop printer settings or the system's CUPS administration path |
+
+These are platform integration references and target behaviour. They do not claim that the current Electron adapter already performs all of these discovery operations.
 
 ## Printer types
 
-- USB printers are available when the operating system has configured them.
-- Network printers are available when the operating system can reach and use them.
-- AirPrint and IPP-capable printers can be used through supported operating-system configuration.
-- Legacy or vendor-specific printers may require their manufacturer's driver or utility.
+- **USB/local:** list the device when the operating system recognises it and exposes a printer queue or supported setup result.
+- **Network/wireless:** use the platform's supported printer discovery. The computer and printer may need to be on the same network or network segment.
+- **Shared printers:** show queues and connections the current user is permitted to access.
+- **Driverless printers:** use supported standards such as AirPrint and IPP/IPP Everywhere when the printer and operating system expose them.
+- **Legacy/vendor-specific printers:** these may require an operating-system or manufacturer driver, utility, configuration profile or administrator permission.
 
-## Compatibility promise
+## Required user experience
 
-Brightdesk aims to work with printers that the host operating system exposes to desktop applications. It does not claim that every printer model, connection type, optional feature or driver is supported.
+1. Show configured printers exposed by the operating system.
+2. Where supported, use operating-system discovery to find additional nearby or network printers.
+3. If no usable queue is available, offer a clearly labelled action to open the platform's native printer setup.
+4. Do not install drivers, create printer queues or change system printer settings silently.
+5. After the user completes setup, refresh the list and distinguish a found device from a usable print queue.
+6. If discovery still fails, explain that the printer was not found through the available system facilities and give the user practical checks: power, cable, network, permissions, system setup and driver support.
 
-Printer capability reporting must be based on runtime evidence. Do not show unsupported options as available merely because another printer supports them.
+## Detection states
 
-## Known constraints
+- **Found:** reported by an operating-system discovery facility.
+- **Available:** exposed as a configured queue that the desktop runtime can use.
+- **Unavailable:** the operating system reports that the queue or device is not currently usable, or the discovery operation fails.
+- **Unknown:** the platform does not provide enough information to establish the device's actual state.
 
-- Electron documents that only one page range is honoured on macOS when multiple page ranges are provided. The initial API passes validated ranges through; a future UI should warn or constrain the selection when running on macOS.
-- Printer status values are platform/runtime data and must not be interpreted as a guarantee that a device will successfully print.
-- A successful submission callback is not a physical completion receipt.
+Do not convert a missing status field into a positive readiness claim. A printer's presence in a list is not proof that it has paper, ink, toner, a working network connection or a functioning hardware path.
+
+## Current implementation limits
+
+The first adapter calls Electron's `webContents.getPrintersAsync()`. It returns the system printer list available to Electron. It does not independently discover an unconfigured printer that the operating system has not exposed to the desktop runtime, and the first API does not yet open the native Add Printer workflow.
+
+The required discovery and native-setup fallback must be implemented and tested on Windows, macOS and Linux before Brightdesk can claim that broader behaviour is complete.
+
+## Print completion
+
+A successful submission callback means the desktop runtime reported that the operating system accepted the job. It is not a physical completion receipt.
+
+## Platform references
+
+- [Microsoft: EnumPrinters](https://learn.microsoft.com/en-us/windows/win32/printdocs/enumprinters)
+- [Microsoft: Add or install a printer in Windows](https://support.microsoft.com/en-us/windows/hardware/printer/add-or-install-a-printer-in-windows)
+- [Apple: Core Printing](https://developer.apple.com/documentation/applicationservices/core_printing)
+- [Apple: Add and manage printers on Mac](https://support.apple.com/guide/mac-help/add-and-manage-printers-mh14004/mac)
+- [CUPS: lpstat](https://openprinting.github.io/cups/doc/man-lpstat.html)
+- [CUPS: Command-line printer administration](https://openprinting.github.io/cups/doc/admin.html)
+- [CUPS: Using network printers](https://openprinting.github.io/cups/doc/network.html)
