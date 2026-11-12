@@ -77,14 +77,18 @@ export async function discoverIPPPrinters({
       );
     }
 
-    // ippfind uses exit code 1 when no service matches the query.
-    if (cause?.code === 1) return [];
+    // ippfind can return exit code 1 when one requested service type has no match.
+    // Preserve any results already written to stdout by the other service type.
+    if (cause?.code === 1) {
+      result = { stdout: cause.stdout ?? "" };
+    } else {
 
-    throw new PrintingError(
-      "PRINTER_DISCOVERY_FAILED",
-      "Network printer discovery could not be completed.",
-      { cause },
-    );
+      throw new PrintingError(
+        "PRINTER_DISCOVERY_FAILED",
+        "Network printer discovery could not be completed.",
+        { cause },
+      );
+    }
   }
 
   const discovered = new Map();
