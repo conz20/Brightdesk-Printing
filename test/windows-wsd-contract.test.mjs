@@ -70,3 +70,15 @@ test("rechecks the selected present WSD printer before Windows pairing", () => {
   assert.match(nativeHelper, /DevicePairingResultStatus::PairingCanceled/);
   assert.match(nativeHelper, /DevicePairingResultStatus::NotReadyToPair/);
 });
+
+
+const pairingImplementation = nativeHelper.slice(
+  nativeHelper.indexOf("int PairWsdPrinter"),
+  nativeHelper.indexOf("struct Discovery;"),
+);
+
+test("rechecks a selected network WSD printer with DeviceWatcher instead of snapshot enumeration", () => {
+  assert.match(nativeHelper, /std::optional<DeviceInformation> FindPresentWsdPrinter/);
+  assert.match(pairingImplementation, /FindPresentWsdPrinter\(expectedId/);
+  assert.doesNotMatch(pairingImplementation, /FindAllAsync/);
+});
