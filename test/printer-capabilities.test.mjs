@@ -86,7 +86,14 @@ test("does not interpret CUPS-specific printer-type flags as Windows capabilitie
     systemName: "Windows_Printer",
     displayName: "Windows Printer",
     platform: "win32",
-    printerOptions: { "printer-type": "28" },
+    printerOptions: {
+      "printer-type": "28",
+      "print-color-mode-supported": "color monochrome",
+      "sides-supported": "two-sided-long-edge",
+      "media-supported": "na_letter_8.5x11in",
+      "printer-resolution-supported": "600dpi",
+      "copies-supported": "1-50",
+    },
   });
 
   assert.equal(report.capabilities.color, null);

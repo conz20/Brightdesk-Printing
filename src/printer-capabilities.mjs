@@ -240,7 +240,8 @@ export function normalizePrinterCapabilities({
   windowsCapabilities,
 } = {}) {
   const options = isRecord(printerOptions) ? printerOptions : {};
-  const cupsValues = parseCupsOptions(cupsOptionsOutput);
+  const cupsPlatform = platform === "darwin" || platform === "linux";
+  const cupsValues = cupsPlatform ? parseCupsOptions(cupsOptionsOutput) : new Map();
   const sources = [];
   const capabilities = {
     color: null,
@@ -265,7 +266,7 @@ export function normalizePrinterCapabilities({
   }
 
   // Prefer explicit IPP *-supported attributes over legacy option names.
-  const ippColor = getOptionValues(options, ["print-color-mode-supported"]);
+  const ippColor = cupsPlatform ? getOptionValues(options, ["print-color-mode-supported"]) : null;
   const cupsColor = getCupsOption(cupsValues, ["print-color-mode", "colormodel", "colormode"]);
   const colorValues = ippColor ?? cupsColor;
   if (colorValues) {
@@ -276,7 +277,7 @@ export function normalizePrinterCapabilities({
     }
   }
 
-  const ippSides = getOptionValues(options, ["sides-supported"]);
+  const ippSides = cupsPlatform ? getOptionValues(options, ["sides-supported"]) : null;
   const cupsSideModes = getCupsOption(cupsValues, ["sides"]);
   const cupsDuplexModes = getCupsOption(cupsValues, ["duplex"]);
   const sideValues = ippSides ?? cupsSideModes ?? cupsDuplexModes;
@@ -289,7 +290,7 @@ export function normalizePrinterCapabilities({
     }
   }
 
-  const ippMedia = getOptionValues(options, ["media-supported", "media-ready"]);
+  const ippMedia = cupsPlatform ? getOptionValues(options, ["media-supported", "media-ready"]) : null;
   const cupsMedia = getCupsOption(cupsValues, ["pagesize", "pageregion", "media"]);
   const media = uniquePaperSizes(ippMedia ?? cupsMedia);
   if (media) {
@@ -297,7 +298,7 @@ export function normalizePrinterCapabilities({
     sources.push(ippMedia ? "ipp-printer-attributes" : "cups-options");
   }
 
-  const ippResolutions = getOptionValues(options, ["printer-resolution-supported"]);
+  const ippResolutions = cupsPlatform ? getOptionValues(options, ["printer-resolution-supported"]) : null;
   const cupsResolutions = getCupsOption(cupsValues, ["resolution", "printer-resolution"]);
   const resolutionsDpi = normalizeResolutionList(ippResolutions ?? cupsResolutions);
   if (resolutionsDpi) {
@@ -305,7 +306,7 @@ export function normalizePrinterCapabilities({
     sources.push(ippResolutions ? "ipp-printer-attributes" : "cups-options");
   }
 
-  const copiesSupported = options["copies-supported"];
+  const copiesSupported = cupsPlatform ? options["copies-supported"] : undefined;
   const maximumCopies = normalizeMaximumCopies(copiesSupported);
   if (maximumCopies !== null) {
     capabilities.maximumCopies = maximumCopies;
