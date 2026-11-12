@@ -97,6 +97,14 @@ export async function discoverIPPPrinters({
       );
     }
 
+    if (platform === "darwin" && String(cause?.stderr ?? "").includes("LOCAL_NETWORK_ACCESS_DENIED")) {
+      throw new PrintingError(
+        "PRINTER_DISCOVERY_PERMISSION_REQUIRED",
+        "Allow Brightdesk to discover printers on your local network in System Settings > Privacy & Security > Local Network, then try again.",
+        { cause },
+      );
+    }
+
     // ippfind may exit 1 when one service type has no matches. Keep results
     // already returned for the other service type rather than discarding them.
     if (platform === "linux" && cause?.code === 1) {
