@@ -532,3 +532,22 @@ test("rejects WSD records containing invalid UTF-8 or control characters", async
 
   assert.deepEqual(printers, []);
 });
+
+
+test("rejects printer service URIs containing control characters", async () => {
+  const printers = await discoverNetworkPrinterServices({
+    platform: "darwin",
+    async runCommand() {
+      return {
+        stdout: [
+          "ipp://printer.local/ipp/print\tinjected",
+          "ipps://secure-printer.local/ipp/print\u0000injected",
+          "lpd://legacy-printer.local/queue\u007f",
+          "ipp://office-printer.local/ipp/print\u0085injected",
+        ].join("\n"),
+      };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
