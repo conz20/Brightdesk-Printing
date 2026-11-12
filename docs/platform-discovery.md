@@ -89,7 +89,7 @@ The user must add the printer through the operating system, after which Brightde
 1. **Shared discovery contract and initial IPP DNS-SD** — implemented in this PR for macOS/Linux, with isolated Node tests.
 2. **macOS native Bonjour helper** — source and build script added; Mac CI compilation and real-device/package verification are still required.
 3. **macOS native Add Printer hand-off** — use Core Printing or the supported System Settings route; test the user approval and return-to-Brightdesk flow.
-4. **Windows native discovery** — implement configured queue enumeration plus WSD/DNS-SD device discovery with a native Windows bridge; use the native Windows Add device / Add manually UI for pairing.
+4. **Windows native discovery** — build and verify the WinDNS IPP/IPPS helper on Windows, implement configured queue enumeration plus WSD device discovery/pairing, and use the native Windows Add device / Add manually UI.
 5. **Linux native integration** — verify CUPS destinations, DNS-SD discovery and the desktop Add Printer hand-off on a supported Linux runner.
 6. **Capability inspection** — query real printer capabilities only through the OS/IPP interface and report unknown values as unknown.
 7. **Cross-platform acceptance** — test configured queues, discovered-but-not-added devices, unavailable devices, user cancellation, refresh and print submission separately.
