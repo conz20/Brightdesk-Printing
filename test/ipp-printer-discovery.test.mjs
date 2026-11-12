@@ -1,0 +1,94 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { discoverIPPPrinters } from "../src/ipp-printer-discovery.mjs";
+
+test("discovers IPP and secure IPP services on macOS without adding printer queues", async () => {
+  let received;
+  const printers = await discoverIPPPrinters({
+    platform: "darwin",
+    async runCommand(command, args, options) {
+      received = { command, args, options };
+      return {
+        stdout: "ipp://Office%20Printer.local:631/ipp/print\nipps://Studio-Printer.local:443/ipp/print\n",
+      };
+    },
+  });
+
+  assert.deepEqual(received, {
+    command: "ippfind",
+    args: ["-T", "5", "_ipp._tcp", "_ipps._tcp"],
+    options: { timeout: 7000, maxBuffer: 1048576, windowsHide: true },
+  });
+  assert.deepEqual(printers, [
+    {
+      id: "ipp://Office%20Printer.local:631/ipp/print",
+      displayName: "Office Printer",
+      uri: "ipp://Office%20Printer.local:631/ipp/print",
+      source: "ipp-dns-sd",
+      availability: "discovered",
+      canPrint: false,
+    },
+    {
+      id: "ipps://Studio-Printer.local:443/ipp/print",
+      displayName: "Studio-Printer.local",
+      uri: "ipps://Studio-Printer.local:443/ipp/print",
+      source: "ipp-dns-sd",
+      availability: "discovered",
+      canPrint: false,
+    },
+  ]);
+});
+
+test("deduplicates discovered printer URIs", async () => {
+  const printers = await discoverIPPPrinters({
+    platform: "linux",
+    async runCommand() {
+      return { stdout: "ipp://printer.local/ipp/print\nipp://printer.local/ipp/print\n" };
+    },
+  });
+
+  assert.equal(printers.length, 1);
+});
+
+test("ignores non-IPP output and malformed lines", async () => {
+  const printers = await discoverIPPPrinters({
+    platform: "darwin",
+    async runCommand() {
+      return { stdout: "not a printer\nhttp://printer.local/\nipp://\n" };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
+
+test("returns an empty list when no IPP printers are found", async () => {
+  const printers = await discoverIPPPrinters({
+    platform: "darwin",
+    async runCommand() {
+      return { stdout: "" };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
+
+test("reports missing IPP discovery utility clearly", async () => {
+  await assert.rejects(
+    discoverIPPPrinters({
+      platform: "darwin",
+      async runCommand() {
+        const error = new Error("not found");
+        error.code = "ENOENT";
+        throw error;
+      },
+    }),
+    { code: "PRINTER_DISCOVERY_UNAVAILABLE" },
+  );
+});
+
+test("does not claim IPP DNS-SD discovery is implemented on Windows yet", async () => {
+  await assert.rejects(
+    discoverIPPPrinters({ platform: "win32" }),
+    { code: "PRINTER_DISCOVERY_UNSUPPORTED" },
+  );
+});
