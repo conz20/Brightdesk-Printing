@@ -50,7 +50,7 @@ The adapter calls Electron's `webContents.getPrintersAsync()` for configured que
 - Linux uses CUPS `ippfind` for IPP/IPPS DNS-SD discovery. Modern IPP-over-USB printers can use the distribution's `ipp-usb` service; legacy USB support remains the responsibility of the Linux distribution's CUPS/udev integration.
 - Windows uses a native WinDNS helper to browse and resolve advertised IPP/IPPS services. Build it with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. The helper still needs a Windows build and physical-printer verification; WSD discovery/pairing is not implemented yet.
 
-A discovered network or IPP-over-USB service is not automatically a configured printer queue and remains unavailable for printing until the operating system exposes a usable queue. Legacy USB/vendor-only devices, native Add Printer hand-off, capability inspection and real hardware tests remain outstanding. The current implementation does not promise universal detection.
+A discovered network or IPP-over-USB service is not automatically a configured printer queue and remains unavailable for printing until the operating system exposes a usable queue. Legacy USB/vendor-only devices, capability inspection and real hardware tests remain outstanding. The adapter's native printer-settings hand-off is implemented but still requires platform UI verification. The current implementation does not promise universal detection.
 
 ## Print completion
 
