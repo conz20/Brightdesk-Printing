@@ -589,3 +589,20 @@ test("preserves IPv6 printer hosts when deriving the display name", async () => 
     canPrint: false,
   }]);
 });
+
+
+test("rejects bidirectional override characters in printer service hostnames", async () => {
+  const printers = await discoverNetworkPrinterServices({
+    platform: "darwin",
+    async runCommand() {
+      return {
+        stdout: [
+          "ipp://Office%E2%80%AEevil.local:631/ipp/print",
+          "ipps://Secure%E2%80%8FPrinter.local:443/ipp/print",
+        ].join("\n"),
+      };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
