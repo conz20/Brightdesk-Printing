@@ -28,5 +28,10 @@ jobs:
         with:
           node-version-file: .node-version
 
+      - name: Verify native IPP discovery utility
+        run: |
+          command -v ippfind
+          ippfind --version
+
       - name: Run test suite
         run: npm test
