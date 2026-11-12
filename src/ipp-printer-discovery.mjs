@@ -100,11 +100,17 @@ export async function discoverIPPPrinters({
     });
   } catch (cause) {
     if (cause?.code === "ENOENT") {
+      if (platform === "linux") {
+        throw new PrintingError(
+          "PRINTER_DISCOVERY_UNAVAILABLE",
+          "CUPS ippfind is not installed or available. You can still use configured printers; open your Linux printer settings to add a device, then refresh Brightdesk.",
+          { cause },
+        );
+      }
+
       const utility = platform === "darwin"
         ? "Brightdesk's bundled macOS Bonjour helper"
-        : platform === "win32"
-          ? "Brightdesk's bundled Windows Bonjour helper"
-          : "CUPS ippfind";
+        : "Brightdesk's bundled Windows Bonjour helper";
       throw new PrintingError(
         "PRINTER_DISCOVERY_UNAVAILABLE",
         `${utility} is not available. Rebuild or repair the Brightdesk Printing component, then try again.`,
