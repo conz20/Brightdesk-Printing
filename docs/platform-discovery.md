@@ -32,16 +32,20 @@ Use Apple's Core Printing and the standard macOS print panel. Core Printing prov
 
 ### Discovery
 
-- Use Core Printing for printers available to the local print server.
-- Use supported Bonjour/DNS-SD IPP discovery for network printers. This repository's first network discovery implementation invokes CUPS `ippfind` for `_ipp._tcp` and `_ipps._tcp` services.
+- Use Apple's Network framework `NWBrowser` with Bonjour TXT records to browse local `_ipp._tcp` and `_ipps._tcp` services.
+- Resolve only the endpoint of a printer service that was advertised through Bonjour. Do not scan arbitrary network addresses or ports. No document or print-job data is sent during discovery.
+- Keep the discovered service separate from the configured queue. The user still needs to add it through macOS printer settings before Brightdesk marks it as available for printing.
+- The app bundle must declare the Bonjour service types and a clear local-network purpose in `NSBonjourServices` and `NSLocalNetworkUsageDescription`, then handle the user's macOS local-network permission decision.
 - AirPrint/IPP-compatible devices can often be used without separate manufacturer drivers.
-- USB devices not yet configured as printers still require native macOS printer/device discovery and the user's Add Printer workflow; the current IPP DNS-SD implementation does not claim to find every unconfigured USB device.
+- USB devices not yet configured as printers, printers that do not advertise IPP/IPPS, and devices blocked by network policy are outside this network-discovery path.
 
 ### Brightdesk implementation status
 
-The shared adapter now exposes `discoverNetworkPrinters()` separately from `listPrinters()`. On macOS, the current implementation searches for IPP/IPPS DNS-SD services and returns them as `availability: "discovered"` and `canPrint: false`. This deliberately prevents a discovered network service from being mistaken for an installed queue.
+The repository now contains a small Swift helper using Apple's current Network framework. Build it with `npm run build:macos-discovery`; the quality workflow compiles it on the repository's Mac runner. The Node adapter invokes that helper on macOS and returns discovered IPP/IPPS services as `availability: "discovered"` and `canPrint: false`.
 
-The macOS command availability and behaviour must be verified on the supported macOS versions using the project's self-hosted Mac runner. A physical printer test is still required for end-to-end hardware confidence.
+The helper must also be built and bundled by each Brightdesk macOS product build. Its Bonjour service declarations and local-network usage description must be present in the product app's Info.plist. The current PR has not yet verified this helper against a real printer or confirmed every product's packaging configuration.
+
+The native Add Printer hand-off and physical printer verification remain follow-up work. Core Printing exposes `PMServerLaunchPrinterBrowser` and `PMServerCreatePrinterList` for the local print server.
 
 ## Linux
 
@@ -82,10 +86,10 @@ The user must add the printer through the operating system, after which Brightde
 
 ## Ordered implementation plan
 
-1. **Shared discovery contract and IPP DNS-SD** — added in this PR for macOS/Linux, with isolated tests.
-2. **macOS verification** — verify the `ippfind` binary, timeout behaviour, network discovery and native Add Printer hand-off on the supported Mac runner; add a physical printer test when hardware is available.
-3. **macOS native printer list and setup hand-off** — integrate Core Printing / standard macOS UI where Electron's system printer list is insufficient.
-4. **Windows native discovery** — implement `EnumPrinters` plus WSD/DNS-SD device discovery with a native Windows bridge; use the native Windows Add device / Add manually UI for pairing.
+1. **Shared discovery contract and initial IPP DNS-SD** — implemented in this PR for macOS/Linux, with isolated Node tests.
+2. **macOS native Bonjour helper** — source and build script added; Mac CI compilation and real-device/package verification are still required.
+3. **macOS native Add Printer hand-off** — use Core Printing or the supported System Settings route; test the user approval and return-to-Brightdesk flow.
+4. **Windows native discovery** — implement configured queue enumeration plus WSD/DNS-SD device discovery with a native Windows bridge; use the native Windows Add device / Add manually UI for pairing.
 5. **Linux native integration** — verify CUPS destinations, DNS-SD discovery and the desktop Add Printer hand-off on a supported Linux runner.
 6. **Capability inspection** — query real printer capabilities only through the OS/IPP interface and report unknown values as unknown.
 7. **Cross-platform acceptance** — test configured queues, discovered-but-not-added devices, unavailable devices, user cancellation, refresh and print submission separately.
@@ -101,6 +105,9 @@ No platform may be marked hardware-verified without an actual device test. A suc
 - Microsoft, [Enumerate devices](https://learn.microsoft.com/en-us/windows/apps/develop/devices-sensors/enumerate-devices)
 - Microsoft, [DeviceWatcher](https://learn.microsoft.com/en-us/uwp/api/windows.devices.enumeration.devicewatcher)
 - Microsoft, [Print Schema](https://learn.microsoft.com/en-us/windows-hardware/drivers/print/print-schema)
+- Apple, [Network framework](https://developer.apple.com/documentation/network)
+- Apple, [NWBrowser](https://developer.apple.com/documentation/network/nwbrowser)
+- Apple, [Bonjour service declarations and local-network privacy](https://developer.apple.com/documentation/foundation/bonjour)
 - Apple, [Core Printing](https://developer.apple.com/documentation/applicationservices/core_printing)
 - Apple, [PMServerCreatePrinterList](https://developer.apple.com/documentation/applicationservices/1459953-pmservercreateprinterlist)
 - OpenPrinting, [CUPS](https://openprinting.github.io/cups/)
