@@ -35,7 +35,7 @@ Brightdesk product
 
 ## Platform integration model
 
-- **Windows:** use the Windows Print Spooler and supported Windows discovery facilities. Win32 `EnumPrinters` is the native reference for enumerating installed local printers, user connections and supported shared/network printer scopes. If no suitable queue is available, give the user the Windows **Printers & scanners → Add device** workflow, including its manual-add route. Do not silently create queues or install drivers.
+- **Windows:** use the Windows Print Spooler for configured queues. The current native helper uses WinDNS `DnsServiceBrowse`/`DnsServiceResolve` for advertised IPP/IPPS services. WSD discovery/pairing and broader USB device discovery remain separate work. If no suitable queue is available, give the user the Windows **Printers & scanners → Add device** workflow, including its manual-add route. Do not silently create queues or install drivers.
 - **macOS:** use Core Printing and Electron to enumerate configured queues. The current native helper uses Apple's Network framework to browse Bonjour IPP/IPPS printer services. Each macOS product must bundle the helper and declare Bonjour service types plus a local-network usage description in its Info.plist. If no queue is usable, the user still needs the native **System Settings → Printers & Scanners → Add Printer** workflow.
 - **Linux:** use the system print service, commonly CUPS. Use its configured queues and supported discovery backends (including DNS-SD/Bonjour and IPP where available), then direct the user to desktop printer settings or CUPS administration when setup is needed.
 
