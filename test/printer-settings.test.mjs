@@ -136,22 +136,46 @@ test("rejects platforms without a supported printer settings hand-off", async ()
 });
 
 
-test("falls back to the legacy macOS Print & Fax pane when modern System Settings is unavailable", async () => {
+test("opens the legacy macOS Print & Fax preference pane when modern System Settings is unavailable", async () => {
   const opened = [];
   await openPrinterSettings({
     platform: "darwin",
     shell: {
       async openExternal(uri) {
         opened.push(uri);
-        if (opened.length === 1) throw new Error("modern settings URI is unavailable");
+        throw new Error("modern settings URI is unavailable");
+      },
+      async openPath(path) {
+        opened.push(path);
+        return "";
       },
     },
   });
 
   assert.deepEqual(opened, [
     "x-apple.systempreferences:com.apple.Print-Scan-Settings.extension",
-    "x-apple.systempreferences:com.apple.preference.printfax",
+    "/System/Library/PreferencePanes/PrintAndFax.prefPane",
   ]);
+});
+
+test("reports a legacy macOS printer pane launch error instead of claiming settings opened", async () => {
+  await assert.rejects(
+    openPrinterSettings({
+      platform: "darwin",
+      shell: {
+        async openExternal() {
+          throw new Error("modern settings URI is unavailable");
+        },
+        async openPath() {
+          return "The preference pane could not be opened";
+        },
+      },
+    }),
+    {
+      code: "PRINTER_SETUP_UNAVAILABLE",
+      message: "The operating system's printer settings could not be opened.",
+    },
+  );
 });
 
 
