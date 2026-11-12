@@ -216,7 +216,7 @@ function normalizeWindowsCapabilities(value) {
 function completenessFor(capabilities) {
   const known = [
     capabilities.color !== null,
-    capabilities.duplex.supported !== null,
+    capabilities.duplex.supported !== null && capabilities.duplex.modes !== null,
     capabilities.paperSizes !== null,
     capabilities.resolutionsDpi !== null,
     capabilities.maximumCopies !== null,
@@ -277,7 +277,6 @@ export function normalizePrinterCapabilities({
   }
 
   const ippSides = getOptionValues(options, ["sides-supported"]);
-  const cupsSides = getCupsOption(cupsValues, ["sides", "duplex"]);
   const cupsSideModes = getCupsOption(cupsValues, ["sides"]);
   const cupsDuplexModes = getCupsOption(cupsValues, ["duplex"]);
   const sideValues = ippSides ?? cupsSideModes ?? cupsDuplexModes;

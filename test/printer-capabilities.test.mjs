@@ -38,6 +38,7 @@ test("normalizes supported CUPS paper, duplex, colour and resolution options", (
     systemName: "Office_Printer",
     displayName: "Office Printer",
     platform: "linux",
+    printerOptions: { "copies-supported": "1-99" },
     cupsOptionsOutput: [
       "PageSize/Media Size: *Letter A4 A5",
       "Duplex/Two-Sided Printing: *None DuplexNoTumble DuplexTumble",
@@ -60,8 +61,8 @@ test("normalizes supported CUPS paper, duplex, colour and resolution options", (
     ],
     maximumCopies: null,
   });
-  assert.equal(report.completeness, "partial");
-  assert.deepEqual(report.sources, ["cups-options"]);
+  assert.equal(report.completeness, "complete");
+  assert.deepEqual(report.sources, ["cups-options", "ipp-printer-attributes"]);
 });
 
 test("uses CUPS printer-type flags only for CUPS-backed macOS and Linux queues", () => {
@@ -121,7 +122,7 @@ test("normalizes Windows DeviceCapabilities data and labels its source", () => {
       color: true,
       duplex: true,
       maximumCopies: 99,
-      paperSizes: ["A4", "Letter"],
+      paperSizes: ["A4", "US Letter"],
       resolutionsDpi: [{ x: 300, y: 300 }, { x: 600, y: 1200 }],
     },
   });
@@ -133,7 +134,7 @@ test("normalizes Windows DeviceCapabilities data and labels its source", () => {
     resolutionsDpi: [{ x: 300, y: 300 }, { x: 600, y: 1200 }],
     maximumCopies: 99,
   });
-  assert.equal(report.completeness, "complete");
+  assert.equal(report.completeness, "partial");
   assert.deepEqual(report.sources, ["windows-device-capabilities"]);
 });
 
