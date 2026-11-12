@@ -42,18 +42,18 @@ final class IPPServiceDiscovery {
 
         Thread.sleep(forTimeInterval: timeout)
 
-        queue.sync {
+        let snapshot = queue.sync {
             browsers.forEach { $0.cancel() }
             connections.forEach { $0.cancel() }
+            return (uris: results.sorted(), errors: searchErrors)
         }
 
-        let discoveredURIs = queue.sync { results.sorted() }
-        if discoveredURIs.isEmpty && !searchErrors.isEmpty {
-            fputs("Bonjour printer discovery failed: \(searchErrors.joined(separator: "; "))\n", stderr)
+        if snapshot.uris.isEmpty && !snapshot.errors.isEmpty {
+            fputs("Bonjour printer discovery failed: \(snapshot.errors.joined(separator: "; "))\n", stderr)
             exit(EXIT_FAILURE)
         }
 
-        for uri in discoveredURIs {
+        for uri in snapshot.uris {
             print(uri)
         }
     }
@@ -81,7 +81,7 @@ final class IPPServiceDiscovery {
                     )
                 }
                 connection.cancel()
-            case .failed, .cancelled:
+            case .failed(_), .cancelled:
                 connection.cancel()
             default:
                 break
