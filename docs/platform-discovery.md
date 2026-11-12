@@ -56,13 +56,15 @@ Use CUPS and its IPP interfaces. CUPS provides local and network printing, queue
 ### Discovery
 
 - Use configured destinations from the system print service.
-- Use CUPS DNS-SD discovery / `ippfind` for advertised IPP and IPPS network printers.
-- Use the desktop environment's printer settings for adding a discovered device and any required driver/application.
-- Legacy and vendor-specific printers may require a distribution-provided driver or Printer Application.
+- Use CUPS `ippfind` for advertised IPP and IPPS network printers. Keep the search bounded to DNS-SD printer services; do not use broad IP-range or port scanning.
+- Use the Linux distribution's CUPS and udev integration for USB devices. For modern IPP-over-USB printers, the distribution may provide `ipp-usb`, which exposes the USB printer's IPP service locally so CUPS and IPP discovery can use the same driverless path.
+- Use the desktop environment's printer settings for adding a discovered device and any required system package.
+- Legacy USB or vendor-specific printers may need a distribution-supported CUPS backend, Printer Application or manufacturer driver. Brightdesk must not download or install those packages itself.
+- Use the configured queues exposed by CUPS/Electron for devices already installed. `lpstat -e` can report available network destinations; do not treat a discovered destination as a configured local queue.
 
 ### Brightdesk implementation status
 
-The same IPP DNS-SD discovery module supports Linux where `ippfind` is installed. Linux integration and hardware testing remain pending.
+The same IPP DNS-SD discovery module supports Linux where CUPS `ippfind` is installed. The system's existing CUPS queues remain visible through Electron. Modern IPP-over-USB devices can be discovered where the Linux distribution provides and runs `ipp-usb`; legacy USB discovery still depends on the distribution's own CUPS/udev support. Linux integration and physical-printer tests remain pending.
 
 ## Shared discovery contract
 
@@ -119,4 +121,6 @@ No platform may be marked hardware-verified without an actual device test. A suc
 - OpenPrinting, [CUPS](https://openprinting.github.io/cups/)
 - OpenPrinting, [ippfind](https://openprinting.github.io/cups/doc/man-ippfind.html)
 - OpenPrinting, [Using Network Printers](https://openprinting.github.io/cups/doc/network.html)
+- OpenPrinting, [CUPS command-line printer administration and device backends](https://openprinting.github.io/cups/doc/admin.html)
+- OpenPrinting, [ipp-usb — driverless IPP-over-USB support](https://openprinting.github.io/projects/03-ipp-usb)
 - Printer Working Group, [IPP Everywhere](https://www.pwg.org/ipp/everywhere.html)
