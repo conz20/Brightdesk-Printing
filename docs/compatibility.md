@@ -18,7 +18,7 @@ These are platform integration references and target behaviour. They do not clai
 
 ## Printer types
 
-- **USB/local:** list the device when the operating system recognises it and exposes a printer queue or supported setup result.
+- **USB/local:** list configured queues exposed by the operating system. Modern IPP-over-USB devices can be discovered on Linux when the distribution supplies and runs `ipp-usb`; older USB-only devices depend on the distribution's CUPS/udev backend and any compatible system driver.
 - **Network/wireless:** use the platform's supported printer discovery. The computer and printer may need to be on the same network or network segment.
 - **Shared printers:** show queues and connections the current user is permitted to access.
 - **Driverless printers:** use supported standards such as AirPrint and IPP/IPP Everywhere when the printer and operating system expose them.
@@ -47,10 +47,10 @@ Do not convert a missing status field into a positive readiness claim. A printer
 The adapter calls Electron's `webContents.getPrintersAsync()` for configured queues and exposes a separate network discovery operation:
 
 - macOS uses a bundled helper built with Apple's Network framework to find Bonjour-advertised IPP/IPPS services. Product builds must compile and bundle the helper and declare the Bonjour service types plus local-network usage description in the app Info.plist.
-- Linux uses CUPS `ippfind` where the utility is installed.
+- Linux uses CUPS `ippfind` for IPP/IPPS DNS-SD discovery. Modern IPP-over-USB printers can use the distribution's `ipp-usb` service; legacy USB support remains the responsibility of the Linux distribution's CUPS/udev integration.
 - Windows uses a native WinDNS helper to browse and resolve advertised IPP/IPPS services. Build it with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. The helper still needs a Windows build and physical-printer verification; WSD discovery/pairing is not implemented yet.
 
-A discovered network service is not a configured printer queue and remains unavailable for printing until the user adds it through the operating system. USB devices that have not been configured, legacy/vendor-only devices, native Add Printer hand-off, capability inspection and real hardware tests remain outstanding. The current implementation does not promise universal detection.
+A discovered network or IPP-over-USB service is not automatically a configured printer queue and remains unavailable for printing until the operating system exposes a usable queue. Legacy USB/vendor-only devices, native Add Printer hand-off, capability inspection and real hardware tests remain outstanding. The current implementation does not promise universal detection.
 
 ## Print completion
 
@@ -65,3 +65,4 @@ A successful submission callback means the desktop runtime reported that the ope
 - [CUPS: lpstat](https://openprinting.github.io/cups/doc/man-lpstat.html)
 - [CUPS: Command-line printer administration](https://openprinting.github.io/cups/doc/admin.html)
 - [CUPS: Using network printers](https://openprinting.github.io/cups/doc/network.html)
+- [OpenPrinting: ipp-usb](https://openprinting.github.io/projects/03-ipp-usb)
