@@ -32,7 +32,12 @@ final class IPPServiceDiscovery {
                 case .ready:
                     self.searchErrors.removeAll { $0.hasPrefix("\(serviceType) ") }
                 case .waiting(let error):
-                    let message = "\(serviceType) is waiting for network access: \(error)"
+                    let message: String
+                    if case .dns(let code) = error, Int(code) == -65570 {
+                        message = "LOCAL_NETWORK_ACCESS_DENIED: Allow Brightdesk to discover devices on your local network in System Settings > Privacy & Security > Local Network."
+                    } else {
+                        message = "\(serviceType) is waiting for network access: \(error)"
+                    }
                     if !self.searchErrors.contains(message) {
                         self.searchErrors.append(message)
                     }
@@ -60,7 +65,8 @@ final class IPPServiceDiscovery {
         }
 
         if snapshot.uris.isEmpty && !snapshot.errors.isEmpty {
-            fputs("Bonjour printer discovery failed: \(snapshot.errors.joined(separator: "; "))\n", stderr)
+            let message = snapshot.errors.joined(separator: "; ")
+            fputs("\(message)\n", stderr)
             exit(EXIT_FAILURE)
         }
 
