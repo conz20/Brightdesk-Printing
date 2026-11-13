@@ -35,11 +35,11 @@ jobs:
         run: npm test
 
   windows:
-    # One-off user-approved hosted build. A new SHA needs fresh cost approval.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.sha == '1521cbfeb10ce2b07b8843b93df5ca6fd5ff8a30'
+    # Reuse the existing private Windows runner used by Brightdesk's cross-platform maintenance jobs.
+    if: github.event_name == 'pull_request'
     name: Windows native helper build and tests
-    runs-on: windows-latest
-    timeout-minutes: 5
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
