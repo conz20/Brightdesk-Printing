@@ -197,6 +197,10 @@ test("initialises the x64 Visual Studio compiler environment for Windows service
   assert.match(buildScript, /VsDevCmd\.bat/);
   assert.match(buildScript, /-arch=x64 -host_arch=x64/);
   assert.match(buildScript, /SetEnvironmentVariable\(\$Name/);
+  assert.match(buildScript, /WindowsSdkDir/);
+  assert.match(buildScript, /WindowsSDKVersion/);
+  assert.match(buildScript, /cppwinrt\\winrt\\Windows\.Foundation\.h/);
+  assert.match(buildScript, /windowsapp\.lib/);
   assert.match(buildScript, /Get-Command "cl\.exe"/);
   assert.doesNotMatch(buildScript, /Run this script from a Visual Studio Developer PowerShell/);
 });
