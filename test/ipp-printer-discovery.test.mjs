@@ -315,7 +315,7 @@ test("pairs only a discovered WSD endpoint through the native Windows helper", a
   assert.deepEqual(result, { status: "paired", protocol: "wsd", refreshRequired: true });
 });
 
-test("invalidates previously discovered WSD selectors after a refreshed search", async () => {
+test("keeps WSD selectors usable across a refreshed search while pairing by the private device ID", async () => {
   const selectedPrinter = await createDiscoveredWsdPrinter();
   const otherDeviceId = Buffer.from("WSD-Another-Printer", "utf8").toString("base64url");
   const otherDisplayName = Buffer.from("Another Printer", "utf8").toString("base64url");
@@ -326,15 +326,16 @@ test("invalidates previously discovered WSD selectors after a refreshed search",
     },
   });
 
-  let invoked = false;
-  await assert.rejects(
-    pairDiscoveredWsdPrinter(selectedPrinter, {
-      platform: "win32",
-      async runCommand() { invoked = true; },
-    }),
-    { code: "INVALID_PRINTER_SELECTION" },
-  );
-  assert.equal(invoked, false);
+  let receivedArgs;
+  const result = await pairDiscoveredWsdPrinter(selectedPrinter, {
+    platform: "win32",
+    async runCommand(_command, args) {
+      receivedArgs = args;
+      return { stdout: "WSD_PAIR_RESULT\tPAIRED\n" };
+    },
+  });
+  assert.deepEqual(receivedArgs, ["--pair-wsd", TEST_WSD_DEVICE_ID]);
+  assert.deepEqual(result, { status: "paired", protocol: "wsd", refreshRequired: true });
 });
 
 test("maps a WSD endpoint that becomes non-pairable to a clear error", async () => {
