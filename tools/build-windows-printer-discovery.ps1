@@ -22,5 +22,5 @@ if ($LASTEXITCODE -ne 0) {
 
 & $Output --version
 if ($LASTEXITCODE -ne 0) {
-    throw "The Windows Bonjour discovery helper did not start successfully."
+    throw "The Windows printer discovery helper did not start successfully."
 }
