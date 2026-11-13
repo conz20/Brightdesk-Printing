@@ -183,3 +183,9 @@ test("freezes DNS-SD results before delayed resolve callbacks can update status"
   assert.ok(resolve.includes("if (!resultsFinalized_)"));
   assert.ok(hasResults.includes("return hasResults_"));
 });
+
+
+test("uses accurate Windows discovery wording for the native helper smoke test", () => {
+  assert.match(buildScript, /The Windows printer discovery helper did not start successfully/);
+  assert.doesNotMatch(buildScript, /Windows Bonjour discovery helper did not start successfully/);
+});
