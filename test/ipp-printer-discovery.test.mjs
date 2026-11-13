@@ -1,13 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { discoverNetworkPrinterServices, pairDiscoveredWsdPrinter } from "../src/ipp-printer-discovery.mjs";
-
-function dnsSdId(uri) {
-  return `dns-sd:${createHash("sha256").update(uri, "utf8").digest("hex")}`;
-}
 
 function dnsSdId(uri) {
   return `dns-sd:${createHash("sha256").update(uri, "utf8").digest("hex")}`;
@@ -129,7 +124,7 @@ test("keeps network printer addresses and service URIs out of discovery records"
     availability: "discovered",
     canPrint: false,
   }]);
-  assert.doesNotMatch(JSON.stringify(printers), /192\\.168\\.10\\.24|ipp:\\/\\//);
+  assert.doesNotMatch(JSON.stringify(printers), /192\.168\.10\.24|ipp:\/\//);
 });
 
 test("ignores unsupported output and malformed lines", async () => {
