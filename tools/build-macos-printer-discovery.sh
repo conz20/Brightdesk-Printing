@@ -27,6 +27,6 @@ swiftc -O -target x86_64-apple-macosx10.15 "$SOURCE" -o "$X86_64_HELPER"
 
 mkdir -p "$(dirname "$OUTPUT")"
 xcrun lipo -create "$ARM64_HELPER" "$X86_64_HELPER" -output "$OUTPUT"
-xcrun lipo -verify_arch arm64 x86_64 "$OUTPUT"
+xcrun lipo "$OUTPUT" -verify_arch arm64 x86_64
 chmod 755 "$OUTPUT"
 "$OUTPUT" --version
