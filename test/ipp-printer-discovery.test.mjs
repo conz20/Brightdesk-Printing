@@ -11,6 +11,20 @@ function withoutDnsSdIds(printers) {
   return printers.map(({ id, ...printer }) => printer);
 }
 
+const TEST_WSD_DEVICE_ID = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
+const TEST_WSD_DISPLAY_NAME = "V1NEIE9mZmljZSBQcmludGVy";
+
+async function createDiscoveredWsdPrinter(overrides = {}) {
+  const [printer] = await discoverNetworkPrinterServices({
+    platform: "win32",
+    async runCommand() {
+      return { stdout: `WSD\\t${TEST_WSD_DEVICE_ID}\\t${TEST_WSD_DISPLAY_NAME}\\t1\\t0\\n` };
+    },
+  });
+  assert.ok(printer, "expected the mock Windows helper to discover a WSD printer");
+  return { ...printer, ...overrides };
+}
+
 const macOSHelperPath = fileURLToPath(
   new URL("../native/macos/brightdesk-ipp-discovery", import.meta.url),
 );
@@ -259,8 +273,7 @@ test("includes WSD printers from Windows Device Enumeration without marking them
     },
   });
 
-  assert.deepEqual(printers, [{
-    id: `wsd:${deviceId}`,
+  assert.deepEqual(printers.map(({ id, ...printer }) => printer), [{
     displayName: "WSD Office Printer",
     source: "windows-wsd",
     protocol: "wsd",
@@ -269,6 +282,8 @@ test("includes WSD printers from Windows Device Enumeration without marking them
     isPaired: false,
     canPrint: false,
   }]);
+  assert.match(printers[0].id, /^wsd:[a-f0-9]{64}$/);
+  assert.notEqual(printers[0].id, `wsd:${deviceId}`);
 });
 
 test("ignores malformed WSD records from the native Windows helper", async () => {
@@ -283,14 +298,8 @@ test("ignores malformed WSD records from the native Windows helper", async () =>
 });
 
 test("pairs only a discovered WSD endpoint through the native Windows helper", async () => {
-  const deviceId = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
-  const printer = {
-    id: `wsd:${deviceId}`,
-    displayName: "WSD Office Printer",
-    protocol: "wsd",
-    canPair: true,
-    isPaired: false,
-  };
+  const deviceId = TEST_WSD_DEVICE_ID;
+  const printer = await createDiscoveredWsdPrinter({ canPair: true, isPaired: false });
   let received;
   const result = await pairDiscoveredWsdPrinter(printer, {
     platform: "win32",
@@ -307,13 +316,9 @@ test("pairs only a discovered WSD endpoint through the native Windows helper", a
 });
 
 test("maps a WSD endpoint that becomes non-pairable to a clear error", async () => {
-  const deviceId = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
+  const printer = await createDiscoveredWsdPrinter({ canPair: true, isPaired: false });
   await assert.rejects(
-    pairDiscoveredWsdPrinter({
-      id: `wsd:${deviceId}`,
-      canPair: true,
-      isPaired: false,
-    }, {
+    pairDiscoveredWsdPrinter(printer, {
       platform: "win32",
       async runCommand() {
         const error = new Error("Windows reports the device is no longer pairable");
@@ -339,12 +344,8 @@ test("does not invoke Windows pairing for arbitrary or malformed printer IDs", a
 });
 
 test("reports user cancellation from the Windows WSD pairing dialog", async () => {
-  const deviceId = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
-  const result = await pairDiscoveredWsdPrinter({
-    id: `wsd:${deviceId}`,
-    canPair: true,
-    isPaired: false,
-  }, {
+  const printer = await createDiscoveredWsdPrinter({ canPair: true, isPaired: false });
+  const result = await pairDiscoveredWsdPrinter(printer, {
     platform: "win32",
     async runCommand() {
       const error = new Error("pairing was canceled");
@@ -359,11 +360,8 @@ test("reports user cancellation from the Windows WSD pairing dialog", async () =
 
 test("rechecks live Windows pairing state instead of trusting a cached paired flag", async () => {
   let invoked = false;
-  const result = await pairDiscoveredWsdPrinter({
-    id: "wsd:QUJD",
-    canPair: false,
-    isPaired: true,
-  }, {
+  const printer = await createDiscoveredWsdPrinter({ canPair: false, isPaired: true });
+  const result = await pairDiscoveredWsdPrinter(printer, {
     platform: "win32",
     async runCommand() {
       invoked = true;
@@ -377,11 +375,8 @@ test("rechecks live Windows pairing state instead of trusting a cached paired fl
 
 test("rechecks a WSD printer whose cached state says it cannot pair", async () => {
   let invoked = false;
-  const result = await pairDiscoveredWsdPrinter({
-    id: "wsd:QUJD",
-    canPair: false,
-    isPaired: false,
-  }, {
+  const printer = await createDiscoveredWsdPrinter({ canPair: false, isPaired: false });
+  const result = await pairDiscoveredWsdPrinter(printer, {
     platform: "win32",
     async runCommand() {
       invoked = true;
@@ -396,11 +391,7 @@ test("rechecks a WSD printer whose cached state says it cannot pair", async () =
 test("uses Windows' live non-pairable result instead of trusting the cached discovery flag", async () => {
   let invoked = false;
   await assert.rejects(
-    pairDiscoveredWsdPrinter({
-      id: "wsd:QUJD",
-      canPair: false,
-      isPaired: false,
-    }, {
+    pairDiscoveredWsdPrinter(await createDiscoveredWsdPrinter({ canPair: false, isPaired: false }), {
       platform: "win32",
       async runCommand() {
         invoked = true;
@@ -417,11 +408,7 @@ test("uses Windows' live non-pairable result instead of trusting the cached disc
 
 test("reports an incomplete Windows WSD recheck as a timeout, not as a missing printer", async () => {
   await assert.rejects(
-    pairDiscoveredWsdPrinter({
-      id: "wsd:QUJD",
-      canPair: false,
-      isPaired: false,
-    }, {
+    pairDiscoveredWsdPrinter(await createDiscoveredWsdPrinter({ canPair: false, isPaired: false }), {
       platform: "win32",
       async runCommand() {
         const error = new Error("Windows did not complete device enumeration");
@@ -438,13 +425,9 @@ test("reports an incomplete Windows WSD recheck as a timeout, not as a missing p
 });
 
 test("reports when the selected WSD printer is no longer present on Windows", async () => {
-  const deviceId = "XFw_XFNXRCNEQUZVUG5QUHJvdmlkZXIjV1NEUHJpbnRlciMwMDAwMDAwMA";
+  const printer = await createDiscoveredWsdPrinter({ canPair: true, isPaired: false });
   await assert.rejects(
-    pairDiscoveredWsdPrinter({
-      id: `wsd:${deviceId}`,
-      canPair: true,
-      isPaired: false,
-    }, {
+    pairDiscoveredWsdPrinter(printer, {
       platform: "win32",
       async runCommand() {
         const error = new Error("device is no longer present");
