@@ -189,3 +189,12 @@ test("uses accurate Windows discovery wording for the native helper smoke test",
   assert.match(buildScript, /The Windows printer discovery helper did not start successfully/);
   assert.doesNotMatch(buildScript, /Windows Bonjour discovery helper did not start successfully/);
 });
+
+
+test("stores temporary Windows compiler objects outside the packaged helper source tree", () => {
+  assert.match(buildScript, /\$TempDir\s*=\s*Join-Path/);
+  assert.match(buildScript, /\$Object\s*=\s*Join-Path\s+\$TempDir/);
+  assert.match(buildScript, /finally\s*\{/);
+  assert.match(buildScript, /Remove-Item\s+-LiteralPath\s+\$TempDir\s+-Recurse\s+-Force/);
+  assert.doesNotMatch(buildScript, /\$Object\s*=\s*Join-Path\s+\$NativeDir/);
+});
