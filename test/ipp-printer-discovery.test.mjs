@@ -18,7 +18,7 @@ async function createDiscoveredWsdPrinter(overrides = {}) {
   const [printer] = await discoverNetworkPrinterServices({
     platform: "win32",
     async runCommand() {
-      return { stdout: `WSD\\t${TEST_WSD_DEVICE_ID}\\t${TEST_WSD_DISPLAY_NAME}\\t1\\t0\\n` };
+      return { stdout: `WSD\t${TEST_WSD_DEVICE_ID}\t${TEST_WSD_DISPLAY_NAME}\t1\t0\n` };
     },
   });
   assert.ok(printer, "expected the mock Windows helper to discover a WSD printer");
