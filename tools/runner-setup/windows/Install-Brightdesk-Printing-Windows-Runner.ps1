@@ -133,6 +133,24 @@ try {
         throw 'Visual Studio C++ Build Tools (x64) were not found. Install the free Visual Studio Build Tools with the C++ desktop workload and Windows SDK.'
     }
 
+    $windowsSdkIncludeRoot = Join-Path $programFilesX86 'Windows Kits\10\Include'
+    $windowsSdkVersion = Get-ChildItem -LiteralPath $windowsSdkIncludeRoot -Directory -ErrorAction SilentlyContinue |
+        Where-Object {
+            (Test-Path -LiteralPath (Join-Path $_.FullName 'um\Windows.h')) -and
+            (Test-Path -LiteralPath (Join-Path $_.FullName 'cppwinrt\winrt\Windows.Foundation.h'))
+        } |
+        Select-Object -First 1
+    if ($null -eq $windowsSdkVersion) {
+        throw 'A Windows SDK with the C++/WinRT headers is required. Install a Windows 10/11 SDK through Visual Studio Build Tools before registering this runner.'
+    }
+
+    $windowsSdkLibs = Join-Path $programFilesX86 ("Windows Kits\10\Lib\" + $windowsSdkVersion.Name + "\um\x64")
+    foreach ($library in @('dnsapi.lib', 'windowsapp.lib', 'winspool.lib')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $windowsSdkLibs $library))) {
+            throw "The installed Windows SDK is missing $library. Repair or update the SDK before registering this runner."
+        }
+    }
+
     & $ghCommand.Source auth status --hostname github.com *> $null
     if ($LASTEXITCODE -ne 0) {
         Write-Host 'GitHub sign-in is required. GitHub CLI will open its normal browser sign-in.' -ForegroundColor Yellow
