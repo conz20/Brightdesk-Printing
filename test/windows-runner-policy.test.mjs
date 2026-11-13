@@ -3,13 +3,24 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+const runnerInstallerPath = fileURLToPath(
+  new URL("../tools/runner-setup/windows/Install-Brightdesk-Printing-Windows-Runner.ps1", import.meta.url),
+);
+const runnerLauncherPath = fileURLToPath(
+  new URL("../tools/runner-setup/windows/Start-Brightdesk-Printing-Windows-Runner.cmd", import.meta.url),
+);
+const runnerInstaller = await readFile(runnerInstallerPath, "utf8");
+const runnerLauncher = await readFile(runnerLauncherPath, "utf8");
+
 const workflowPath = fileURLToPath(
   new URL("../.github/workflows/quality.yml", import.meta.url),
 );
 const workflow = await readFile(workflowPath, "utf8");
 
-test("Windows native helper verification uses the existing private Windows runner", () => {
-  assert.ok(workflow.includes("runs-on: [self-hosted, Windows, X64]"));
+test("Windows native helper verification uses the dedicated private Printing runner", () => {
+  assert.ok(workflow.includes("runs-on: [self-hosted, Windows, X64, brightdesk-printing-ci]"));
+  assert.ok(workflow.includes("dedicated label"));
+  assert.doesNotMatch(workflow, /Reuse the existing private Windows runner/);
   assert.ok(workflow.includes("if: github.event_name == 'pull_request'"));
   assert.doesNotMatch(workflow, /windows-latest/);
   assert.doesNotMatch(workflow, /pull_request\.head\.sha ==/);
@@ -19,6 +30,28 @@ test("Windows native helper verification compiles and smoke-tests the checked-in
   const windowsJob = workflow.slice(workflow.indexOf("  windows:"));
   assert.match(windowsJob, /npm test/);
   assert.match(windowsJob, /npm run build:windows-discovery/);
+});
+
+test("the Windows runner setup registers only a labelled Brightdesk Printing runner", () => {
+  assert.ok(runnerInstaller.includes("$RepositoryName = 'Brightdesk-Printing'"));
+  assert.ok(runnerInstaller.includes("$RunnerLabel = 'brightdesk-printing-ci'"));
+  assert.ok(runnerInstaller.includes("$RunnerName = 'Brightdesk-Brightdesk-Printing-Windows-X64'"));
+  assert.ok(runnerInstaller.includes("--url', $RepositoryUrl"));
+  assert.ok(runnerInstaller.includes("'--labels', $RunnerLabel"));
+  assert.ok(runnerInstaller.includes("'--runasservice'"));
+  assert.ok(runnerInstaller.includes("actions/runners/registration-token"));
+  assert.ok(runnerInstaller.includes("$ExpectedSha256"));
+  assert.ok(runnerInstaller.includes("Test-RunnerHasRequiredLabel"));
+  assert.ok(runnerInstaller.includes("No duplicate was created"));
+  assert.doesNotMatch(runnerInstaller, /--replace/);
+  assert.doesNotMatch(runnerInstaller, /Brightdesk-suite/);
+});
+
+test("the one-click Windows launcher pins and verifies its installer", () => {
+  assert.match(runnerLauncher, /raw\.githubusercontent\.com\/conz20\/Brightdesk-Printing\/[a-f0-9]{40}\/tools\/runner-setup\/windows\/Install-Brightdesk-Printing-Windows-Runner\.ps1/);
+  assert.match(runnerLauncher, /INSTALLER_GIT_BLOB_SHA=[a-f0-9]{40}/);
+  assert.ok(runnerLauncher.includes('git.exe hash-object'));
+  assert.ok(runnerLauncher.includes('if errorlevel 1'));
 });
 
 test("verification jobs queue instead of cancelling earlier attempts", () => {
