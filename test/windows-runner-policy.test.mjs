@@ -51,9 +51,12 @@ test("the Windows runner setup registers only a labelled Brightdesk Printing run
 });
 
 test("the one-click Windows launcher pins and verifies its installer", () => {
-  assert.match(runnerLauncher, /raw\.githubusercontent\.com\/conz20\/Brightdesk-Printing\/[a-f0-9]{40}\/tools\/runner-setup\/windows\/Install-Brightdesk-Printing-Windows-Runner\.ps1/);
+  assert.match(runnerLauncher, /INSTALLER_API_PATH=repos\/conz20\/Brightdesk-Printing\/contents\/tools\/runner-setup\/windows\/Install-Brightdesk-Printing-Windows-Runner\.ps1\?ref=[a-f0-9]{40}/);
   assert.match(runnerLauncher, /INSTALLER_GIT_BLOB_SHA=[a-f0-9]{40}/);
+  assert.ok(runnerLauncher.includes("gh.exe api $env:INSTALLER_API_PATH --jq '.content'"));
+  assert.ok(runnerLauncher.includes('[Convert]::FromBase64String($encoded)'));
   assert.ok(runnerLauncher.includes('git.exe hash-object'));
+  assert.doesNotMatch(runnerLauncher, /raw\.githubusercontent\.com/);
   assert.ok(runnerLauncher.includes('if errorlevel 1'));
 });
 
