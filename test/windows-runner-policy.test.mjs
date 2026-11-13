@@ -20,3 +20,10 @@ test("Windows native helper verification compiles and smoke-tests the checked-in
   assert.match(windowsJob, /npm test/);
   assert.match(windowsJob, /npm run build:windows-discovery/);
 });
+
+test("verification jobs queue instead of cancelling earlier attempts", () => {
+  assert.match(
+    workflow,
+    /concurrency:\s*\n\s*group:[^\n]+\n\s*queue:\s*max\s*\n\s*cancel-in-progress:\s*false/,
+  );
+});
