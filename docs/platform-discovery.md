@@ -93,12 +93,13 @@ This is a useful shared baseline, not a guarantee that every driver publishes fu
 
 A network discovery result includes:
 
-- `id`: stable URI identity for the discovery result.
-- `displayName`: a safe display label derived from the service URI.
-- `uri`: the discovered IPP/IPPS or LPD service URI.
+- `id`: a stable one-way SHA-256 identifier derived from the service URI. It is not a credential or an authorization token.
+- `displayName`: a safe display label derived from the advertised host name. IP-literal hosts and malformed names use the generic label `Network printer`.
 - `source`: `dns-sd`.
 - `availability`: `discovered`.
 - `canPrint`: `false` until an operating-system queue is available.
+
+The service URI and network address stay inside the trusted main process and are not returned to products or renderers.
 
 The discovery function does not:
 - add or configure a printer queue;
