@@ -94,7 +94,7 @@ This is a useful shared baseline, not a guarantee that every driver publishes fu
 A network discovery result includes:
 
 - `id`: a stable one-way SHA-256 identifier derived from the service URI. It is not a credential or an authorization token.
-- `displayName`: a safe display label derived from the advertised host name. IP-literal hosts and malformed names use the generic label `Network printer`.
+- `displayName`: a safe display label derived from the advertised host name. IP-literal hosts, dotted-numeric names disguised as `.local` hosts, and malformed names use the generic label `Network printer`.
 - `source`: `dns-sd`.
 - `availability`: `discovered`.
 - `canPrint`: `false` until an operating-system queue is available.
