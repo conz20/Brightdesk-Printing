@@ -128,6 +128,9 @@ test("keeps network printer addresses and service URIs out of discovery records"
   const { createHash } = await import("node:crypto");
   const plainDigest = `dns-sd:${createHash("sha256").update(serviceUri, "utf8").digest("hex")}`;
   assert.notEqual(printers[0].id, plainDigest);
+  const { createHash } = await import("node:crypto");
+  const plainDigest = `dns-sd:${createHash("sha256").update(serviceUri, "utf8").digest("hex")}`;
+  assert.notEqual(printers[0].id, plainDigest);
   for (const printer of printers) assertOpaqueId(printer);
 });
 
