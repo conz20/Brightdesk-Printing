@@ -12,7 +12,7 @@ test("builds the macOS printer discovery helper for Apple Silicon and Intel", ()
   assert.match(script, /arm64-apple-macosx11\.0/);
   assert.match(script, /x86_64-apple-macosx10\.15/);
   assert.match(script, /lipo -create/);
-  assert.match(script, /lipo -verify_arch arm64 x86_64/);
+  assert.match(script, /lipo .* -verify_arch arm64 x86_64/);
 });
 
 test("only publishes and smoke-tests the completed universal helper", () => {
