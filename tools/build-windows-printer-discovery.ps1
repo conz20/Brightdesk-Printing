@@ -44,6 +44,23 @@ if (-not $Compiler) {
     throw "The Visual Studio developer environment did not expose cl.exe."
 }
 
+if ([string]::IsNullOrWhiteSpace($env:WindowsSdkDir) -or [string]::IsNullOrWhiteSpace($env:WindowsSDKVersion)) {
+    throw "The Visual Studio environment did not select a Windows SDK."
+}
+$SdkVersion = $env:WindowsSDKVersion.TrimEnd('\')
+$SdkInclude = Join-Path $env:WindowsSdkDir "Include\$SdkVersion"
+$SdkLibraries = Join-Path $env:WindowsSdkDir "Lib\$SdkVersion\um\x64"
+foreach ($Header in @('um\Windows.h', 'cppwinrt\winrt\Windows.Foundation.h')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $SdkInclude $Header))) {
+        throw "The selected Windows SDK is missing $Header."
+    }
+}
+foreach ($Library in @('dnsapi.lib', 'windowsapp.lib', 'winspool.lib')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $SdkLibraries $Library))) {
+        throw "The selected Windows SDK is missing $Library."
+    }
+}
+
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $NativeDir = Join-Path $RepoRoot "native\windows"
 $Source = Join-Path $NativeDir "ipp-printer-discovery.cpp"
