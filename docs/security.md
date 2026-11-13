@@ -7,7 +7,7 @@
 - This package does not send telemetry, analytics, advertisements or crash reports.
 - Printer discovery uses supported operating-system facilities and resolves only advertised printer-service endpoints. Brightdesk does not perform broad network-port scans, probe unrelated devices or send print jobs during discovery.
 - Capability inspection reads only the currently selected installed queue. CUPS option queries use `lpoptions -l` (list-only); the Windows helper uses read-only driver capability queries. Neither path creates queues, changes defaults or alters printer settings.
-- Only the normalized capability allowlist is returned. Raw Electron printer options, private device URIs and vendor-private metadata are not exposed to products or renderers.
+- Only normalized printer summaries and the capability allowlist are returned. DNS-SD service URIs and network addresses stay inside the trusted main process; discovery returns a one-way service identifier and a safe display label. Raw Electron printer options, private queue URIs and vendor-private metadata are not exposed to products or renderers.
 
 ## User control
 
