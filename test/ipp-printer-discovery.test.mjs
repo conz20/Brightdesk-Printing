@@ -315,6 +315,28 @@ test("pairs only a discovered WSD endpoint through the native Windows helper", a
   assert.deepEqual(result, { status: "paired", protocol: "wsd", refreshRequired: true });
 });
 
+test("invalidates previously discovered WSD selectors after a refreshed search", async () => {
+  const selectedPrinter = await createDiscoveredWsdPrinter();
+  const otherDeviceId = Buffer.from("WSD-Another-Printer", "utf8").toString("base64url");
+  const otherDisplayName = Buffer.from("Another Printer", "utf8").toString("base64url");
+  await discoverNetworkPrinterServices({
+    platform: "win32",
+    async runCommand() {
+      return { stdout: `WSD\t${otherDeviceId}\t${otherDisplayName}\t1\t0\n` };
+    },
+  });
+
+  let invoked = false;
+  await assert.rejects(
+    pairDiscoveredWsdPrinter(selectedPrinter, {
+      platform: "win32",
+      async runCommand() { invoked = true; },
+    }),
+    { code: "INVALID_PRINTER_SELECTION" },
+  );
+  assert.equal(invoked, false);
+});
+
 test("maps a WSD endpoint that becomes non-pairable to a clear error", async () => {
   const printer = await createDiscoveredWsdPrinter({ canPair: true, isPaired: false });
   await assert.rejects(
