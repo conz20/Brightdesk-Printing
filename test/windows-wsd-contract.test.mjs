@@ -191,6 +191,16 @@ test("uses accurate Windows discovery wording for the native helper smoke test",
 });
 
 
+test("initialises the x64 Visual Studio compiler environment for Windows service jobs", () => {
+  assert.match(buildScript, /vswhere\.exe/);
+  assert.match(buildScript, /Microsoft\.VisualStudio\.Component\.VC\.Tools\.x86\.x64/);
+  assert.match(buildScript, /VsDevCmd\.bat/);
+  assert.match(buildScript, /-arch=x64 -host_arch=x64/);
+  assert.match(buildScript, /SetEnvironmentVariable\(\$Name/);
+  assert.match(buildScript, /Get-Command "cl\.exe"/);
+  assert.doesNotMatch(buildScript, /Run this script from a Visual Studio Developer PowerShell/);
+});
+
 test("stores temporary Windows compiler objects outside the packaged helper source tree", () => {
   assert.match(buildScript, /\$TempDir\s*=\s*Join-Path/);
   assert.match(buildScript, /\$Object\s*=\s*Join-Path\s+\$TempDir/);
