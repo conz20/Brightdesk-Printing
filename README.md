@@ -53,7 +53,7 @@ The adapter uses Electron's `webContents.getPrintersAsync()` to read configured 
 
 - **macOS:** Apple Network framework Bonjour helper for advertised IPP/IPPS and legacy LPD network printers. `npm run build:macos-discovery` compiles separate Apple Silicon (`arm64`) and Intel (`x86_64`) binaries, combines them with `xcrun lipo`, verifies both architectures, and smoke-tests the universal helper. The build requires Xcode Command Line Tools providing both `swiftc` and `xcrun`/`lipo`. Bundle the generated helper with each macOS product. The product app's Info.plist must declare `_ipp._tcp`, `_ipps._tcp`, `_printer._tcp` and `NSLocalNetworkUsageDescription`.
 - **Linux:** CUPS `ippfind` for advertised IPP/IPPS and legacy LPD printers. If `ippfind` is missing, Brightdesk still lists configured system queues and offers the native printer settings route; it does not ask users to rebuild Brightdesk. Modern USB printers that support IPP-over-USB can also be exposed locally by the Linux distribution's `ipp-usb` service. Older USB/vendor-specific devices depend on the distribution's CUPS/udev support and compatible system drivers. Brightdesk does not install these packages.
-- **Windows:** the native helper uses WinDNS for IPP/IPPS/LPD discovery and the Windows `DeviceWatcher` API for present WSD printer endpoints. It identifies WSD printers using Windows' printer category, exposes whether Windows allows pairing, and only pairs a freshly re-discovered WSD printer after the user selects it. Build with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. The Windows helper still requires a Windows build and real-printer verification.
+- **Windows:** the native helper uses WinDNS for IPP/IPPS/LPD discovery and the Windows `DeviceWatcher` API for present WSD printer endpoints. It identifies WSD printers using Windows' printer category, exposes whether Windows allows pairing, and only pairs a freshly re-discovered WSD printer after the user selects it. Build with `npm run build:windows-discovery` on Windows. The script locates the installed Visual Studio C++ Build Tools with `vswhere` and loads the x64 compiler environment itself, so it also works from the dedicated Windows runner service. The Windows helper still requires a native Windows build and real-printer verification.
 
 Discovery results are marked as found but not available for printing (`canPrint: false`) until the user adds the printer through the operating system and Brightdesk can see its configured queue.
 
@@ -96,7 +96,7 @@ npm run test:virtual-printer
 
 These tests exercise configured-queue listing, capability reporting, print submission and failure handling with an in-memory virtual queue. They do not require or claim access to physical printer hardware. See [hardware-free printer testing](docs/virtual-printer-testing.md) for the exact coverage and limits.
 
-For a Windows product build, compile the combined WinDNS and WSD printer discovery helper from a Visual Studio Developer PowerShell with the Windows SDK and C++/WinRT headers:
+For a Windows product build, compile the combined WinDNS and WSD printer discovery helper on Windows with Visual Studio C++ Build Tools and the Windows SDK:
 
 ```sh
 npm run build:windows-discovery
@@ -108,7 +108,7 @@ For a macOS product build, compile the native Bonjour helper:
 npm run build:macos-discovery
 ```
 
-The macOS build step requires Xcode Command Line Tools (`swiftc` and `xcrun`/`lipo`) and produces a universal Apple Silicon/Intel helper; bundle it with the product and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward and are also supported by Windows 11; the native helper still needs an actual Windows build and printer test. The package uses Node.js built-ins and has no runtime npm dependencies.
+The macOS build step requires Xcode Command Line Tools (`swiftc` and `xcrun`/`lipo`) and produces a universal Apple Silicon/Intel helper; bundle it with the product and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. The script initializes the x64 compiler environment from the installed Visual Studio toolchain, including when invoked by a Windows service. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward and are also supported by Windows 11; the native helper still needs an actual Windows build and printer test. The package uses Node.js built-ins and has no runtime npm dependencies.
 
 ## Repository boundaries
 
@@ -153,3 +153,13 @@ The one-time setup script is:
 `tools/runner-setup/macos/Start-Brightdesk-Printing-Mac-Runner.sh`
 
 It verifies a pinned GitHub Actions runner archive, obtains a short-lived registration token through the GitHub CLI, registers the runner for this repository only, and starts it in the background. It requires an Apple Silicon Mac and an authenticated `gh` CLI session for `conz20`.
+
+## Local Windows CI runner
+
+The Windows helper check uses a separate runner registered only to the private `Brightdesk-Printing` repository. It does not reuse the Brightdesk Suite runner because GitHub repository-scoped runners are not shared automatically between repositories.
+
+On the Windows 10/11 x64 PC used for Brightdesk development, double-click the [single Windows runner launcher](tools/runner-setup/windows/Start-Brightdesk-Printing-Windows-Runner.cmd). It uses the existing Git for Windows and GitHub CLI installation, requests a short-lived repository registration token, verifies the official GitHub Actions runner archive, and installs the Printing runner as a Windows service. Approve the normal Windows administrator prompt. GitHub CLI may ask you to complete its browser sign-in as `conz20` with administrator access to `Brightdesk-Printing`.
+
+The helper checks for an existing registration before creating anything and restarts the matching service when it is already registered but offline. It never replaces another runner or alters the Suite runner. The runner is named `Brightdesk-Brightdesk-Printing-Windows-X64` and has the dedicated `brightdesk-printing-ci` label. Confirm it is **Idle/Online** in `Brightdesk-Printing` → Settings → Actions → Runners.
+
+The PC also needs Visual Studio C++ Build Tools with the x64 C++ tools and Windows SDK. The registration helper checks for this before registering the runner. The native build script initializes the Visual Studio x64 environment itself, so the workflow does not depend on an interactive Developer PowerShell session. Keep the runner attached only to the private Brightdesk-Printing repository and do not run untrusted code on it.
