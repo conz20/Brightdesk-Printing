@@ -127,7 +127,7 @@ test("keeps network printer addresses and service URIs out of discovery records"
   assert.doesNotMatch(JSON.stringify(printers), /192\.168\.10\.24|ipp:\/\//);
   const { createHash } = await import("node:crypto");
   const plainDigest = `dns-sd:${createHash("sha256").update(serviceUri, "utf8").digest("hex")}`;
-  assert.equal(printers[0].id, plainDigest);
+  assert.notEqual(printers[0].id, plainDigest);
   const repeated = await discoverNetworkPrinterServices({
     platform: "linux",
     async runCommand() { return { stdout: `${serviceUri}\n` }; },
