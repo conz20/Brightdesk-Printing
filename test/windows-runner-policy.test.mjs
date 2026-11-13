@@ -26,6 +26,14 @@ test("Windows native helper verification uses the dedicated private Printing run
   assert.doesNotMatch(workflow, /pull_request\.head\.sha ==/);
 });
 
+test("self-hosted Printing jobs reject pull requests from forks", () => {
+  const macJob = workflow.slice(workflow.indexOf("  test:"), workflow.indexOf("  windows:"));
+  const windowsJob = workflow.slice(workflow.indexOf("  windows:"));
+  assert.ok(macJob.includes("if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository"));
+  assert.ok(windowsJob.includes("if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository"));
+});
+
+
 test("Windows native helper verification compiles and smoke-tests the checked-in helper", () => {
   const windowsJob = workflow.slice(workflow.indexOf("  windows:"));
   assert.match(windowsJob, /npm test/);
