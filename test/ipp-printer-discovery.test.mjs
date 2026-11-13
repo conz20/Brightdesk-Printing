@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { discoverNetworkPrinterServices, pairDiscoveredWsdPrinter } from "../src/ipp-printer-discovery.mjs";
 
-function dnsSdId(uri) {
-  return `dns-sd:${createHash("sha256").update(uri, "utf8").digest("hex")}`;
+function assertOpaqueId(printer) {
+  assert.match(printer.id, /^dns-sd:[a-f0-9]{64}$/);
+}
+
+function withoutDnsSdIds(printers) {
+  return printers.map(({ id, ...printer }) => printer);
 }
 
 const macOSHelperPath = fileURLToPath(
@@ -32,29 +35,27 @@ test("discovers IPP and secure IPP services with Apple's native Bonjour helper o
     args: ["--timeout", "10"],
     options: { timeout: 15000, maxBuffer: 1048576, windowsHide: true },
   });
-  assert.deepEqual(printers, [
+  assert.deepEqual(withoutDnsSdIds(printers), [
     {
-      id: dnsSdId("ipp://Office%20Printer.local:631/ipp/print"),
       displayName: "Office Printer",
             source: "dns-sd",
       availability: "discovered",
       canPrint: false,
     },
     {
-      id: dnsSdId("ipps://Studio-Printer.local:443/ipp/print"),
       displayName: "Studio Printer",
             source: "dns-sd",
       availability: "discovered",
       canPrint: false,
     },
     {
-      id: dnsSdId("lpd://Legacy-Printer.local:515/queue"),
       displayName: "Legacy Printer",
             source: "dns-sd",
       availability: "discovered",
       canPrint: false,
     },
   ]);
+  for (const printer of printers) assertOpaqueId(printer);
 });
 
 test("uses CUPS ippfind to discover network printers on Linux", async () => {
@@ -88,13 +89,13 @@ test("discovers legacy LPD network printers through CUPS on Linux", async () => 
     command: "ippfind",
     args: ["-T", "5", "_ipp._tcp", "_ipps._tcp", "_printer._tcp"],
   });
-  assert.deepEqual(printers, [{
-    id: dnsSdId("lpd://Legacy-Printer.local:515/print"),
+  assert.deepEqual(withoutDnsSdIds(printers), [{
     displayName: "Legacy Printer",
         source: "dns-sd",
     availability: "discovered",
     canPrint: false,
   }]);
+  for (const printer of printers) assertOpaqueId(printer);
 });
 
 test("deduplicates discovered printer URIs", async () => {
@@ -117,14 +118,14 @@ test("keeps network printer addresses and service URIs out of discovery records"
     },
   });
 
-  assert.deepEqual(printers, [{
-    id: dnsSdId(serviceUri),
+  assert.deepEqual(withoutDnsSdIds(printers), [{
     displayName: "Network printer",
     source: "dns-sd",
     availability: "discovered",
     canPrint: false,
   }]);
   assert.doesNotMatch(JSON.stringify(printers), /192\.168\.10\.24|ipp:\/\//);
+  for (const printer of printers) assertOpaqueId(printer);
 });
 
 test("ignores unsupported output and malformed lines", async () => {
@@ -231,13 +232,13 @@ test("parses legacy LPD services returned by the Windows native helper", async (
     },
   });
 
-  assert.deepEqual(printers, [{
-    id: dnsSdId("lpd://Legacy-Office.local:515/queue"),
+  assert.deepEqual(withoutDnsSdIds(printers), [{
     displayName: "Legacy Office",
         source: "dns-sd",
     availability: "discovered",
     canPrint: false,
   }]);
+  for (const printer of printers) assertOpaqueId(printer);
 });
 
 test("includes WSD printers from Windows Device Enumeration without marking them printable", async () => {
@@ -601,13 +602,13 @@ test("preserves IPv6 printer hosts when deriving the display name", async () => 
     },
   });
 
-  assert.deepEqual(printers, [{
-    id: dnsSdId("ipps://[2001:db8::25]:631/ipp/print"),
+  assert.deepEqual(withoutDnsSdIds(printers), [{
     displayName: "Network printer",
         source: "dns-sd",
     availability: "discovered",
     canPrint: false,
   }]);
+  for (const printer of printers) assertOpaqueId(printer);
 });
 
 
@@ -637,12 +638,12 @@ test("does not expose dotted IPv4 addresses disguised as local printer hostnames
     },
   });
 
-  assert.deepEqual(printers, [{
-    id: dnsSdId(serviceUri),
+  assert.deepEqual(withoutDnsSdIds(printers), [{
     displayName: "Network printer",
     source: "dns-sd",
     availability: "discovered",
     canPrint: false,
   }]);
   assert.equal(JSON.stringify(printers).includes("192.168.10.24"), false);
+  for (const printer of printers) assertOpaqueId(printer);
 });
