@@ -41,6 +41,9 @@ test("the Windows runner setup registers only a labelled Brightdesk Printing run
   assert.ok(runnerInstaller.includes("'--runasservice'"));
   assert.ok(runnerInstaller.includes("actions/runners/registration-token"));
   assert.ok(runnerInstaller.includes("$ExpectedSha256"));
+  assert.ok(runnerInstaller.includes("Windows Kits\\10\\Include"));
+  assert.ok(runnerInstaller.includes("cppwinrt\\winrt\\Windows.Foundation.h"));
+  assert.ok(runnerInstaller.includes("windowsapp.lib"));
   assert.ok(runnerInstaller.includes("Test-RunnerHasRequiredLabel"));
   assert.ok(runnerInstaller.includes("No duplicate was created"));
   assert.doesNotMatch(runnerInstaller, /--replace/);
