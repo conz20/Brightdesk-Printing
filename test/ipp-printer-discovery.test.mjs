@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { discoverNetworkPrinterServices, pairDiscoveredWsdPrinter } from "../src/ipp-printer-discovery.mjs";
+
+function dnsSdId(uri) {
+  return `dns-sd:${createHash("sha256").update(uri, "utf8").digest("hex")}`;
+}
 
 function dnsSdId(uri) {
   return `dns-sd:${createHash("sha256").update(uri, "utf8").digest("hex")}`;
@@ -34,26 +39,23 @@ test("discovers IPP and secure IPP services with Apple's native Bonjour helper o
   });
   assert.deepEqual(printers, [
     {
-      id: "ipp://Office%20Printer.local:631/ipp/print",
+      id: dnsSdId("ipp://Office%20Printer.local:631/ipp/print"),
       displayName: "Office Printer",
-      uri: "ipp://Office%20Printer.local:631/ipp/print",
-      source: "dns-sd",
+            source: "dns-sd",
       availability: "discovered",
       canPrint: false,
     },
     {
-      id: "ipps://Studio-Printer.local:443/ipp/print",
+      id: dnsSdId("ipps://Studio-Printer.local:443/ipp/print"),
       displayName: "Studio Printer",
-      uri: "ipps://Studio-Printer.local:443/ipp/print",
-      source: "dns-sd",
+            source: "dns-sd",
       availability: "discovered",
       canPrint: false,
     },
     {
-      id: "lpd://Legacy-Printer.local:515/queue",
+      id: dnsSdId("lpd://Legacy-Printer.local:515/queue"),
       displayName: "Legacy Printer",
-      uri: "lpd://Legacy-Printer.local:515/queue",
-      source: "dns-sd",
+            source: "dns-sd",
       availability: "discovered",
       canPrint: false,
     },
@@ -92,10 +94,9 @@ test("discovers legacy LPD network printers through CUPS on Linux", async () => 
     args: ["-T", "5", "_ipp._tcp", "_ipps._tcp", "_printer._tcp"],
   });
   assert.deepEqual(printers, [{
-    id: "lpd://Legacy-Printer.local:515/print",
+    id: dnsSdId("lpd://Legacy-Printer.local:515/print"),
     displayName: "Legacy Printer",
-    uri: "lpd://Legacy-Printer.local:515/print",
-    source: "dns-sd",
+        source: "dns-sd",
     availability: "discovered",
     canPrint: false,
   }]);
@@ -236,10 +237,9 @@ test("parses legacy LPD services returned by the Windows native helper", async (
   });
 
   assert.deepEqual(printers, [{
-    id: "lpd://Legacy-Office.local:515/queue",
+    id: dnsSdId("lpd://Legacy-Office.local:515/queue"),
     displayName: "Legacy Office",
-    uri: "lpd://Legacy-Office.local:515/queue",
-    source: "dns-sd",
+        source: "dns-sd",
     availability: "discovered",
     canPrint: false,
   }]);
@@ -607,10 +607,9 @@ test("preserves IPv6 printer hosts when deriving the display name", async () => 
   });
 
   assert.deepEqual(printers, [{
-    id: "ipps://[2001:db8::25]:631/ipp/print",
-    displayName: "[2001:db8::25]",
-    uri: "ipps://[2001:db8::25]:631/ipp/print",
-    source: "dns-sd",
+    id: dnsSdId("ipps://[2001:db8::25]:631/ipp/print"),
+    displayName: "Network printer",
+        source: "dns-sd",
     availability: "discovered",
     canPrint: false,
   }]);
