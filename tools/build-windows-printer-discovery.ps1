@@ -29,34 +29,12 @@ if ($LASTEXITCODE -ne 0) {
 
 foreach ($Line in $EnvironmentOutput) {
     $Separator = $Line.IndexOf('=')
-    if ($Separator -le 0) { continue }
+    if ($Separator -le 0) {
+        continue
+    }
+
     $Name = $Line.Substring(0, $Separator)
-    if ($Name -match '^[A-Za-z_][A-Za-z0-9_]*
-
-$RepoRoot = Split-Path -Parent $PSScriptRoot
-$NativeDir = Join-Path $RepoRoot "native\windows"
-$Source = Join-Path $NativeDir "ipp-printer-discovery.cpp"
-$Output = Join-Path $NativeDir "brightdesk-ipp-discovery.exe"
-$TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("brightdesk-printing-" + [Guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Path $TempDir | Out-Null
-$Object = Join-Path $TempDir "ipp-printer-discovery.obj"
-
-try {
-    & $Compiler.Source /nologo /std:c++17 /EHsc /O2 /W4 /DUNICODE /D_UNICODE "/Fo:$Object" "/Fe:$Output" $Source /link dnsapi.lib windowsapp.lib winspool.lib
-    if ($LASTEXITCODE -ne 0) {
-        throw "The Windows native printer discovery and WSD pairing helper did not compile (exit code $LASTEXITCODE)."
-    }
-
-    & $Output --version
-    if ($LASTEXITCODE -ne 0) {
-        throw "The Windows printer discovery helper did not start successfully."
-    }
-} finally {
-    if (Test-Path -LiteralPath $TempDir) {
-        Remove-Item -LiteralPath $TempDir -Recurse -Force -ErrorAction SilentlyContinue
-    }
-}
-) {
+    if ($Name -match '^[A-Za-z_][A-Za-z0-9_]*$') {
         [Environment]::SetEnvironmentVariable($Name, $Line.Substring($Separator + 1), 'Process')
     }
 }
