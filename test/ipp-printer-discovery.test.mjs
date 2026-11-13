@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { discoverNetworkPrinterServices, pairDiscoveredWsdPrinter } from "../src/ipp-printer-discovery.mjs";
+
+function dnsSdId(uri) {
+  return `dns-sd:${createHash("sha256").update(uri, "utf8").digest("hex")}`;
+}
 
 const macOSHelperPath = fileURLToPath(
   new URL("../native/macos/brightdesk-ipp-discovery", import.meta.url),
@@ -105,6 +110,25 @@ test("deduplicates discovered printer URIs", async () => {
   });
 
   assert.equal(printers.length, 1);
+});
+
+test("keeps network printer addresses and service URIs out of discovery records", async () => {
+  const serviceUri = "ipp://192.168.10.24:631/ipp/print";
+  const printers = await discoverNetworkPrinterServices({
+    platform: "linux",
+    async runCommand() {
+      return { stdout: `${serviceUri}\n` };
+    },
+  });
+
+  assert.deepEqual(printers, [{
+    id: dnsSdId(serviceUri),
+    displayName: "Network printer",
+    source: "dns-sd",
+    availability: "discovered",
+    canPrint: false,
+  }]);
+  assert.doesNotMatch(JSON.stringify(printers), /192\\.168\\.10\\.24|ipp:\\/\\//);
 });
 
 test("ignores unsupported output and malformed lines", async () => {
