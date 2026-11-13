@@ -626,3 +626,23 @@ test("rejects bidirectional override characters in printer service hostnames", a
 
   assert.deepEqual(printers, []);
 });
+
+
+test("does not expose dotted IPv4 addresses disguised as local printer hostnames", async () => {
+  const serviceUri = "ipp://192.168.10.24.local:631/ipp/print";
+  const printers = await discoverNetworkPrinterServices({
+    platform: "linux",
+    async runCommand() {
+      return { stdout: `${serviceUri}\n` };
+    },
+  });
+
+  assert.deepEqual(printers, [{
+    id: dnsSdId(serviceUri),
+    displayName: "Network printer",
+    source: "dns-sd",
+    availability: "discovered",
+    canPrint: false,
+  }]);
+  assert.equal(JSON.stringify(printers).includes("192.168.10.24"), false);
+});
