@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const scriptPath = fileURLToPath(
@@ -27,4 +28,21 @@ test("waits for outstanding Bonjour service resolutions before taking the final 
     new URL("../native/macos/ipp-printer-discovery.swift", import.meta.url),
   );
   const nativeHelper = readFileSync(nativePath, "utf8");
+  const run = nativeHelper.slice(nativeHelper.indexOf("func run()"), nativeHelper.indexOf("private func resolve"));
+  const resolve = nativeHelper.slice(nativeHelper.indexOf("private func resolve"), nativeHelper.indexOf("private func recordURI"));
+
+  assert.match(nativeHelper, /private let pendingResolutions = DispatchGroup\(\)/);
+  assert.match(run, /acceptingResults = false/);
+  assert.match(run, /pendingResolutions\.wait\(timeout: \.now\(\) \+ 2\)/);
+  assert.match(resolve, /pendingResolutions\.enter\(\)/);
+  assert.match(resolve, /pendingResolutions\.leave\(\)/);
+  assert.match(resolve, /guard !resolutionFinished else \{ return \}/);
+
+  const stopBrowsers = run.indexOf("browsers.forEach");
+  const waitForResolves = run.indexOf("pendingResolutions.wait");
+  const cancelConnections = run.indexOf("connections.forEach");
+  const snapshotResults = run.indexOf("uris: results.sorted()");
+  assert.ok(stopBrowsers >= 0 && stopBrowsers < waitForResolves);
+  assert.ok(waitForResolves < cancelConnections);
+  assert.ok(cancelConnections < snapshotResults);
 });
