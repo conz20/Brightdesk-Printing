@@ -224,14 +224,16 @@ std::string JsonBooleanOrNull(int value) {
 
 int QueryPrinterCapabilities(const std::string& encodedPrinterName) {
     const auto decodedName = Base64UrlDecode(encodedPrinterName);
-    if (!decodedName || decodedName->find('\0') != std::string::npos || decodedName->size() > 255) {
+    if (!decodedName || decodedName->find('\0') != std::string::npos) {
         std::cout << "{\"color\":null,\"duplex\":null,\"maximumCopies\":null,"
                      "\"paperSizes\":null,\"resolutionsDpi\":null}\n";
         return 2;
     }
 
+    // Match the shared JavaScript validation limit in Windows UTF-16 code units.
+    // A UTF-8 byte limit would incorrectly reject valid multibyte printer names.
     const std::wstring printerName = Utf8ToWide(*decodedName);
-    if (printerName.empty()) {
+    if (printerName.empty() || printerName.size() > 255) {
         std::cout << "{\"color\":null,\"duplex\":null,\"maximumCopies\":null,"
                      "\"paperSizes\":null,\"resolutionsDpi\":null}\n";
         return 2;
