@@ -92,3 +92,15 @@ test("Windows compiler arguments keep the executable path separate and remove te
   assert.match(windowsBuildScript, /finally \{[\s\S]*Remove-Item -LiteralPath \$TempDir -Recurse -Force/);
   assert.match(windowsBuildScript, /& \$Output --version/);
 });
+
+test("CircleCI path filtering correctly matches the TypeScript declaration entrypoint", () => {
+  const mapping = setupWorkflow
+    .split("\\n")
+    .map((line) => line.trim())
+    .find((line) => line.includes("index") && line.endsWith("run-windows-build true"));
+
+  assert.equal(mapping, String.raw`index\\.d\\.ts run-windows-build true`);
+
+  const pattern = mapping.split(/\\s+/, 1)[0];
+  assert.equal(new RegExp(`^${pattern}$`).test("index.d.ts"), true);
+});
