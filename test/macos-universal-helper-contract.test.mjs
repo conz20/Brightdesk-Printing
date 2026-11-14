@@ -46,3 +46,18 @@ test("waits for outstanding Bonjour service resolutions before taking the final 
   assert.ok(waitForResolves < cancelConnections);
   assert.ok(cancelConnections < snapshotResults);
 });
+
+test("clears a transient local-network permission warning when Bonjour becomes ready", () => {
+  const nativePath = fileURLToPath(
+    new URL("../native/macos/ipp-printer-discovery.swift", import.meta.url),
+  );
+  const nativeHelper = readFileSync(nativePath, "utf8");
+  const stateHandler = nativeHelper.slice(
+    nativeHelper.indexOf("browser.stateUpdateHandler"),
+    nativeHelper.indexOf("browser.browseResultsChangedHandler"),
+  );
+
+  assert.match(stateHandler, /case \\.ready:[\\s\\S]*searchErrors\\.removeAll/);
+  assert.match(stateHandler, /message = "\\(serviceType\\) LOCAL_NETWORK_ACCESS_DENIED:/);
+  assert.match(stateHandler, /searchErrors\\.removeAll \\{ \\$0\\.hasPrefix\\("\\(serviceType\\) "\\) \\}/);
+});
