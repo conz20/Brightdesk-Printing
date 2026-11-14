@@ -92,8 +92,8 @@ test("the Windows service runner loads and validates the native C++ toolchain be
   assert.match(windowsBuildScript, /WindowsSDKVersion/);
 
   for (const requiredSdkFile of [
-    "um\\\\Windows.h",
-    "cppwinrt\\\\winrt\\\\Windows.Foundation.h",
+    "um\\Windows.h",
+    "cppwinrt\\winrt\\Windows.Foundation.h",
     "dnsapi.lib",
     "windowsapp.lib",
     "winspool.lib",
