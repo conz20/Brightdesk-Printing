@@ -311,3 +311,30 @@ test("rejects paper-size labels with bidirectional and line-separator controls",
 
   assert.deepEqual(report.capabilities.paperSizes, ["A4"]);
 });
+
+
+test("sanitizes public capability display names while preserving the exact queue key", () => {
+  const report = normalizePrinterCapabilities({
+    systemName: "Office\u202E_Printer",
+    displayName: "\u202EOffice\u202C\u2028Printer\u200F",
+    platform: "win32",
+  });
+
+  assert.equal(report.systemName, "Office\u202E_Printer");
+  assert.equal(report.displayName, "Office Printer");
+});
+
+test("uses a sanitized queue-name fallback and limits capability display names", () => {
+  const fallback = normalizePrinterCapabilities({
+    systemName: "Office\u202E_Printer\nRoom",
+    platform: "win32",
+  });
+  const longName = normalizePrinterCapabilities({
+    systemName: "Office_Printer",
+    displayName: "P".repeat(700),
+    platform: "win32",
+  });
+
+  assert.equal(fallback.displayName, "Office_Printer Room");
+  assert.equal(longName.displayName.length, 512);
+});
