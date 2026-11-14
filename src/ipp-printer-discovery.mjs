@@ -13,12 +13,12 @@ const WSD_DEVICE_ID_BY_PUBLIC_ID = new Map();
 const SUPPORTED_PLATFORMS = new Set(["darwin", "linux", "win32"]);
 const MAX_PUBLIC_PRINTER_TEXT_LENGTH = 512;
 
-function normalizePublicDiscoveryDisplayName(value) {
-  if (typeof value !== "string") return "WSD printer";
+function normalizePublicDiscoveryDisplayName(value, fallback = "WSD printer") {
+  if (typeof value !== "string") return fallback;
   return value
     .replace(/\s+/gu, " ")
     .trim()
-    .slice(0, MAX_PUBLIC_PRINTER_TEXT_LENGTH) || "WSD printer";
+    .slice(0, MAX_PUBLIC_PRINTER_TEXT_LENGTH) || fallback;
 }
 const MACOS_BONJOUR_HELPER = fileURLToPath(
   new URL("../native/macos/brightdesk-ipp-discovery", import.meta.url),
@@ -134,7 +134,7 @@ function normalizePrinterService(uri) {
 
   return {
     id: createOpaquePrinterId("dns-sd", normalizedURI),
-    displayName,
+    displayName: normalizePublicDiscoveryDisplayName(displayName, "Network printer"),
     source: "dns-sd",
     availability: "discovered",
     canPrint: false,
