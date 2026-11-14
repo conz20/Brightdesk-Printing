@@ -28,7 +28,6 @@ test("Windows CI runs only for relevant code, build, package, workflow, and test
     '".github/workflows/**"',
     '".node-version"',
     '"package.json"',
-    '"package-lock.json"',
     '"native/windows/**"',
     '"src/ipp-printer-discovery.mjs"',
     '"tools/build-windows-printer-discovery.ps1"',
@@ -48,8 +47,8 @@ test("Windows workflow has read-only repository permission and a bounded runtime
   assert.doesNotMatch(windowsWorkflow, /secrets\./);
 });
 
-test("Windows CI installs locked dependencies, runs tests, and compiles and smoke-tests the native helper", () => {
-  assert.match(windowsWorkflow, /npm ci --no-audit --no-fund/);
+test("Windows CI runs tests and compiles and smoke-tests the native helper without an unnecessary dependency install", () => {
+  assert.doesNotMatch(windowsWorkflow, /npm ci|npm install/);
   assert.match(windowsWorkflow, /npm test/);
   assert.match(windowsWorkflow, /npm run build:windows-discovery/);
   assert.match(windowsWorkflow, /shell: pwsh/);
