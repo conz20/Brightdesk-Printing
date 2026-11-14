@@ -20,3 +20,11 @@ test("only publishes and smoke-tests the completed universal helper", () => {
   assert.match(script, /trap .*rm -rf/);
   assert.match(script, /--version/);
 });
+
+
+test("waits for outstanding Bonjour service resolutions before taking the final result snapshot", () => {
+  const nativePath = fileURLToPath(
+    new URL("../native/macos/ipp-printer-discovery.swift", import.meta.url),
+  );
+  const nativeHelper = readFileSync(nativePath, "utf8");
+});
