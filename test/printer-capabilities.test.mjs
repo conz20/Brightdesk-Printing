@@ -375,7 +375,7 @@ test("uses the exact operating-system queue key for capability queries", async (
 
 test("passes a multibyte Windows queue name within the OS character limit to the native helper", async () => {
   const queueName = "打印机".repeat(80);
-  assert.equal(queueName.length, 80);
+  assert.equal(queueName.length, 240);
   assert.ok(Buffer.byteLength(queueName, "utf8") > 255);
   let invocation;
 
