@@ -240,3 +240,26 @@ test("opens Linux printer settings through the adapter without shell access", as
     args: ["printers"],
   });
 });
+
+
+test("sanitizes untrusted printer display text without changing the exact system queue name", async () => {
+  const adapter = createElectronPrintAdapter({
+    async getPrintersAsync() {
+      return [{
+        name: "Office_Printer",
+        displayName: "\u202EOffice\u202C Printer",
+        description: "Network\u2028printer\u2066 hidden\u2069 details",
+        status: "Paused\u2029Check queue\u200F",
+        isDefault: true,
+      }];
+    },
+  });
+
+  assert.deepEqual(await adapter.listPrinters(), [{
+    systemName: "Office_Printer",
+    displayName: "Office Printer",
+    description: "Network printer hidden details",
+    status: "Paused Check queue",
+    isDefault: true,
+  }]);
+});
