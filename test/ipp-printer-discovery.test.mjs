@@ -688,7 +688,7 @@ test("keeps valid Linux printers returned before a later CUPS browse failure", a
     async runCommand() {
       const error = new Error("a later printer service could not be resolved");
       error.code = 2;
-      error.stdout = "ipp://Office-Printer.local:631/ipp/print\\n";
+      error.stdout = "ipp://Office-Printer.local:631/ipp/print\n";
       error.stderr = "CUPS could not resolve one advertised service";
       throw error;
     },
@@ -701,4 +701,23 @@ test("keeps valid Linux printers returned before a later CUPS browse failure", a
     canPrint: false,
   }]);
   for (const printer of printers) assertOpaqueId(printer);
+});
+
+
+test("does not accept failed Linux discovery when partial output has no valid printer URI", async () => {
+  await assert.rejects(
+    discoverNetworkPrinterServices({
+      platform: "linux",
+      async runCommand() {
+        const error = new Error("CUPS service resolution failed");
+        error.code = 2;
+        error.stdout = "ipp://user:secret@printer.local:631/ipp/print\n";
+        throw error;
+      },
+    }),
+    {
+      code: "PRINTER_DISCOVERY_FAILED",
+      message: "Network printer discovery could not be completed.",
+    },
+  );
 });
