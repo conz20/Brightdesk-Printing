@@ -143,3 +143,12 @@ test("verifies that the compiler uses the selected x64 Windows SDK include and l
   const architectureCheck = windowsBuildScript.indexOf('if ($env:VSCMD_ARG_HOST_ARCH');
   assert.ok(importedEnvironment >= 0 && architectureCheck > importedEnvironment);
 });
+
+
+test("uses the compiler and linker binaries from the selected x64 Visual Studio toolset", () => {
+  assert.match(windowsBuildScript, /\$env:VCToolsInstallDir/);
+  assert.match(windowsBuildScript, /bin\\Hostx64\\x64\\cl\.exe/);
+  assert.match(windowsBuildScript, /bin\\Hostx64\\x64\\link\.exe/);
+  assert.match(windowsBuildScript, /selected x64 MSVC compiler is not the compiler on PATH/);
+  assert.match(windowsBuildScript, /selected x64 MSVC linker is not the linker on PATH/);
+});
