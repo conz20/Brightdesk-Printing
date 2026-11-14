@@ -22,6 +22,7 @@ export type PrintMargins =
     };
 
 export interface PrintRequest {
+  /** Exact opaque OS queue key from PrinterSummary.systemName; do not trim or normalize. */
   printerName?: string;
   orientation?: PrintOrientation;
   color?: boolean;
