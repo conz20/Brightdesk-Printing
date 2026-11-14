@@ -10,7 +10,22 @@ const WINDOWS_CAPABILITIES_HELPER = fileURLToPath(
 const CUPS_COLOR_BIT = 0x0008;
 const CUPS_DUPLEX_BIT = 0x0010;
 const MAX_LIST_ITEMS = 128;
+const MAX_PUBLIC_PRINTER_TEXT_LENGTH = 512;
+const UNSAFE_PUBLIC_PRINTER_TEXT = /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/gu;
 const SAFE_OPTION_TOKEN = /^[A-Za-z0-9_.-]{1,64}$/;
+
+function normalizePublicPrinterDisplayName(value, fallback) {
+  const normalize = (candidate) => {
+    if (typeof candidate !== "string") return "";
+    return candidate
+      .replace(UNSAFE_PUBLIC_PRINTER_TEXT, " ")
+      .replace(/\s+/gu, " ")
+      .trim()
+      .slice(0, MAX_PUBLIC_PRINTER_TEXT_LENGTH);
+  };
+
+  return normalize(value) || normalize(fallback) || "Printer";
+}
 
 async function runSystemCommand(command, args, options) {
   return execFileAsync(command, args, options);
@@ -340,7 +355,8 @@ export function normalizePrinterCapabilities({
   const uniqueSources = [...new Set(sources)];
   return {
     systemName: typeof systemName === "string" ? systemName : "",
-    displayName: typeof displayName === "string" && displayName.trim() ? displayName : systemName ?? "",
+    // Keep the exact system queue key opaque; expose only cleaned display text to products.
+    displayName: normalizePublicPrinterDisplayName(displayName, systemName),
     completeness: completenessFor(capabilities),
     sources: uniqueSources,
     capabilities,
