@@ -10,12 +10,11 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: printing-quality-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   test:
+    concurrency:
+      group: printing-quality-macos-${{ github.ref }}
+      cancel-in-progress: false
     name: Node.js and macOS native tests
     # Only run same-repository pull requests on this private self-hosted runner.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -37,6 +36,11 @@ jobs:
         run: npm test
 
   windows:
+    # Keep Windows runner queue independent from macOS so an offline Windows runner
+    # cannot hold up the current-head macOS build and test checks.
+    concurrency:
+      group: printing-quality-windows-${{ github.ref }}
+      cancel-in-progress: false
     # This runner is registered only to Brightdesk-Printing and carries its dedicated label.
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     name: Windows native helper build and tests
