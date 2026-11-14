@@ -80,7 +80,7 @@ test("pins the exact PowerShell installer bytes fetched by the Windows launcher"
 
   const installerBytes = Buffer.from(runnerInstaller, "utf8");
   const actualBlob = createHash("sha1")
-    .update(`blob ${installerBytes.length}\\0`, "utf8")
+    .update(`blob ${installerBytes.length}\0`, "utf8")
     .update(installerBytes)
     .digest("hex");
 
