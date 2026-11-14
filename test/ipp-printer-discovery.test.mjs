@@ -782,7 +782,7 @@ test("limits Bonjour printer display names to the shared public text limit", asy
   const printers = await discoverNetworkPrinterServices({
     platform: "darwin",
     async runCommand() {
-      return { stdout: `ipp://${longHostname}:631/ipp/print\\n` };
+      return { stdout: `ipp://${longHostname}:631/ipp/print\n` };
     },
   });
 
