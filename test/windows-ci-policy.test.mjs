@@ -43,6 +43,7 @@ test("Windows CI runs only for relevant code, build, package, workflow, and test
 test("Windows workflow has read-only repository permission and a bounded runtime", () => {
   assert.match(windowsWorkflow, /permissions:\s*\n\s*contents: read/);
   assert.match(windowsWorkflow, /timeout-minutes: 8/);
+  assert.match(windowsWorkflow, /group: printing-quality-windows-hosted-/);
   assert.match(windowsWorkflow, /cancel-in-progress: false/);
   assert.doesNotMatch(windowsWorkflow, /secrets\./);
 });

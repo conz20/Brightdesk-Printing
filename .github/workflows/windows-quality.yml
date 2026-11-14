@@ -34,7 +34,8 @@ jobs:
   windows:
     name: Windows native helper build and tests
     concurrency:
-      group: printing-quality-windows-${{ github.ref }}
+      # Isolate hosted Windows jobs from the retired self-hosted runner queue.
+      group: printing-quality-windows-hosted-${{ github.ref }}
       cancel-in-progress: false
     # Standard Windows runner only; this job does not require an owner-operated PC.
     runs-on: windows-2022
