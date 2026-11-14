@@ -731,7 +731,7 @@ test("rejects WSD names and identifiers containing invisible Unicode format char
     platform: "win32",
     async runCommand() {
       return {
-        stdout: "WSD\\t" + deviceId + "\\t" + displayName + "\\t1\\t0\\n",
+        stdout: "WSD\t" + deviceId + "\t" + displayName + "\t1\t0\n",
       };
     },
   });
@@ -749,7 +749,7 @@ test("rejects percent-encoded invisible Unicode format characters in printer hos
           "ipps://Secure%E2%81%A0Printer.local:443/ipp/print",
           "lpd://Legacy%EF%BB%BFPrinter.local:515/queue",
           "ipp://Soft%E2%80%ADHyphen.local:631/ipp/print",
-        ].join("\\n"),
+        ].join("\n"),
       };
     },
   });
