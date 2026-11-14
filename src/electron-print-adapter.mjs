@@ -11,7 +11,7 @@ function normalizePublicPrinterText(value, fallback = "") {
   if (typeof value !== "string") return fallback;
   const normalized = value
     .replace(UNSAFE_PUBLIC_PRINTER_TEXT, " ")
-    .replace(/\\s+/gu, " ")
+    .replace(/\s+/gu, " ")
     .trim()
     .slice(0, MAX_PUBLIC_PRINTER_TEXT_LENGTH);
   return normalized || fallback;
