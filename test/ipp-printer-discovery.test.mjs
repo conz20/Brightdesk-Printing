@@ -661,3 +661,22 @@ test("does not expose dotted IPv4 addresses disguised as local printer hostnames
   assert.equal(JSON.stringify(printers).includes("192.168.10.24"), false);
   for (const printer of printers) assertOpaqueId(printer);
 });
+
+
+test("reports an incomplete macOS Bonjour resolution as a retryable timeout", async () => {
+  await assert.rejects(
+    discoverNetworkPrinterServices({
+      platform: "darwin",
+      async runCommand() {
+        const error = new Error("Bonjour endpoint resolution timed out");
+        error.code = 1;
+        error.stderr = "BONJOUR_RESOLVE_TIMEOUT: Some advertised printer services did not resolve.";
+        throw error;
+      },
+    }),
+    {
+      code: "PRINTER_DISCOVERY_TIMEOUT",
+      message: "Some advertised printers did not finish responding to Bonjour discovery. Search again in a moment.",
+    },
+  );
+});
