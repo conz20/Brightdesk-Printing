@@ -36,4 +36,4 @@ Physical-printer spot checks are optional extended compatibility evidence. They 
 
 Automated tests must continue to distinguish a simulated queue from an actual OS queue, and an OS-accepted submission from a page physically printed. Never claim a physical print or validate a specific printer model based only on a virtual fixture.
 
-A successful simulated submission means only that the adapter handled the simulated operating-system acceptance callback correctly. It is never reported as a physical print.
+A successful simulated submission means only that the adapter handled the simulated operating-system acceptance callback correctly. It is never reported as a physical print. A virtual queue or simulated callback is not evidence that a physical page printed.
