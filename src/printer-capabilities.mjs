@@ -11,7 +11,7 @@ const CUPS_COLOR_BIT = 0x0008;
 const CUPS_DUPLEX_BIT = 0x0010;
 const MAX_LIST_ITEMS = 128;
 const MAX_PUBLIC_PRINTER_TEXT_LENGTH = 512;
-const UNSAFE_PUBLIC_PRINTER_TEXT = /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/gu;
+const UNSAFE_PUBLIC_PRINTER_TEXT = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 const SAFE_OPTION_TOKEN = /^[A-Za-z0-9_.-]{1,64}$/;
 
 function normalizePublicPrinterDisplayName(value, fallback) {
@@ -67,7 +67,7 @@ function uniquePaperSizes(values) {
       label.length === 0
       || label.length > 64
       || !/^[\p{L}\p{N}]/u.test(label)
-      || /[<>\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/u.test(label)
+      || /[<>\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(label)
       || seen.has(label.toLowerCase())
     ) continue;
     seen.add(label.toLowerCase());
