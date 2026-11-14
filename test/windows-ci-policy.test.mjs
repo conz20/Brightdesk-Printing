@@ -129,3 +129,14 @@ test("CircleCI path filtering correctly matches the TypeScript declaration entry
   const pattern = linuxMapping.split(/\s+/, 1)[0];
   assert.equal(new RegExp("^" + pattern + "$").test("index.d.ts"), true);
 });
+
+
+test("verifies that the compiler uses the selected x64 Windows SDK include and library paths", () => {
+  assert.match(windowsBuildScript, /VSCMD_ARG_HOST_ARCH\s+-ne\s+"x64"/);
+  assert.match(windowsBuildScript, /VSCMD_ARG_TGT_ARCH\s+-ne\s+"x64"/);
+  assert.match(windowsBuildScript, /function Normalize-PathForComparison/);
+  assert.match(windowsBuildScript, /\$env:INCLUDE\s+-split\s+";"/);
+  assert.match(windowsBuildScript, /\$env:LIB\s+-split\s+";"/);
+  assert.match(windowsBuildScript, /selected Windows SDK include directory is not in the compiler search path/);
+  assert.match(windowsBuildScript, /selected x64 Windows SDK library directory is not in the linker search path/);
+});
