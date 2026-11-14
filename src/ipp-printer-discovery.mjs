@@ -227,6 +227,14 @@ export async function discoverNetworkPrinterServices({
       );
     }
 
+    if (platform === "darwin" && String(cause?.stderr ?? "").includes("BONJOUR_RESOLVE_TIMEOUT")) {
+      throw new PrintingError(
+        "PRINTER_DISCOVERY_TIMEOUT",
+        "Some advertised printers did not finish responding to Bonjour discovery. Search again in a moment.",
+        { cause },
+      );
+    }
+
     // ippfind may exit 1 when one service type has no matches. Keep results
     // already returned for the other service types rather than discarding them.
     if (platform === "linux" && cause?.code === 1) {
