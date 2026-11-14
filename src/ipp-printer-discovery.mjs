@@ -175,6 +175,7 @@ export async function discoverNetworkPrinterServices({
 
   const { command, args } = getDiscoveryCommand(platform);
   let result;
+  let partialFailure = null;
   try {
     result = await runCommand(command, args, {
       // The Windows helper's browse, WSD watcher and resolve cleanup waits can
@@ -235,10 +236,13 @@ export async function discoverNetworkPrinterServices({
       );
     }
 
-    // ippfind may exit 1 when one service type has no matches. Keep results
-    // already returned for the other service types rather than discarding them.
-    if (platform === "linux" && cause?.code === 1) {
+    // ippfind exits 2 when any browse or service-resolution operation fails.
+    // It can already have written other successfully resolved printer URIs to
+    // stdout. Keep those records, but only treat the search as useful when at
+    // least one URI passes the normal validation below.
+    if (platform === "linux" && (cause?.code === 1 || cause?.code === 2)) {
       result = { stdout: cause.stdout ?? "" };
+      if (cause.code === 2) partialFailure = cause;
     } else {
       throw new PrintingError(
         "PRINTER_DISCOVERY_FAILED",
@@ -256,7 +260,16 @@ export async function discoverNetworkPrinterServices({
     if (printer) discovered.set(printer.id, printer);
   }
 
-  return [...discovered.values()];
+  const printers = [...discovered.values()];
+  if (partialFailure && printers.length === 0) {
+    throw new PrintingError(
+      "PRINTER_DISCOVERY_FAILED",
+      "Network printer discovery could not be completed.",
+      { cause: partialFailure },
+    );
+  }
+
+  return printers;
 }
 
 
