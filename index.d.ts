@@ -34,7 +34,7 @@ export interface PrintRequest {
 }
 
 export interface PrinterSummary {
-  /** Exact system queue name to pass back to the adapter. */
+  /** Exact OS queue key to pass back to the adapter; keep it opaque and display `displayName` to users. */
   systemName: string;
   displayName: string;
   description: string;
