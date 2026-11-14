@@ -756,3 +756,22 @@ test("rejects percent-encoded invisible Unicode format characters in printer hos
 
   assert.deepEqual(printers, []);
 });
+
+
+test("limits Windows WSD display names without changing the opaque device selector", async () => {
+  const deviceId = Buffer.from("WSD-Office-Printer", "utf8").toString("base64url");
+  const displayName = Buffer.from("W".repeat(700), "utf8").toString("base64url");
+
+  const printers = await discoverNetworkPrinterServices({
+    platform: "win32",
+    async runCommand() {
+      return {
+        stdout: "WSD\t" + deviceId + "\t" + displayName + "\t1\t0\n",
+      };
+    },
+  });
+
+  assert.equal(printers.length, 1);
+  assert.equal(printers[0].displayName.length, 512);
+  assertOpaqueId(printers[0]);
+});
