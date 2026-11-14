@@ -34,7 +34,7 @@ test("waits for outstanding Bonjour service resolutions before taking the final 
   assert.match(nativeHelper, /private let pendingResolutions = DispatchGroup\(\)/);
   assert.match(run, /acceptingResults = false/);
   assert.match(run, /pendingResolutions\.wait\(timeout: \.now\(\) \+ 2\)/);
-  assert.match(resolve, /let resolutionGroup = pendingResolutions;/);
+  assert.match(resolve, /let resolutionGroup = pendingResolutions/);
   assert.match(resolve, /resolutionGroup\.enter\(\)/);
   assert.match(resolve, /resolutionGroup\.leave\(\)/);
   assert.match(resolve, /guard !resolutionFinished else \{ return \}/);
