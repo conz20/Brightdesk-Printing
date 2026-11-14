@@ -26,5 +26,5 @@ test("the documented acceptance path is hardware-free and available in CI", () =
 
 test("simulated print submission is never presented as proof of a physical page", () => {
   assert.match(testing, /not evidence that a physical page printed/i);
-  assert.match(testing, /not evidence that a physical page printed/i);
+  assert.match(testing, /never reported as a physical print/i);
 });
