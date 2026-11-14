@@ -351,3 +351,23 @@ test("rejects paper-size labels containing invisible Unicode format characters",
 
   assert.deepEqual(report.capabilities.paperSizes, ["A4"]);
 });
+
+
+test("uses the exact operating-system queue key for capability queries", async () => {
+  const queueName = " Office_Printer ";
+  let invocation;
+  const report = await queryPrinterCapabilities({
+    async getPrintersAsync() {
+      return [{ name: queueName, displayName: "Office Printer" }];
+    },
+  }, queueName, {
+    platform: "linux",
+    async runCommand(command, args) {
+      invocation = { command, args };
+      return { stdout: "" };
+    },
+  });
+
+  assert.equal(report.systemName, queueName);
+  assert.deepEqual(invocation.args, ["-p", queueName, "-l"]);
+});
