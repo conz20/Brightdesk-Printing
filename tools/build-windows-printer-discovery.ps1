@@ -26,9 +26,6 @@ $EnvironmentOutput = & $env:ComSpec /d /c ('call "' + $DeveloperCommand + '" -no
 if ($LASTEXITCODE -ne 0) {
     throw "Visual Studio could not initialize its x64 compiler environment (exit code $LASTEXITCODE)."
 }
-if ($env:VSCMD_ARG_HOST_ARCH -ne "x64" -or $env:VSCMD_ARG_TGT_ARCH -ne "x64") {
-    throw "Visual Studio did not initialize the required x64-hosted, x64-target compiler environment."
-}
 
 foreach ($Line in $EnvironmentOutput) {
     $Separator = $Line.IndexOf('=')
@@ -40,6 +37,10 @@ foreach ($Line in $EnvironmentOutput) {
     if ($Name -match '^[A-Za-z_][A-Za-z0-9_]*$') {
         [Environment]::SetEnvironmentVariable($Name, $Line.Substring($Separator + 1), 'Process')
     }
+}
+
+if ($env:VSCMD_ARG_HOST_ARCH -ne "x64" -or $env:VSCMD_ARG_TGT_ARCH -ne "x64") {
+    throw "Visual Studio did not initialize the required x64-hosted, x64-target compiler environment."
 }
 
 $Compiler = Get-Command "cl.exe" -ErrorAction SilentlyContinue
