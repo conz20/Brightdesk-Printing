@@ -12,7 +12,7 @@ test("applies safe defaults to a print request", () => {
   });
 });
 
-test("normalizes printer name and preserves supported options", () => {
+test("preserves the exact printer queue key and supported options", () => {
   assert.deepEqual(normalizePrintRequest({
     printerName: "  OFFICE_PRINTER  ",
     orientation: "landscape",
@@ -24,7 +24,7 @@ test("normalizes printer name and preserves supported options", () => {
     pageRanges: [{ from: 0, to: 2 }],
     margins: { marginType: "custom", top: 10, bottom: 10, left: 8, right: 8 },
   }), {
-    printerName: "OFFICE_PRINTER",
+    printerName: "  OFFICE_PRINTER  ",
     orientation: "landscape",
     color: false,
     duplex: "longEdge",
