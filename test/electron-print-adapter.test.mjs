@@ -263,3 +263,31 @@ test("sanitizes untrusted printer display text without changing the exact system
     isDefault: true,
   }]);
 });
+
+
+test("sanitizes operating-system print failure text before returning it to products", async () => {
+  const adapter = createElectronPrintAdapter({
+    print(_options, callback) {
+      callback(false, "\u202EPrinter\u202C\nreported\u200F error");
+    },
+  });
+
+  await assert.rejects(
+    adapter.print({}),
+    { code: "PRINT_FAILED", message: "Printer reported error" },
+  );
+});
+
+test("limits operating-system print failure text to the public printer text limit", async () => {
+  const adapter = createElectronPrintAdapter({
+    print(_options, callback) {
+      callback(false, "x".repeat(700));
+    },
+  });
+
+  await assert.rejects(adapter.print({}), (error) => {
+    assert.equal(error.code, "PRINT_FAILED");
+    assert.equal(error.message.length, 512);
+    return true;
+  });
+});
