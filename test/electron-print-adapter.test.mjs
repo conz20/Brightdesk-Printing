@@ -291,3 +291,25 @@ test("limits operating-system print failure text to the public printer text limi
     return true;
   });
 });
+
+
+test("removes invisible Unicode format characters from public printer text", async () => {
+  const adapter = createElectronPrintAdapter({
+    async getPrintersAsync() {
+      return [{
+        name: "Office_Printer",
+        displayName: "Office\u200B Printer\u2060",
+        description: "Network\uFEFF printer\u00AD details",
+        status: "Ready\u200B now",
+      }];
+    },
+  });
+
+  assert.deepEqual(await adapter.listPrinters(), [{
+    systemName: "Office_Printer",
+    displayName: "Office Printer",
+    description: "Network printer details",
+    status: "Ready now",
+    isDefault: false,
+  }]);
+});
