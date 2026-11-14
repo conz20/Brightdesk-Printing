@@ -313,3 +313,23 @@ test("removes invisible Unicode format characters from public printer text", asy
     isDefault: false,
   }]);
 });
+
+
+test("submits to the exact selected operating-system queue key", async () => {
+  const queueName = " Office_Printer ";
+  let receivedOptions;
+  const adapter = createElectronPrintAdapter({
+    async getPrintersAsync() {
+      return [{ name: queueName, displayName: "Office Printer" }];
+    },
+    print(options, callback) {
+      receivedOptions = options;
+      callback(true, "");
+    },
+  });
+
+  const result = await adapter.print({ printerName: queueName });
+
+  assert.equal(receivedOptions.deviceName, queueName);
+  assert.equal(result.requestedPrinterName, queueName);
+});
