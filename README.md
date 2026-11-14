@@ -162,6 +162,6 @@ The CircleCI setup uses path filtering so documentation-only changes do not cons
 
 **Free-plan cost limit:** CircleCI's Free plan provides 30,000 credits per month and does not require a credit card. The standard `windows.medium` machine uses 40 credits per minute (up to 750 Windows VM minutes from the monthly allowance). When the monthly credits reach zero, personal builds are blocked until the next monthly refill rather than billed as overage. Network and storage beyond the included Free-plan allowances also draw from the credit balance.
 
-A one-time CircleCI account connection is required. Authorise the CircleCI GitHub App for the private `Brightdesk-Printing` repository only, then set up the project using the checked-in `.circleci/config.yml`. No Windows PC, local Windows service, paid runner, larger machine or repository secret is needed.
+A one-time CircleCI account connection is required. Sign in to CircleCI with GitHub, install and authorise the CircleCI GitHub App for the private `Brightdesk-Printing` repository only, then set up the project using the checked-in `.circleci/config.yml`. For the first setup, choose branch `fix/windows-helper-smoke-message-2026-11-13`, where the configuration is committed. If CircleCI does not automatically start the first pipeline, start one for that branch from the CircleCI project page; the path filter will detect the existing code changes against `main` and run the Windows checks. No Windows PC, local Windows service, paid runner, larger machine or repository secret is needed.
 
 ## Repository boundaries
