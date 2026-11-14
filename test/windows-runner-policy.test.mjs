@@ -12,6 +12,11 @@ const runnerLauncherPath = fileURLToPath(
 const runnerInstaller = await readFile(runnerInstallerPath, "utf8");
 const runnerLauncher = await readFile(runnerLauncherPath, "utf8");
 
+const windowsBuildScriptPath = fileURLToPath(
+  new URL("../tools/build-windows-printer-discovery.ps1", import.meta.url),
+);
+const windowsBuildScript = await readFile(windowsBuildScriptPath, "utf8");
+
 const workflowPath = fileURLToPath(
   new URL("../.github/workflows/quality.yml", import.meta.url),
 );
@@ -23,7 +28,7 @@ test("Windows native helper verification uses the dedicated private Printing run
   assert.doesNotMatch(workflow, /Reuse the existing private Windows runner/);
   assert.ok(workflow.includes("if: github.event_name == 'pull_request'"));
   assert.doesNotMatch(workflow, /windows-latest/);
-  assert.doesNotMatch(workflow, /pull_request\.head\.sha ==/);
+  assert.doesNotMatch(workflow, /pull_request\\.head\\.sha ==/);
 });
 
 test("self-hosted Printing jobs reject pull requests from forks", () => {
@@ -49,8 +54,8 @@ test("the Windows runner setup registers only a labelled Brightdesk Printing run
   assert.ok(runnerInstaller.includes("'--runasservice'"));
   assert.ok(runnerInstaller.includes("actions/runners/registration-token"));
   assert.ok(runnerInstaller.includes("$ExpectedSha256"));
-  assert.ok(runnerInstaller.includes("Windows Kits\\10\\Include"));
-  assert.ok(runnerInstaller.includes("cppwinrt\\winrt\\Windows.Foundation.h"));
+  assert.ok(runnerInstaller.includes("Windows Kits\\\\10\\\\Include"));
+  assert.ok(runnerInstaller.includes("cppwinrt\\\\winrt\\\\Windows.Foundation.h"));
   assert.ok(runnerInstaller.includes("windowsapp.lib"));
   assert.ok(runnerInstaller.includes("Test-RunnerHasRequiredLabel"));
   assert.ok(runnerInstaller.includes("No duplicate was created"));
@@ -59,18 +64,23 @@ test("the Windows runner setup registers only a labelled Brightdesk Printing run
 });
 
 test("the one-click Windows launcher pins and verifies its installer", () => {
-  assert.match(runnerLauncher, /INSTALLER_API_PATH=repos\/conz20\/Brightdesk-Printing\/contents\/tools\/runner-setup\/windows\/Install-Brightdesk-Printing-Windows-Runner\.ps1\?ref=[a-f0-9]{40}/);
+  assert.match(runnerLauncher, /INSTALLER_API_PATH=repos\\/conz20\\/Brightdesk-Printing\\/contents\\/tools\\/runner-setup\\/windows\\/Install-Brightdesk-Printing-Windows-Runner\\.ps1\\?ref=[a-f0-9]{40}/);
   assert.match(runnerLauncher, /INSTALLER_GIT_BLOB_SHA=[a-f0-9]{40}/);
   assert.ok(runnerLauncher.includes("gh.exe api $env:INSTALLER_API_PATH --jq '.content'"));
   assert.ok(runnerLauncher.includes('[Convert]::FromBase64String($encoded)'));
   assert.ok(runnerLauncher.includes('git.exe hash-object'));
-  assert.doesNotMatch(runnerLauncher, /raw\.githubusercontent\.com/);
+  assert.doesNotMatch(runnerLauncher, /raw\\.githubusercontent\\.com/);
   assert.ok(runnerLauncher.includes('if errorlevel 1'));
+});
+
+test("the Windows compiler receives the executable path in documented /Fe form", () => {
+  assert.match(windowsBuildScript, /'\\/Fe:'\\s*,\\s*\\$Output/);
+  assert.doesNotMatch(windowsBuildScript, /\\/Fe:\\$Output/);
 });
 
 test("verification jobs queue instead of cancelling earlier attempts", () => {
   assert.match(
     workflow,
-    /concurrency:\s*\n\s*group:[^\n]+\n\s*queue:\s*max\s*\n\s*cancel-in-progress:\s*false/,
+    /concurrency:\\s*\\n\\s*group:[^\\n]+\\n\\s*queue:\\s*max\\s*\\n\\s*cancel-in-progress:\\s*false/,
   );
 });
