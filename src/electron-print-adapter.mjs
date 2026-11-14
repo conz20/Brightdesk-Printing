@@ -4,6 +4,19 @@ import { discoverNetworkPrinterServices, pairDiscoveredWsdPrinter } from "./ipp-
 import { openPrinterSettings as openNativePrinterSettings } from "./printer-settings.mjs";
 import { queryPrinterCapabilities } from "./printer-capabilities.mjs";
 
+const MAX_PUBLIC_PRINTER_TEXT_LENGTH = 512;
+const UNSAFE_PUBLIC_PRINTER_TEXT = /[\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]/gu;
+
+function normalizePublicPrinterText(value, fallback = "") {
+  if (typeof value !== "string") return fallback;
+  const normalized = value
+    .replace(UNSAFE_PUBLIC_PRINTER_TEXT, " ")
+    .replace(/\\s+/gu, " ")
+    .trim()
+    .slice(0, MAX_PUBLIC_PRINTER_TEXT_LENGTH);
+  return normalized || fallback;
+}
+
 function assertLiveWebContents(webContents, methodName) {
   if (!webContents || typeof webContents[methodName] !== "function") {
     throw new PrintingError(
@@ -52,14 +65,18 @@ export async function listSystemPrinters(webContents) {
   return printers
     .filter((printer) => printer && typeof printer.name === "string" && printer.name.trim() !== "")
     .map((printer) => ({
+      // Keep the exact queue key for OS operations; products should display displayName instead.
       systemName: printer.name,
-      displayName: typeof printer.displayName === "string" && printer.displayName.trim() !== ""
-        ? printer.displayName
-        : printer.name,
-      description: typeof printer.description === "string" ? printer.description : "",
-      status: typeof printer.status === "string" || typeof printer.status === "number"
+      displayName: normalizePublicPrinterText(
+        printer.displayName,
+        normalizePublicPrinterText(printer.name, "Printer"),
+      ),
+      description: normalizePublicPrinterText(printer.description),
+      status: typeof printer.status === "number"
         ? printer.status
-        : null,
+        : typeof printer.status === "string"
+          ? normalizePublicPrinterText(printer.status)
+          : null,
       isDefault: printer.isDefault === true,
     }));
 }
