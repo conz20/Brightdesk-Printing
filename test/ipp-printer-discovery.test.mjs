@@ -773,5 +773,5 @@ test("limits Windows WSD display names without changing the opaque device select
 
   assert.equal(printers.length, 1);
   assert.equal(printers[0].displayName.length, 512);
-  assertOpaqueId(printers[0]);
+  assert.match(printers[0].id, /^wsd:[a-f0-9]{64}$/);
 });
