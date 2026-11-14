@@ -149,6 +149,5 @@ test("limits Windows verification push events to the main branch", () => {
     workflow.indexOf("\n  workflow_dispatch:"),
   );
 
-  assert.match(pushTrigger, /branches:\s*\n\s*- main(?:\s|$)/);
-  assert.doesNotMatch(pushTrigger, /tags:/);
+  assert.equal(pushTrigger, "\n  push:\n    branches:\n      - main");
 });
