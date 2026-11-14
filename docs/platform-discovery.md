@@ -41,7 +41,7 @@ Use Apple's Core Printing and the standard macOS print panel. Core Printing prov
 
 ### Brightdesk implementation status
 
-The repository now contains a small Swift helper using Apple's current Network framework for IPP/IPPS and legacy LPD services. Build it with `npm run build:macos-discovery`; the quality workflow compiles it on the repository's Mac runner. The Node adapter invokes that helper on macOS and returns discovered IPP/IPPS or LPD services as `availability: "discovered"` and `canPrint: false`.
+The repository now contains a small Swift helper using Apple's current Network framework for IPP/IPPS and legacy LPD services. Build it with `npm run build:macos-discovery`; the quality workflow compiles it on the repository's Mac runner. The Node adapter invokes that helper on macOS and returns discovered IPP/IPPS or LPD services as `availability: "discovered"` and `canPrint: false`. The helper waits for advertised Bonjour endpoints to finish resolving. Failed endpoint connections and ready connections without a resolved host are recorded as discovery errors; when no usable services remain, Brightdesk reports the error instead of returning a misleading empty list. Valid services that did resolve are retained.
 
 The helper must also be built and bundled by each Brightdesk macOS product build. Its Bonjour service declarations and local-network usage description must be present in the product app's Info.plist. The native helper build and product packaging configuration still require matching-platform CI verification. Real-printer spot checks are optional and are not required to complete the software integration.
 
