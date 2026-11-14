@@ -53,6 +53,7 @@ export interface DnsSdPrinterDiscovery {
 }
 
 export interface WindowsWsdPrinterDiscovery {
+  /** Sanitized, whitespace-normalized display label limited to 512 characters. */
   /** Opaque selector for the current process; the raw Windows device ID remains private in the main process and the native helper rechecks its live state before pairing. */
   id: string;
   displayName: string;
