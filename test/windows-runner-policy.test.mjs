@@ -74,17 +74,29 @@ test("the one-click Windows launcher pins and verifies its installer", () => {
 });
 
 
+function gitBlobSha1(fileContent) {
+  // Git hashes the canonical LF blob, even when a Windows checkout uses CRLF.
+  const canonicalContent = fileContent.replace(/\r\n/g, "\n");
+  const bytes = Buffer.from(canonicalContent, "utf8");
+  return createHash("sha1")
+    .update(`blob ${bytes.length}\0`, "utf8")
+    .update(bytes)
+    .digest("hex");
+}
+
 test("pins the exact PowerShell installer bytes fetched by the Windows launcher", () => {
   const pinnedBlob = runnerLauncher.match(/^set "INSTALLER_GIT_BLOB_SHA=([a-f0-9]{40})"$/m)?.[1];
   assert.ok(pinnedBlob, "The Windows launcher must declare its pinned installer blob SHA.");
 
-  const installerBytes = Buffer.from(runnerInstaller, "utf8");
-  const actualBlob = createHash("sha1")
-    .update(`blob ${installerBytes.length}\0`, "utf8")
-    .update(installerBytes)
-    .digest("hex");
+  assert.equal(gitBlobSha1(runnerInstaller), pinnedBlob);
+});
 
-  assert.equal(actualBlob, pinnedBlob);
+test("calculates the same pinned installer blob hash from a Windows CRLF checkout", () => {
+  const pinnedBlob = runnerLauncher.match(/^set "INSTALLER_GIT_BLOB_SHA=([a-f0-9]{40})"$/m)?.[1];
+  assert.ok(pinnedBlob, "The Windows launcher must declare its pinned installer blob SHA.");
+
+  const windowsCheckout = runnerInstaller.replace(/\r?\n/g, "\r\n");
+  assert.equal(gitBlobSha1(windowsCheckout), pinnedBlob);
 });
 
 test("the Windows compiler receives the executable path in documented /Fe form", () => {
