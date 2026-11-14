@@ -12,6 +12,8 @@ final class IPPServiceDiscovery {
     private let queue = DispatchQueue(label: "com.brightdesk.printing.bonjour")
     private var browsers: [NWBrowser] = []
     private var connections: [NWConnection] = []
+    private let pendingResolutions = DispatchGroup()
+    private var acceptingResults = true
     private var requestedEndpoints = Set<NWEndpoint>()
     private var results = Set<String>()
     private var searchErrors: [String] = []
@@ -58,10 +60,24 @@ final class IPPServiceDiscovery {
 
         Thread.sleep(forTimeInterval: timeout)
 
-        let snapshot = queue.sync {
+        // Stop accepting new services, then let connections already resolving
+        // their Bonjour endpoints finish before taking the final snapshot.
+        queue.sync {
+            acceptingResults = false
             browsers.forEach { $0.cancel() }
+        }
+
+        // Resolution callbacks run on the Network queue, so wait here rather
+        // than on that queue. Keep the grace period bounded for unavailable hosts.
+        let resolutionsFinished = pendingResolutions.wait(timeout: .now() + 2) == .success
+        let snapshot = queue.sync {
             connections.forEach { $0.cancel() }
             return (uris: results.sorted(), errors: searchErrors)
+        }
+
+        if !resolutionsFinished && snapshot.uris.isEmpty {
+            fputs("BONJOUR_RESOLVE_TIMEOUT: Some advertised printer services did not resolve.\n", stderr)
+            exit(EXIT_FAILURE)
         }
 
         if snapshot.uris.isEmpty && !snapshot.errors.isEmpty {
@@ -76,6 +92,7 @@ final class IPPServiceDiscovery {
     }
 
     private func resolve(_ result: NWBrowser.Result, serviceType: String) {
+        guard acceptingResults else { return }
         guard requestedEndpoints.insert(result.endpoint).inserted else { return }
         guard case .bonjour(let txtRecord) = result.metadata else { return }
         let isLegacyLPD = serviceType.hasPrefix("_printer.")
@@ -84,6 +101,15 @@ final class IPPServiceDiscovery {
 
         let connection = NWConnection(to: result.endpoint, using: .tcp)
         connections.append(connection)
+        let resolutionGroup = pendingResolutions
+        resolutionGroup.enter()
+        var resolutionFinished = false
+        let finishResolution = {
+            guard !resolutionFinished else { return }
+            resolutionFinished = true
+            resolutionGroup.leave()
+        }
+
         connection.stateUpdateHandler = { [weak self, weak connection] state in
             guard let self, let connection else { return }
             switch state {
@@ -99,8 +125,10 @@ final class IPPServiceDiscovery {
                         serviceType: serviceType
                     )
                 }
+                finishResolution()
                 connection.cancel()
             case .failed(_), .cancelled:
+                finishResolution()
                 connection.cancel()
             default:
                 break
