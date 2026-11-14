@@ -680,3 +680,25 @@ test("reports an incomplete macOS Bonjour resolution as a retryable timeout", as
     },
   );
 });
+
+
+test("keeps valid Linux printers returned before a later CUPS browse failure", async () => {
+  const printers = await discoverNetworkPrinterServices({
+    platform: "linux",
+    async runCommand() {
+      const error = new Error("a later printer service could not be resolved");
+      error.code = 2;
+      error.stdout = "ipp://Office-Printer.local:631/ipp/print\\n";
+      error.stderr = "CUPS could not resolve one advertised service";
+      throw error;
+    },
+  });
+
+  assert.deepEqual(withoutDnsSdIds(printers), [{
+    displayName: "Office Printer",
+    source: "dns-sd",
+    availability: "discovered",
+    canPrint: false,
+  }]);
+  for (const printer of printers) assertOpaqueId(printer);
+});
