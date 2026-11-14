@@ -3,62 +3,70 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const windowsWorkflowPath = fileURLToPath(
-  new URL("../.github/workflows/windows-quality.yml", import.meta.url),
+const setupPath = fileURLToPath(
+  new URL("../.circleci/config.yml", import.meta.url),
 );
-const qualityWorkflowPath = fileURLToPath(
+const continuationPath = fileURLToPath(
+  new URL("../.circleci/continue_config.yml", import.meta.url),
+);
+const macWorkflowPath = fileURLToPath(
   new URL("../.github/workflows/quality.yml", import.meta.url),
 );
 const windowsBuildScriptPath = fileURLToPath(
   new URL("../tools/build-windows-printer-discovery.ps1", import.meta.url),
 );
-const windowsWorkflow = await readFile(windowsWorkflowPath, "utf8");
-const qualityWorkflow = await readFile(qualityWorkflowPath, "utf8");
+const setupWorkflow = await readFile(setupPath, "utf8");
+const continuation = await readFile(continuationPath, "utf8");
+const macWorkflow = await readFile(macWorkflowPath, "utf8");
 const windowsBuildScript = await readFile(windowsBuildScriptPath, "utf8");
 
-test("Windows native CI uses the standard hosted Windows Server 2022 runner", () => {
-  assert.match(windowsWorkflow, /runs-on: windows-2022/);
-  assert.doesNotMatch(windowsWorkflow, /self-hosted|brightdesk-printing-ci|windows-latest/);
-  assert.doesNotMatch(windowsWorkflow, /workflow_dispatch/);
-  assert.doesNotMatch(windowsWorkflow, /larger runner|windows_4_core|windows_8_core/i);
-});
+test("CircleCI path filtering avoids Windows compute for documentation-only changes", () => {
+  assert.match(setupWorkflow, /setup: true/);
+  assert.match(setupWorkflow, /circleci\/path-filtering@1\.0\.0/);
+  assert.match(setupWorkflow, /path-filtering\/filter/);
+  assert.match(setupWorkflow, /base-revision: main/);
+  assert.match(setupWorkflow, /config-path: \.circleci\/continue_config\.yml/);
 
-test("Windows CI runs only for relevant code, build, package, workflow, and test changes", () => {
-  for (const requiredPath of [
-    '".github/workflows/**"',
-    '".node-version"',
-    '"package.json"',
-    '"native/windows/**"',
-    '"src/ipp-printer-discovery.mjs"',
-    '"tools/build-windows-printer-discovery.ps1"',
-    '"test/**"',
+  for (const requiredMapping of [
+    String.raw`\.circleci/.* run-windows-build true`,
+    String.raw`\.github/workflows/.* run-windows-build true`,
+    String.raw`\.node-version run-windows-build true`,
+    String.raw`package\.json run-windows-build true`,
+    String.raw`native/windows/.* run-windows-build true`,
+    String.raw`src/ipp-printer-discovery\.mjs run-windows-build true`,
+    String.raw`tools/build-windows-printer-discovery\.ps1 run-windows-build true`,
+    String.raw`test/.* run-windows-build true`,
   ]) {
-    assert.ok(windowsWorkflow.includes(requiredPath), "Windows CI is missing path filter " + requiredPath);
+    assert.ok(setupWorkflow.includes(requiredMapping), "Missing Windows CI path mapping: " + requiredMapping);
   }
-
-  assert.match(windowsWorkflow, /pull_request:\s*\n\s*paths:/);
-  assert.match(windowsWorkflow, /push:\s*\n\s*branches:\s*\n\s*- main\s*\n\s*paths:/);
 });
 
-test("Windows workflow has read-only repository permission and a bounded runtime", () => {
-  assert.match(windowsWorkflow, /permissions:\s*\n\s*contents: read/);
-  assert.match(windowsWorkflow, /timeout-minutes: 8/);
-  assert.match(windowsWorkflow, /group: printing-quality-windows-hosted-/);
-  assert.match(windowsWorkflow, /cancel-in-progress: false/);
-  assert.doesNotMatch(windowsWorkflow, /secrets\./);
+test("CircleCI uses the standard Windows medium class and a pinned Windows Server 2022 image", () => {
+  assert.match(continuation, /windows-server-2022-gui:2026\.10\.2/);
+  assert.match(continuation, /resource_class: windows\.medium/);
+  assert.doesNotMatch(continuation, /windows\.large|windows\.xlarge|windows\.2xlarge/);
+  assert.match(continuation, /when: << pipeline\.parameters\.run-windows-build >>/);
+  assert.match(continuation, /default: false/);
 });
 
-test("Windows CI runs tests and compiles and smoke-tests the native helper without an unnecessary dependency install", () => {
-  assert.doesNotMatch(windowsWorkflow, /npm ci|npm install/);
-  assert.match(windowsWorkflow, /npm test/);
-  assert.match(windowsWorkflow, /npm run build:windows-discovery/);
-  assert.match(windowsWorkflow, /shell: pwsh/);
-  assert.match(windowsWorkflow, /node-version-file: .node-version/);
+test("CircleCI selects the exact Node.js version recorded by the repository", () => {
+  assert.match(continuation, /Get-Content -LiteralPath "\.node-version" -Raw/);
+  assert.match(continuation, /nvm install \$nodeVersion 64/);
+  assert.match(continuation, /nvm use \$nodeVersion/);
+  assert.match(continuation, /v\$nodeVersion/);
 });
 
-test("macOS quality workflow remains independent of Windows CI", () => {
-  assert.match(qualityWorkflow, /runs-on: \[self-hosted, macOS, ARM64, brightdesk-printing-ci\]/);
-  assert.doesNotMatch(qualityWorkflow, /Windows native helper|runs-on: \[self-hosted, Windows/);
+test("CircleCI runs the full test suite and the actual native Windows build and smoke test", () => {
+  assert.match(continuation, /npm test/);
+  assert.match(continuation, /npm run build:windows-discovery/);
+  assert.match(continuation, /no_output_timeout: 8m/);
+  assert.doesNotMatch(continuation, /npm ci|npm install/);
+  assert.doesNotMatch(continuation, /secrets\.|deploy|publish/i);
+});
+
+test("the existing macOS quality workflow remains on the dedicated Apple Silicon runner", () => {
+  assert.match(macWorkflow, /runs-on: \[self-hosted, macOS, ARM64, brightdesk-printing-ci\]/);
+  assert.doesNotMatch(macWorkflow, /Windows native helper|runs-on: \[self-hosted, Windows/);
 });
 
 test("Windows build script rejects non-Windows hosts and locates the native toolchain", () => {

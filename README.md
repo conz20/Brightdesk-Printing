@@ -156,6 +156,12 @@ It verifies a pinned GitHub Actions runner archive, obtains a short-lived regist
 
 ## Windows CI verification
 
-The native Windows printer helper is compiled and smoke-tested on GitHub's standard `windows-2022` runner. That image includes the Visual Studio 2022 x64 C++ toolchain and Windows SDK required by the build script. The Windows workflow runs only when a pull request or a push to `main` changes Windows-native code, the shared printing adapter, build scripts, package configuration, or tests.
+The native Windows printer helper is compiled and smoke-tested through CircleCI on a Windows Server 2022 virtual machine. This does not require access to a Windows PC. The pinned image includes Visual Studio 2022 Build Tools; the build script independently checks the compiler, Windows SDK headers and import libraries before compiling.
 
-No Windows PC, local Windows service, runner registration token, self-hosted Windows runner, or extra third-party build service is required. The workflow uses the standard runner only (not a larger runner), has read-only repository contents permission, and has a short execution timeout. Private-repository hosted-runner usage must remain within the account's included GitHub Actions compute allowance; no paid overage or larger-runner configuration is part of this project.
+The CircleCI setup uses path filtering so documentation-only changes do not consume Windows build credits. It selects the exact Node.js version in `.node-version`, runs `npm test`, and then runs `npm run build:windows-discovery`.
+
+**Free-plan cost limit:** CircleCI's Free plan provides 30,000 credits per month and does not require a credit card. The standard `windows.medium` machine uses 40 credits per minute (up to 750 Windows VM minutes from the monthly allowance). When the monthly credits reach zero, personal builds are blocked until the next monthly refill rather than billed as overage. Network and storage beyond the included Free-plan allowances also draw from the credit balance.
+
+A one-time CircleCI account connection is required. Authorise the CircleCI GitHub App for the private `Brightdesk-Printing` repository only, then set up the project using the checked-in `.circleci/config.yml`. No Windows PC, local Windows service, paid runner, larger machine or repository secret is needed.
+
+## Repository boundaries
