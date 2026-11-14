@@ -11,6 +11,15 @@ const execFileAsync = promisify(execFile);
 const DISCOVERY_ID_KEY = randomBytes(32);
 const WSD_DEVICE_ID_BY_PUBLIC_ID = new Map();
 const SUPPORTED_PLATFORMS = new Set(["darwin", "linux", "win32"]);
+const MAX_PUBLIC_PRINTER_TEXT_LENGTH = 512;
+
+function normalizePublicDiscoveryDisplayName(value) {
+  if (typeof value !== "string") return "WSD printer";
+  return value
+    .replace(/\s+/gu, " ")
+    .trim()
+    .slice(0, MAX_PUBLIC_PRINTER_TEXT_LENGTH) || "WSD printer";
+}
 const MACOS_BONJOUR_HELPER = fileURLToPath(
   new URL("../native/macos/brightdesk-ipp-discovery", import.meta.url),
 );
@@ -46,9 +55,11 @@ function normalizeWindowsWsdService(line) {
   }
 
   const deviceId = decodeBase64Url(encodedId);
-  const displayName = decodeBase64Url(encodedName);
-  if (!deviceId || !displayName) return null;
+  const decodedDisplayName = decodeBase64Url(encodedName);
+  if (!deviceId || !decodedDisplayName) return null;
 
+  // The raw device ID stays private and unchanged; only the product-facing label is normalized.
+  const displayName = normalizePublicDiscoveryDisplayName(decodedDisplayName);
   const id = createOpaquePrinterId("wsd", deviceId);
   rememberWsdDeviceId(id, deviceId);
 
