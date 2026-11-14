@@ -97,7 +97,7 @@ test("CircleCI path filtering correctly matches the TypeScript declaration entry
   const mapping = setupWorkflow
     .split("\n")
     .map((line) => line.trim())
-    .find((line) => line.includes("index") && line.endsWith("run-windows-build true"));
+    .find((line) => line.startsWith(String.raw`index\.d\.ts `) && line.endsWith("run-windows-build true"));
 
   assert.equal(mapping, String.raw`index\.d\.ts run-windows-build true`);
 
