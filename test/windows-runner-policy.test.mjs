@@ -98,7 +98,7 @@ test("the Windows service runner loads and validates the native C++ toolchain be
     "windowsapp.lib",
     "winspool.lib",
   ]) {
-    assert.ok(windowsBuildScript.includes(requiredSdkFile), \`Missing SDK validation for \${requiredSdkFile}\`);
+    assert.ok(windowsBuildScript.includes(requiredSdkFile), "Missing SDK validation for " + requiredSdkFile);
   }
 
   assert.match(windowsBuildScript, /finally \{[\s\S]*Remove-Item -LiteralPath \$TempDir -Recurse -Force/);
