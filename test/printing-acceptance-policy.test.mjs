@@ -19,6 +19,8 @@ test("the documented acceptance path is hardware-free and available in CI", () =
   assert.match(testing, /can run in CI without a printer being present/i);
   assert.match(readme, /Run the hardware-free virtual printer acceptance tests/);
   assert.match(readme, /Physical-printer spot checks are optional extended compatibility evidence/i);
+  assert.doesNotMatch(readme, /real-printer verification|physical-printer verification/i);
+  assert.doesNotMatch(readme, /Still outstanding:[^\\n]*physical-printer verification/i);
   assert.match(compatibility, /Physical hardware spot checks are optional evidence/i);
   assert.match(platformDiscovery, /not a prerequisite for software acceptance/i);
   assert.match(architecture, /not a software acceptance prerequisite/i);
