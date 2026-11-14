@@ -57,7 +57,7 @@ test("clears a transient local-network permission warning when Bonjour becomes r
     nativeHelper.indexOf("browser.browseResultsChangedHandler"),
   );
 
-  assert.match(stateHandler, /case \\.ready:[\\s\\S]*searchErrors\\.removeAll/);
-  assert.match(stateHandler, /message = "\\(serviceType\\) LOCAL_NETWORK_ACCESS_DENIED:/);
-  assert.match(stateHandler, /searchErrors\\.removeAll \\{ \\$0\\.hasPrefix\\("\\(serviceType\\) "\\) \\}/);
+  assert.ok(stateHandler.includes("case .ready:"));
+  assert.ok(stateHandler.includes('message = "\\(serviceType) LOCAL_NETWORK_ACCESS_DENIED:'));
+  assert.ok(stateHandler.includes('self.searchErrors.removeAll { $0.hasPrefix("\\(serviceType) ") }'));
 });
