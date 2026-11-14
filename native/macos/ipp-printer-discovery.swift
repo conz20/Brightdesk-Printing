@@ -127,7 +127,11 @@ final class IPPServiceDiscovery {
                 }
                 finishResolution()
                 connection.cancel()
-            case .failed(_), .cancelled:
+            case .failed(let error):
+                self.searchErrors.append("\\(serviceType) endpoint resolution failed: \\(error)")
+                finishResolution()
+                connection.cancel()
+            case .cancelled:
                 finishResolution()
                 connection.cancel()
             default:
