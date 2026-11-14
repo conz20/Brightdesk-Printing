@@ -775,3 +775,18 @@ test("limits Windows WSD display names without changing the opaque device select
   assert.equal(printers[0].displayName.length, 512);
   assert.match(printers[0].id, /^wsd:[a-f0-9]{64}$/);
 });
+
+
+test("limits Bonjour printer display names to the shared public text limit", async () => {
+  const longHostname = `Office-${"P".repeat(600)}.local`;
+  const printers = await discoverNetworkPrinterServices({
+    platform: "darwin",
+    async runCommand() {
+      return { stdout: `ipp://${longHostname}:631/ipp/print\\n` };
+    },
+  });
+
+  assert.equal(printers.length, 1);
+  assert.equal(printers[0].displayName.length, 512);
+  assert.equal(printers[0].displayName.startsWith("Office "), true);
+});
