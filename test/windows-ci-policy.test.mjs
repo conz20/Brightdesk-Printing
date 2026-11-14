@@ -56,7 +56,7 @@ test("Windows CI installs locked dependencies, runs tests, and compiles and smok
   assert.match(windowsWorkflow, /node-version-file: .node-version/);
 });
 
-test("macOS quality workflow remains independent of the Windows runner", () => {
+test("macOS quality workflow remains independent of Windows CI", () => {
   assert.match(qualityWorkflow, /runs-on: \[self-hosted, macOS, ARM64, brightdesk-printing-ci\]/);
   assert.doesNotMatch(qualityWorkflow, /Windows native helper|runs-on: \[self-hosted, Windows/);
 });
@@ -71,15 +71,11 @@ test("Windows build script rejects non-Windows hosts and locates the native tool
 });
 
 test("Windows build script validates required SDK headers and import libraries", () => {
-  for (const requiredSdkFile of [
-    "um\\\\Windows.h",
-    "cppwinrt\\\\winrt\\\\Windows.Foundation.h",
-    "dnsapi.lib",
-    "windowsapp.lib",
-    "winspool.lib",
-  ]) {
-    assert.ok(windowsBuildScript.includes(requiredSdkFile), "Missing SDK validation for " + requiredSdkFile);
-  }
+  assert.match(windowsBuildScript, /um\\Windows\.h/);
+  assert.match(windowsBuildScript, /cppwinrt\\winrt\\Windows\.Foundation\.h/);
+  assert.match(windowsBuildScript, /dnsapi\.lib/);
+  assert.match(windowsBuildScript, /windowsapp\.lib/);
+  assert.match(windowsBuildScript, /winspool\.lib/);
 });
 
 test("Windows compiler arguments keep the executable path separate and remove temporary objects", () => {
