@@ -152,7 +152,7 @@ The one-time setup script is:
 
 `tools/runner-setup/macos/Start-Brightdesk-Printing-Mac-Runner.sh`
 
-It verifies a pinned GitHub Actions runner archive, obtains a short-lived registration token through the GitHub CLI, registers the runner for this repository only, and starts it in the background. It requires an Apple Silicon Mac and an authenticated `gh` CLI session for `conz20`.
+It verifies a pinned GitHub Actions runner archive, obtains a short-lived registration token through the GitHub CLI, registers the runner for this repository only, and starts it in the background. It requires an Apple Silicon Mac and an authenticated `gh` CLI session for `conz20`. Before requesting a new token, it checks the repository's registered runners and confirms the dedicated `brightdesk-printing-ci` label. It reuses only a matching local configuration; an existing remote registration without local configuration, or a mismatched local registration, stops setup safely. It never uses `--replace` or overwrites another runner.
 
 ## Local Windows CI runner
 
