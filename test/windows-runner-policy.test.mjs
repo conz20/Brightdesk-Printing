@@ -77,11 +77,12 @@ test("the Windows compiler receives the executable path in documented /Fe form",
   assert.doesNotMatch(windowsBuildScript, /\/Fe:\$Output/);
 });
 
-test("verification jobs queue instead of cancelling earlier attempts", () => {
+test("keeps one newest pending verification run without cancelling active work", () => {
   assert.match(
     workflow,
-    /concurrency:\s*\n\s*group:[^\n]+\n\s*queue:\s*max\s*\n\s*cancel-in-progress:\s*false/,
+    /concurrency:\s*\n\s*group:[^\n]+\n\s*cancel-in-progress:\s*false/,
   );
+  assert.doesNotMatch(workflow, /queue:\s*max/);
 });
 
 test("the Windows service runner loads and validates the native C++ toolchain before compilation", () => {
