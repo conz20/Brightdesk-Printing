@@ -233,3 +233,15 @@ test("stores temporary Windows compiler objects outside the packaged helper sour
   assert.match(buildScript, /Remove-Item\s+-LiteralPath\s+\$TempDir\s+-Recurse\s+-Force/);
   assert.doesNotMatch(buildScript, /\$Object\s*=\s*Join-Path\s+\$NativeDir/);
 });
+
+
+test("limits Windows printer queue names by UTF-16 characters, not UTF-8 bytes", () => {
+  const capabilityQuery = nativeHelper.slice(
+    nativeHelper.indexOf("int QueryPrinterCapabilities"),
+    nativeHelper.indexOf("struct WsdDiscoveryResult"),
+  );
+
+  assert.match(capabilityQuery, /const std::wstring printerName = Utf8ToWide\(\*decodedName\)/);
+  assert.match(capabilityQuery, /printerName\.size\(\)\s*>\s*255/);
+  assert.doesNotMatch(capabilityQuery, /decodedName->size\(\)\s*>\s*255/);
+});
