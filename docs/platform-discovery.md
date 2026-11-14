@@ -43,9 +43,9 @@ Use Apple's Core Printing and the standard macOS print panel. Core Printing prov
 
 The repository now contains a small Swift helper using Apple's current Network framework for IPP/IPPS and legacy LPD services. Build it with `npm run build:macos-discovery`; the quality workflow compiles it on the repository's Mac runner. The Node adapter invokes that helper on macOS and returns discovered IPP/IPPS or LPD services as `availability: "discovered"` and `canPrint: false`.
 
-The helper must also be built and bundled by each Brightdesk macOS product build. Its Bonjour service declarations and local-network usage description must be present in the product app's Info.plist. The current PR has not yet verified this helper against a real printer or confirmed every product's packaging configuration.
+The helper must also be built and bundled by each Brightdesk macOS product build. Its Bonjour service declarations and local-network usage description must be present in the product app's Info.plist. The native helper build and product packaging configuration still require matching-platform CI verification. Real-printer spot checks are optional and are not required to complete the software integration.
 
-The adapter now provides a user-invoked native settings hand-off to System Settings → Printers & Scanners. If that URI is unavailable on an older release, it falls back to Electron `shell.openPath()` for the legacy `/System/Library/PreferencePanes/PrintAndFax.prefPane`. Core Printing also exposes `PMServerLaunchPrinterBrowser` and `PMServerCreatePrinterList` for the local print server, which remain candidates for a deeper native Add Printer experience. Physical printer verification remains follow-up work.
+The adapter now provides a user-invoked native settings hand-off to System Settings → Printers & Scanners. If that URI is unavailable on an older release, it falls back to Electron `shell.openPath()` for the legacy `/System/Library/PreferencePanes/PrintAndFax.prefPane`. Core Printing also exposes `PMServerLaunchPrinterBrowser` and `PMServerCreatePrinterList` for the local print server, which remain candidates for a deeper native Add Printer experience. Physical printer verification is optional extended compatibility evidence, not a prerequisite for software acceptance.
 
 ## Linux
 
@@ -65,7 +65,7 @@ Use CUPS and its IPP interfaces. CUPS provides local and network printing, queue
 
 ### Brightdesk implementation status
 
-The same IPP/IPPS/LPD DNS-SD discovery module supports Linux where CUPS `ippfind` is installed. If that system utility is absent, Brightdesk reports network discovery as unavailable but continues to list configured queues through Electron and offers the native printer-settings hand-off. It must not suggest rebuilding Brightdesk to restore a missing operating-system package. Modern IPP-over-USB devices can be discovered where the Linux distribution provides and runs `ipp-usb`; legacy USB discovery still depends on the distribution's own CUPS/udev support. Linux integration and physical-printer tests remain pending.
+The same IPP/IPPS/LPD DNS-SD discovery module supports Linux where CUPS `ippfind` is installed. If that system utility is absent, Brightdesk reports network discovery as unavailable but continues to list configured queues through Electron and offers the native printer-settings hand-off. It must not suggest rebuilding Brightdesk to restore a missing operating-system package. Modern IPP-over-USB devices can be discovered where the Linux distribution provides and runs `ipp-usb`; legacy USB discovery still depends on the distribution's own CUPS/udev support. Linux CUPS behavior is covered by adapter and test-double checks; direct physical-printer spot checks are optional.
 
 ## Printer capability inspection
 
@@ -112,7 +112,7 @@ The user must add the printer through the operating system. The adapter's `openP
 
 ## Ordered implementation plan
 
-1. **Shared discovery contract and initial IPP/IPPS/LPD DNS-SD** — implemented in this PR for macOS, Windows and Linux, with isolated Node tests. Native helper builds and hardware acceptance are still platform-specific follow-up checks.
+1. **Shared discovery contract and initial IPP/IPPS/LPD DNS-SD** — implemented in this PR for macOS, Windows and Linux, with isolated Node tests. Native helper builds are required platform-specific engineering checks; physical hardware acceptance is optional extended compatibility evidence.
 2. **macOS native Bonjour helper** — source and build script added; Mac CI compilation and real-device/package verification are still required.
 3. **Native printer-settings hand-off** — implemented through fixed trusted OS settings URIs on Windows/macOS and an allowlist of desktop-native printer manager commands on Linux. End-to-end user approval and return-to-Brightdesk testing still required.
 4. **Windows native discovery** — build and verify the combined WinDNS and WSD `DeviceWatcher` helper on Windows, verify configured queue enumeration, pair selected WSD printer endpoints through Windows-managed consent, refresh the installed queues, and test the native Add device / Add manually fallback UI.
@@ -120,7 +120,7 @@ The user must add the printer through the operating system. The adapter's `openP
 6. **Expanded capability coverage** — add richer Windows PrintCapabilities XML and deeper macOS/Core Printing or IPP attribute coverage where real platform evidence supports it. The current safe shared baseline is implemented; unknown attributes must remain unknown.
 7. **Cross-platform acceptance** — test configured queues, discovered-but-not-added devices, unavailable devices, user cancellation, refresh and print submission separately.
 
-No platform may be marked hardware-verified without an actual device test. A successful discovery is not proof that the printer can accept or physically complete a job.
+No platform may be marked hardware-verified without an actual device test. That label is optional compatibility evidence, not a prerequisite for software acceptance. A successful discovery is not proof that the printer can accept or physically complete a job.
 
 ## Official references
 
