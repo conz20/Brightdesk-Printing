@@ -70,7 +70,24 @@ New-Item -ItemType Directory -Path $TempDir | Out-Null
 $Object = Join-Path $TempDir "ipp-printer-discovery.obj"
 
 try {
-    & $Compiler.Source /nologo /std:c++17 /EHsc /O2 /W4 /DUNICODE /D_UNICODE "/Fo:$Object" "/Fe:$Output" $Source /link dnsapi.lib windowsapp.lib winspool.lib
+    $CompilerArguments = @(
+        '/nologo',
+        '/std:c++17',
+        '/EHsc',
+        '/O2',
+        '/W4',
+        '/DUNICODE',
+        '/D_UNICODE',
+        "/Fo:$Object",
+        '/Fe:',
+        $Output,
+        $Source,
+        '/link',
+        'dnsapi.lib',
+        'windowsapp.lib',
+        'winspool.lib'
+    )
+    & $Compiler.Source @CompilerArguments
     if ($LASTEXITCODE -ne 0) {
         throw "The Windows native printer discovery and WSD pairing helper did not compile (exit code $LASTEXITCODE)."
     }
