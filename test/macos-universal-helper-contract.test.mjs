@@ -62,3 +62,26 @@ test("clears a transient local-network permission warning when Bonjour becomes r
   assert.ok(stateHandler.includes('message = "\\(serviceType) LOCAL_NETWORK_ACCESS_DENIED:'));
   assert.ok(stateHandler.includes('self.searchErrors.removeAll { $0.hasPrefix("\\(serviceType) ") }'));
 });
+
+
+test("reports failed Bonjour endpoint connections instead of returning an empty printer search", () => {
+  const nativePath = fileURLToPath(
+    new URL("../native/macos/ipp-printer-discovery.swift", import.meta.url),
+  );
+  const nativeHelper = readFileSync(nativePath, "utf8");
+  const resolve = nativeHelper.slice(
+    nativeHelper.indexOf("private func resolve"),
+    nativeHelper.indexOf("private func recordURI"),
+  );
+  const failedState = resolve.slice(
+    resolve.indexOf("case .failed"),
+    resolve.indexOf("case .cancelled"),
+  );
+
+  assert.match(failedState, /case \.failed\(let error\):/);
+  assert.match(
+    failedState,
+    /self\.searchErrors\.append\("\\\(serviceType\) endpoint resolution failed: \\\(error\)"\)/,
+  );
+  assert.match(failedState, /finishResolution\(\)/);
+});
