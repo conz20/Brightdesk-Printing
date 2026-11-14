@@ -38,7 +38,7 @@ jobs:
 
   windows:
     # This runner is registered only to Brightdesk-Printing and carries its dedicated label.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     name: Windows native helper build and tests
     runs-on: [self-hosted, Windows, X64, brightdesk-printing-ci]
     timeout-minutes: 10

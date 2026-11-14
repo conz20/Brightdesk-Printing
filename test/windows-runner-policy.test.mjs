@@ -27,7 +27,7 @@ test("Windows native helper verification uses the dedicated private Printing run
   assert.ok(workflow.includes("runs-on: [self-hosted, Windows, X64, brightdesk-printing-ci]"));
   assert.ok(workflow.includes("dedicated label"));
   assert.doesNotMatch(workflow, /Reuse the existing private Windows runner/);
-  assert.ok(workflow.includes("if: github.event_name == 'pull_request'"));
+  assert.ok(workflow.includes("if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)"));
   assert.doesNotMatch(workflow, /windows-latest/);
   assert.doesNotMatch(workflow, /pull_request\.head\.sha ==/);
 });
@@ -36,7 +36,7 @@ test("self-hosted Printing jobs reject pull requests from forks", () => {
   const macJob = workflow.slice(workflow.indexOf("  test:"), workflow.indexOf("  windows:"));
   const windowsJob = workflow.slice(workflow.indexOf("  windows:"));
   assert.ok(macJob.includes("if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository"));
-  assert.ok(windowsJob.includes("if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository"));
+  assert.ok(windowsJob.includes("if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)"));
 });
 
 test("Windows native helper verification compiles and smoke-tests the checked-in helper", () => {
@@ -130,4 +130,15 @@ test("the Windows service runner loads and validates the native C++ toolchain be
   }
 
   assert.match(windowsBuildScript, /finally \{[\s\S]*Remove-Item -LiteralPath \$TempDir -Recurse -Force/);
+});
+
+
+test("runs Windows native verification on trusted main pushes without allowing fork PRs or manual dispatch", () => {
+  const windowsJob = workflow.slice(workflow.indexOf("  windows:"));
+  const condition = windowsJob.match(/^    if: (.+)$/m)?.[1];
+
+  assert.equal(
+    condition,
+    "github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)",
+  );
 });
