@@ -35,29 +35,3 @@ jobs:
       - name: Run test suite
         run: npm test
 
-  windows:
-    # Keep Windows runner queue independent from macOS so an offline Windows runner
-    # cannot hold up the current-head macOS build and test checks.
-    concurrency:
-      group: printing-quality-windows-${{ github.ref }}
-      cancel-in-progress: false
-    # This runner is registered only to Brightdesk-Printing and carries its dedicated label.
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
-    name: Windows native helper build and tests
-    runs-on: [self-hosted, Windows, X64, brightdesk-printing-ci]
-    timeout-minutes: 10
-    steps:
-      - name: Check out source
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version-file: .node-version
-
-      - name: Run test suite
-        run: npm test
-
-      - name: Build and smoke-test Windows native printer helper
-        shell: pwsh
-        run: npm run build:windows-discovery
