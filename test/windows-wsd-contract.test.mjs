@@ -245,3 +245,25 @@ test("limits Windows printer queue names by UTF-16 characters, not UTF-8 bytes",
   assert.match(capabilityQuery, /printerName\.size\(\)\s*>\s*255/);
   assert.doesNotMatch(capabilityQuery, /decodedName->size\(\)\s*>\s*255/);
 });
+
+
+test("contains unexpected C++ exceptions inside asynchronous native printer callbacks", () => {
+  const dnsDiscovery = nativeHelper.slice(
+    nativeHelper.indexOf("class Discovery"),
+    nativeHelper.indexOf("} // namespace"),
+  );
+  const wsdDiscovery = nativeHelper.slice(
+    nativeHelper.indexOf("WsdDiscoveryResult DiscoverWsdPrinters"),
+    nativeHelper.indexOf("WsdPrinterLookupResult FindPresentWsdPrinter"),
+  );
+  const wsdLookup = nativeHelper.slice(
+    nativeHelper.indexOf("WsdPrinterLookupResult FindPresentWsdPrinter"),
+    nativeHelper.indexOf("int PairWsdPrinter"),
+  );
+
+  assert.match(dnsDiscovery, /void OnBrowse\([\s\S]*?\) noexcept/);
+  assert.match(dnsDiscovery, /void OnResolve\([\s\S]*?\) noexcept/);
+  assert.match(dnsDiscovery, /catch \(\.\.\.\)/);
+  assert.match(wsdDiscovery, /watcher\.Added\([\s\S]*?catch \(\.\.\.\)/);
+  assert.match(wsdLookup, /watcher\.Added\([\s\S]*?catch \(\.\.\.\)/);
+});
