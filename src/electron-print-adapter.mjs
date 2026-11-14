@@ -118,9 +118,10 @@ export async function submitPrintJob(webContents, input) {
           return;
         }
 
-        const reason = typeof failureReason === "string" && failureReason.trim() !== ""
-          ? failureReason
-          : "The operating system did not accept the print job.";
+        const reason = normalizePublicPrinterText(
+          failureReason,
+          "The operating system did not accept the print job.",
+        );
         reject(new PrintingError("PRINT_FAILED", reason));
       }));
     } catch (cause) {
