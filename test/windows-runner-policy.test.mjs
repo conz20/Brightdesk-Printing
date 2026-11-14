@@ -142,3 +142,13 @@ test("runs Windows native verification on trusted main pushes without allowing f
     "github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)",
   );
 });
+
+test("limits Windows verification push events to the main branch", () => {
+  const pushTrigger = workflow.slice(
+    workflow.indexOf("\n  push:"),
+    workflow.indexOf("\n  workflow_dispatch:"),
+  );
+
+  assert.match(pushTrigger, /branches:\s*\n\s*- main(?:\s|$)/);
+  assert.doesNotMatch(pushTrigger, /tags:/);
+});
