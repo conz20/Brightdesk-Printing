@@ -85,3 +85,25 @@ test("reports failed Bonjour endpoint connections instead of returning an empty 
   );
   assert.match(failedState, /finishResolution\(\)/);
 });
+
+
+test("reports a ready Bonjour connection without a remote host instead of dropping the printer", () => {
+  const nativePath = fileURLToPath(
+    new URL("../native/macos/ipp-printer-discovery.swift", import.meta.url),
+  );
+  const nativeHelper = readFileSync(nativePath, "utf8");
+  const resolve = nativeHelper.slice(
+    nativeHelper.indexOf("private func resolve"),
+    nativeHelper.indexOf("private func recordURI"),
+  );
+  const readyState = resolve.slice(
+    resolve.indexOf("case .ready:"),
+    resolve.indexOf("case .failed"),
+  );
+
+  assert.match(
+    readyState,
+    /self\.searchErrors\.append\("\\\(serviceType\) connection became ready without a resolved printer host\."\)/,
+  );
+  assert.match(readyState, /finishResolution\(\)/);
+});
