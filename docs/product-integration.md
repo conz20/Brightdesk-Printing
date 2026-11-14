@@ -23,6 +23,7 @@ All ten Brightdesk customer products use the same shared printing contract:
 - Present a visible print dialog for the initial release.
 - Do not silently print, persist document contents, or send print content to remote services.
 - Use the same user-facing names and settings across products.
+- Treat `systemName` as an opaque exact operating-system queue key. Pass it unchanged to `print({ printerName })` and `getPrinterCapabilities(systemName)`; do not trim, case-fold or otherwise normalize it. Display the separate, sanitized `displayName` value.
 
 ## Example
 
