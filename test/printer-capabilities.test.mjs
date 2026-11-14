@@ -292,3 +292,22 @@ test("returns unknown Windows capabilities when the native helper is unavailable
   assert.equal(report.completeness, "unknown");
   assert.equal(report.capabilities.color, null);
 });
+
+
+test("rejects paper-size labels with bidirectional and line-separator controls", () => {
+  const report = normalizePrinterCapabilities({
+    systemName: "Office_Printer",
+    platform: "win32",
+    windowsCapabilities: {
+      paperSizes: [
+        "A4",
+        "A4\u202E.exe",
+        "Letter\u2066fake\u2069",
+        "Legal\u2028Other",
+        "Tabloid\u2029Other",
+      ],
+    },
+  });
+
+  assert.deepEqual(report.capabilities.paperSizes, ["A4"]);
+});
