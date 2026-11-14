@@ -721,3 +721,38 @@ test("does not accept failed Linux discovery when partial output has no valid pr
     },
   );
 });
+
+
+test("rejects WSD names and identifiers containing invisible Unicode format characters", async () => {
+  const deviceId = Buffer.from("WSD-Office\u200BPrinter", "utf8").toString("base64url");
+  const displayName = Buffer.from("Office\u2060Printer", "utf8").toString("base64url");
+
+  const printers = await discoverNetworkPrinterServices({
+    platform: "win32",
+    async runCommand() {
+      return {
+        stdout: "WSD\\t" + deviceId + "\\t" + displayName + "\\t1\\t0\\n",
+      };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
+
+test("rejects percent-encoded invisible Unicode format characters in printer hostnames", async () => {
+  const printers = await discoverNetworkPrinterServices({
+    platform: "darwin",
+    async runCommand() {
+      return {
+        stdout: [
+          "ipp://Office%E2%80%8BPrinter.local:631/ipp/print",
+          "ipps://Secure%E2%81%A0Printer.local:443/ipp/print",
+          "lpd://Legacy%EF%BB%BFPrinter.local:515/queue",
+          "ipp://Soft%E2%80%ADHyphen.local:631/ipp/print",
+        ].join("\\n"),
+      };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
