@@ -148,8 +148,8 @@ test("verifies that the compiler uses the selected x64 Windows SDK include and l
 test("uses the compiler and linker binaries from the selected x64 Visual Studio toolset", () => {
   assert.match(windowsBuildScript, /\$env:VCToolsInstallDir/);
   assert.match(windowsBuildScript, /"bin\\Hostx64\\x64"/);
-  assert.match(windowsBuildScript, /Join-Path \\$ToolchainBin "cl\\.exe"/);
-  assert.match(windowsBuildScript, /Join-Path \\$ToolchainBin "link\\.exe"/);
+  assert.match(windowsBuildScript, /Join-Path \$ToolchainBin "cl\.exe"/);
+  assert.match(windowsBuildScript, /Join-Path \$ToolchainBin "link\.exe"/);
   assert.match(windowsBuildScript, /selected x64 MSVC compiler is not the compiler on PATH/);
   assert.match(windowsBuildScript, /selected x64 MSVC linker is not the linker on PATH/);
 });
