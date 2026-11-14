@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -70,6 +71,20 @@ test("the one-click Windows launcher pins and verifies its installer", () => {
   assert.ok(runnerLauncher.includes('git.exe hash-object'));
   assert.doesNotMatch(runnerLauncher, /raw\.githubusercontent\.com/);
   assert.ok(runnerLauncher.includes('if errorlevel 1'));
+});
+
+
+test("pins the exact PowerShell installer bytes fetched by the Windows launcher", () => {
+  const pinnedBlob = runnerLauncher.match(/^set "INSTALLER_GIT_BLOB_SHA=([a-f0-9]{40})"$/m)?.[1];
+  assert.ok(pinnedBlob, "The Windows launcher must declare its pinned installer blob SHA.");
+
+  const installerBytes = Buffer.from(runnerInstaller, "utf8");
+  const actualBlob = createHash("sha1")
+    .update(`blob ${installerBytes.length}\\0`, "utf8")
+    .update(installerBytes)
+    .digest("hex");
+
+  assert.equal(actualBlob, pinnedBlob);
 });
 
 test("the Windows compiler receives the executable path in documented /Fe form", () => {
