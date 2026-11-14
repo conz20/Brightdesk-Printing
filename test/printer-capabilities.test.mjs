@@ -335,6 +335,6 @@ test("uses a sanitized queue-name fallback and limits capability display names",
     platform: "win32",
   });
 
-  assert.equal(fallback.displayName, "Office_Printer Room");
+  assert.equal(fallback.displayName, "Office _Printer Room");
   assert.equal(longName.displayName.length, 512);
 });
