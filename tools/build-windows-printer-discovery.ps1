@@ -43,9 +43,37 @@ if ($env:VSCMD_ARG_HOST_ARCH -ne "x64" -or $env:VSCMD_ARG_TGT_ARCH -ne "x64") {
     throw "Visual Studio did not initialize the required x64-hosted, x64-target compiler environment."
 }
 
+function Normalize-PathForComparison([string]$Path) {
+    $Candidate = $Path.Trim().Trim('"')
+    if ([string]::IsNullOrWhiteSpace($Candidate)) {
+        return ""
+    }
+    return [System.IO.Path]::GetFullPath($Candidate).TrimEnd([char[]]@('\', '/'))
+}
+
+if ([string]::IsNullOrWhiteSpace($env:VCToolsInstallDir)) {
+    throw "The Visual Studio environment did not select an MSVC toolset."
+}
+$ToolchainBin = Join-Path $env:VCToolsInstallDir "bin\Hostx64\x64"
+$ExpectedCompilerPath = Normalize-PathForComparison (Join-Path $ToolchainBin "cl.exe")
+$ExpectedLinkerPath = Normalize-PathForComparison (Join-Path $ToolchainBin "link.exe")
+
 $Compiler = Get-Command "cl.exe" -ErrorAction SilentlyContinue
 if (-not $Compiler) {
     throw "The Visual Studio developer environment did not expose cl.exe."
+}
+$ActualCompilerPath = Normalize-PathForComparison $Compiler.Source
+if ($ActualCompilerPath -ne $ExpectedCompilerPath) {
+    throw "The selected x64 MSVC compiler is not the compiler on PATH: expected $ExpectedCompilerPath, found $ActualCompilerPath."
+}
+
+$Linker = Get-Command "link.exe" -ErrorAction SilentlyContinue
+if (-not $Linker) {
+    throw "The Visual Studio developer environment did not expose link.exe."
+}
+$ActualLinkerPath = Normalize-PathForComparison $Linker.Source
+if ($ActualLinkerPath -ne $ExpectedLinkerPath) {
+    throw "The selected x64 MSVC linker is not the linker on PATH: expected $ExpectedLinkerPath, found $ActualLinkerPath."
 }
 
 if ([string]::IsNullOrWhiteSpace($env:WindowsSdkDir) -or [string]::IsNullOrWhiteSpace($env:WindowsSDKVersion)) {
@@ -54,14 +82,6 @@ if ([string]::IsNullOrWhiteSpace($env:WindowsSdkDir) -or [string]::IsNullOrWhite
 $SdkVersion = $env:WindowsSDKVersion.TrimEnd('\')
 $SdkInclude = Join-Path $env:WindowsSdkDir "Include\$SdkVersion"
 $SdkLibraries = Join-Path $env:WindowsSdkDir "Lib\$SdkVersion\um\x64"
-
-function Normalize-PathForComparison([string]$Path) {
-    $Candidate = $Path.Trim().Trim('"')
-    if ([string]::IsNullOrWhiteSpace($Candidate)) {
-        return ""
-    }
-    return [System.IO.Path]::GetFullPath($Candidate).TrimEnd([char[]]@('\', '/'))
-}
 
 $IncludeSearchPaths = @(
     $env:INCLUDE -split ";" |
