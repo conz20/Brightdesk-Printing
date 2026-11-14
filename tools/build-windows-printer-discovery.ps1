@@ -26,6 +26,9 @@ $EnvironmentOutput = & $env:ComSpec /d /c ('call "' + $DeveloperCommand + '" -no
 if ($LASTEXITCODE -ne 0) {
     throw "Visual Studio could not initialize its x64 compiler environment (exit code $LASTEXITCODE)."
 }
+if ($env:VSCMD_ARG_HOST_ARCH -ne "x64" -or $env:VSCMD_ARG_TGT_ARCH -ne "x64") {
+    throw "Visual Studio did not initialize the required x64-hosted, x64-target compiler environment."
+}
 
 foreach ($Line in $EnvironmentOutput) {
     $Separator = $Line.IndexOf('=')
@@ -50,6 +53,40 @@ if ([string]::IsNullOrWhiteSpace($env:WindowsSdkDir) -or [string]::IsNullOrWhite
 $SdkVersion = $env:WindowsSDKVersion.TrimEnd('\')
 $SdkInclude = Join-Path $env:WindowsSdkDir "Include\$SdkVersion"
 $SdkLibraries = Join-Path $env:WindowsSdkDir "Lib\$SdkVersion\um\x64"
+
+function Normalize-PathForComparison([string]$Path) {
+    $Candidate = $Path.Trim().Trim('"')
+    if ([string]::IsNullOrWhiteSpace($Candidate)) {
+        return ""
+    }
+    return [System.IO.Path]::GetFullPath($Candidate).TrimEnd([char[]]@('\', '/'))
+}
+
+$IncludeSearchPaths = @(
+    $env:INCLUDE -split ";" |
+        Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+        ForEach-Object { Normalize-PathForComparison $_ }
+)
+$RequiredSdkIncludePaths = @(
+    Normalize-PathForComparison (Join-Path $SdkInclude "um"),
+    Normalize-PathForComparison (Join-Path $SdkInclude "cppwinrt")
+)
+foreach ($RequiredPath in $RequiredSdkIncludePaths) {
+    if ($IncludeSearchPaths -notcontains $RequiredPath) {
+        throw "The selected Windows SDK include directory is not in the compiler search path: $RequiredPath"
+    }
+}
+
+$LibrarySearchPaths = @(
+    $env:LIB -split ";" |
+        Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+        ForEach-Object { Normalize-PathForComparison $_ }
+)
+$ExpectedSdkLibraryPath = Normalize-PathForComparison $SdkLibraries
+if ($LibrarySearchPaths -notcontains $ExpectedSdkLibraryPath) {
+    throw "The selected x64 Windows SDK library directory is not in the linker search path: $ExpectedSdkLibraryPath"
+}
+
 foreach ($Header in @('um\Windows.h', 'cppwinrt\winrt\Windows.Foundation.h')) {
     if (-not (Test-Path -LiteralPath (Join-Path $SdkInclude $Header))) {
         throw "The selected Windows SDK is missing $Header."
