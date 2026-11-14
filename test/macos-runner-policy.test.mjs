@@ -14,7 +14,7 @@ test("the Mac runner setup never replaces an existing repository runner", () => 
 });
 
 test("checks the repository runner list before requesting a registration token", () => {
-  const listCheck = setup.indexOf("RUNNERS_ENDPOINT");
+  const listCheck = setup.indexOf('gh api "$RUNNERS_ENDPOINT"');
   const tokenRequest = setup.indexOf("actions/runners/registration-token");
   const configureRunner = setup.indexOf("./config.sh");
 
@@ -33,5 +33,7 @@ test("refuses to replace a remote registration when local runner configuration i
 test("reuses a local runner only when its remote registration has the dedicated label", () => {
   assert.match(setup, /brightdesk-printing-ci/);
   assert.match(setup, /labels/);
+  assert.match(setup, /gh api "\\$RUNNERS_ENDPOINT"/);
+  assert.match(setup, /grep -Fq "https:\/\\/github\\.com\\/\\$REPOSITORY" \.runner/);
   assert.match(setup, /Existing runner configuration found; reusing it/);
 });
