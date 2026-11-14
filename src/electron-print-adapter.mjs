@@ -5,7 +5,7 @@ import { openPrinterSettings as openNativePrinterSettings } from "./printer-sett
 import { queryPrinterCapabilities } from "./printer-capabilities.mjs";
 
 const MAX_PUBLIC_PRINTER_TEXT_LENGTH = 512;
-const UNSAFE_PUBLIC_PRINTER_TEXT = /[\\u0000-\\u001F\\u007F-\\u009F\\u061C\\u200E\\u200F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]/gu;
+const UNSAFE_PUBLIC_PRINTER_TEXT = /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/gu;
 
 function normalizePublicPrinterText(value, fallback = "") {
   if (typeof value !== "string") return fallback;
