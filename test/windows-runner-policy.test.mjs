@@ -83,3 +83,23 @@ test("verification jobs queue instead of cancelling earlier attempts", () => {
     /concurrency:\s*\n\s*group:[^\n]+\n\s*queue:\s*max\s*\n\s*cancel-in-progress:\s*false/,
   );
 });
+
+test("the Windows service runner loads and validates the native C++ toolchain before compilation", () => {
+  assert.match(windowsBuildScript, /vswhere\.exe/);
+  assert.match(windowsBuildScript, /VsDevCmd\.bat/);
+  assert.match(windowsBuildScript, /-no_logo -arch=x64 -host_arch=x64 && set/);
+  assert.match(windowsBuildScript, /Get-Command "cl\.exe"/);
+  assert.match(windowsBuildScript, /WindowsSDKVersion/);
+
+  for (const requiredSdkFile of [
+    "um\\\\Windows.h",
+    "cppwinrt\\\\winrt\\\\Windows.Foundation.h",
+    "dnsapi.lib",
+    "windowsapp.lib",
+    "winspool.lib",
+  ]) {
+    assert.ok(windowsBuildScript.includes(requiredSdkFile), \`Missing SDK validation for \${requiredSdkFile}\`);
+  }
+
+  assert.match(windowsBuildScript, /finally \{[\s\S]*Remove-Item -LiteralPath \$TempDir -Recurse -Force/);
+});
