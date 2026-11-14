@@ -338,3 +338,16 @@ test("uses a sanitized queue-name fallback and limits capability display names",
   assert.equal(fallback.displayName, "Office _Printer Room");
   assert.equal(longName.displayName.length, 512);
 });
+
+
+test("rejects paper-size labels containing invisible Unicode format characters", () => {
+  const report = normalizePrinterCapabilities({
+    systemName: "Office_Printer",
+    platform: "win32",
+    windowsCapabilities: {
+      paperSizes: ["A4", "Letter\u200B.exe", "Legal\u2060Other", "Tabloid\uFEFFOther", "A5\u00ADx"],
+    },
+  });
+
+  assert.deepEqual(report.capabilities.paperSizes, ["A4"]);
+});
