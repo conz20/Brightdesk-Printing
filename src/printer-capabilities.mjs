@@ -387,7 +387,8 @@ export async function queryPrinterCapabilities(webContents, systemName, {
     throw new PrintingError("PRINTER_DISCOVERY_FAILED", "The desktop runtime returned an invalid printer list.");
   }
 
-  const selectedName = systemName.trim();
+  // The queue name is an opaque OS key; use it exactly as supplied by the installed-printer list.
+  const selectedName = systemName;
   const printer = printers.find((item) => item
     && typeof item.name === "string"
     && item.name === selectedName);
