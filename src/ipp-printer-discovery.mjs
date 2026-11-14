@@ -19,7 +19,7 @@ const WINDOWS_BONJOUR_HELPER = fileURLToPath(
 );
 
 function hasUnsafePrinterText(value) {
-  return /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u.test(value);
+  return /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value);
 }
 
 function decodeBase64Url(value) {
@@ -32,8 +32,9 @@ function decodeBase64Url(value) {
   } catch {
     return null;
   }
-  // Device IDs and display names are untrusted discovery data. Reject control
-  // characters to prevent malformed identities and UI/log line injection.
+  // Device IDs and display names are untrusted discovery data. Reject Unicode
+  // control, format and line-separator characters to prevent identity spoofing,
+  // invisible names and UI/log line injection.
   if (text.length === 0 || hasUnsafePrinterText(text)) return null;
   return text;
 }
