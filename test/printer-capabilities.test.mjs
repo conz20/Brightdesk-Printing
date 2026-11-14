@@ -371,3 +371,35 @@ test("uses the exact operating-system queue key for capability queries", async (
   assert.equal(report.systemName, queueName);
   assert.deepEqual(invocation.args, ["-p", queueName, "-l"]);
 });
+
+
+test("passes a multibyte Windows queue name within the OS character limit to the native helper", async () => {
+  const queueName = "打印机".repeat(80);
+  assert.equal(queueName.length, 80);
+  assert.ok(Buffer.byteLength(queueName, "utf8") > 255);
+  let invocation;
+
+  const report = await queryPrinterCapabilities({
+    async getPrintersAsync() {
+      return [{ name: queueName, displayName: "Office Printer" }];
+    },
+  }, queueName, {
+    platform: "win32",
+    async runCommand(command, args) {
+      invocation = { command, args };
+      return {
+        stdout: JSON.stringify({
+          color: true,
+          duplex: false,
+          maximumCopies: 20,
+          paperSizes: ["A4"],
+          resolutionsDpi: [{ x: 600, y: 600 }],
+        }),
+      };
+    },
+  });
+
+  assert.equal(Buffer.from(invocation.args[1], "base64url").toString("utf8"), queueName);
+  assert.equal(report.systemName, queueName);
+  assert.equal(report.capabilities.maximumCopies, 20);
+});
