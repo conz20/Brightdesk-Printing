@@ -10,8 +10,8 @@ const scriptPath = fileURLToPath(
 const script = await readFile(scriptPath, "utf8");
 
 test("builds the macOS printer discovery helper for Apple Silicon and Intel", () => {
-  assert.match(script, /arm64-apple-macosx11\.0/);
-  assert.match(script, /x86_64-apple-macosx10\.15/);
+  assert.match(script, /arm64-apple-macosx11\\.0/);
+  assert.match(script, /x86_64-apple-macosx10\\.15/);
   assert.match(script, /lipo -create/);
   assert.match(script, /lipo .* -verify_arch arm64 x86_64/);
 });
@@ -22,7 +22,6 @@ test("only publishes and smoke-tests the completed universal helper", () => {
   assert.match(script, /--version/);
 });
 
-
 test("waits for outstanding Bonjour service resolutions before taking the final result snapshot", () => {
   const nativePath = fileURLToPath(
     new URL("../native/macos/ipp-printer-discovery.swift", import.meta.url),
@@ -31,12 +30,13 @@ test("waits for outstanding Bonjour service resolutions before taking the final 
   const run = nativeHelper.slice(nativeHelper.indexOf("func run()"), nativeHelper.indexOf("private func resolve"));
   const resolve = nativeHelper.slice(nativeHelper.indexOf("private func resolve"), nativeHelper.indexOf("private func recordURI"));
 
-  assert.match(nativeHelper, /private let pendingResolutions = DispatchGroup\(\)/);
+  assert.match(nativeHelper, /private let pendingResolutions = DispatchGroup\\(\\)/);
   assert.match(run, /acceptingResults = false/);
-  assert.match(run, /pendingResolutions\.wait\(timeout: \.now\(\) \+ 2\)/);
-  assert.match(resolve, /pendingResolutions\.enter\(\)/);
-  assert.match(resolve, /pendingResolutions\.leave\(\)/);
-  assert.match(resolve, /guard !resolutionFinished else \{ return \}/);
+  assert.match(run, /pendingResolutions\\.wait\\(timeout: \\.now\\(\\) \\+ 2\\)/);
+  assert.match(resolve, /const resolutionGroup = pendingResolutions/);
+  assert.match(resolve, /resolutionGroup\\.enter\\(\\)/);
+  assert.match(resolve, /resolutionGroup\\.leave\\(\\)/);
+  assert.match(resolve, /guard !resolutionFinished else \\{ return \\}/);
 
   const stopBrowsers = run.indexOf("browsers.forEach");
   const waitForResolves = run.indexOf("pendingResolutions.wait");
