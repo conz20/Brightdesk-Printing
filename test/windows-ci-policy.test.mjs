@@ -139,4 +139,7 @@ test("verifies that the compiler uses the selected x64 Windows SDK include and l
   assert.match(windowsBuildScript, /\$env:LIB\s+-split\s+";"/);
   assert.match(windowsBuildScript, /selected Windows SDK include directory is not in the compiler search path/);
   assert.match(windowsBuildScript, /selected x64 Windows SDK library directory is not in the linker search path/);
+  const importedEnvironment = windowsBuildScript.indexOf("foreach ($Line in $EnvironmentOutput)");
+  const architectureCheck = windowsBuildScript.indexOf('if ($env:VSCMD_ARG_HOST_ARCH');
+  assert.ok(importedEnvironment >= 0 && architectureCheck > importedEnvironment);
 });
