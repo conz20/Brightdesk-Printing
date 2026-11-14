@@ -124,6 +124,8 @@ final class IPPServiceDiscovery {
                         resourcePath: resourcePath,
                         serviceType: serviceType
                     )
+                } else {
+                    self.searchErrors.append("\(serviceType) connection became ready without a resolved printer host.")
                 }
                 finishResolution()
                 connection.cancel()
