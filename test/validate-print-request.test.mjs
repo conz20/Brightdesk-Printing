@@ -65,3 +65,17 @@ test("rejects negative custom margins", () => {
     { code: "INVALID_PRINT_REQUEST" },
   );
 });
+
+
+test("preserves an exact operating-system queue key including boundary whitespace", () => {
+  assert.deepEqual(normalizePrintRequest({
+    printerName: "  Office_Printer  ",
+  }), {
+    printerName: "  Office_Printer  ",
+    orientation: "portrait",
+    color: true,
+    duplex: "simplex",
+    copies: 1,
+    printBackground: false,
+  });
+});
