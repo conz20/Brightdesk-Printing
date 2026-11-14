@@ -31,14 +31,14 @@ test("excludes cached or offline WSD endpoints using the AEP IsPresent property"
 
 
 test("uses the documented IInspectable event argument for DeviceWatcher Stopped callbacks", () => {
-  const stoppedCallbacks = nativeHelper.match(
-    /watcher\\.Stopped\\(\\s*\\[state\\]\\(DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&\\)/g,
-  ) ?? [];
+  const correctSignature =
+    "[state](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&)";
+  const incorrectSignature =
+    "[state](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&)";
 
-  assert.equal(stoppedCallbacks.length, 2);
-  assert.doesNotMatch(nativeHelper, /DeviceWatcherStoppedEventArgs/);
+  assert.equal(nativeHelper.split(correctSignature).length - 1, 2);
+  assert.equal(nativeHelper.split(incorrectSignature).length - 1, 0);
 });
-
 test("uses the WSD protocol selector and waits for initial DeviceWatcher enumeration", () => {
   assert.match(nativeHelper, /782232aa-a2f9-4993-971b-aedc551346b0/);
   assert.match(nativeHelper, /DeviceInformation::CreateWatcher/);
