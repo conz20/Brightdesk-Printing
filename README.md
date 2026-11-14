@@ -110,6 +110,12 @@ npm run build:macos-discovery
 
 The macOS build step requires Xcode Command Line Tools (`swiftc` and `xcrun`/`lipo`) and produces a universal Apple Silicon/Intel helper; bundle it with the product and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. The script initializes the x64 compiler environment from the installed Visual Studio toolchain, including when invoked by automated CI. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward and are also supported by Windows 11; the native helper still needs a native Windows build and smoke test; its automated source-contract checks are part of the shared test suite. Physical-printer spot checks are optional extended compatibility evidence, not a requirement for normal software acceptance. The package uses Node.js built-ins and has no runtime npm dependencies.
 
+## Linux CI verification
+
+The Linux job uses CircleCI's Free-plan x86 Docker `small` resource class (5 credits per minute). It pins Node.js to `24.22.2`, installs Ubuntu's `cups-client` and `cups-ipp-utils` packages, and verifies that `lpoptions`, `lpstat` and `ippfind` are available. It then runs the complete hardware-free test suite on Linux.
+
+This checks the real Linux runtime and CUPS command-line tools without requiring a physical printer, starting or reconfiguring a CUPS server, changing host printer settings, or performing a live network scan. Discovery results, error handling and virtual-printer flows remain covered by the automated test suite. A passing CI job is not proof of physical printer compatibility or live network discovery. The job is configured but is not marked passed until CircleCI has run it successfully.
+
 ## Repository boundaries
 
 - No printer driver binaries are bundled.
@@ -158,10 +164,10 @@ It verifies a pinned GitHub Actions runner archive, obtains a short-lived regist
 
 The native Windows printer helper is compiled and smoke-tested through CircleCI on a Windows Server 2022 virtual machine. This does not require access to a Windows PC. The pinned image includes Visual Studio 2022 Build Tools; the build script independently checks the compiler, Windows SDK headers and import libraries before compiling.
 
-The CircleCI setup uses path filtering so documentation-only changes do not consume Windows build credits. It selects the exact Node.js version in `.node-version`, runs `npm test`, and then runs `npm run build:windows-discovery`.
+The CircleCI setup uses path filtering so documentation-only changes do not consume platform build credits. Relevant source and test changes run the applicable platform checks. Windows selects the exact Node.js version in `.node-version`, runs `npm test`, and compiles and smoke-tests `npm run build:windows-discovery`. Linux uses the exact `cimg/node:24.22.2` image, installs the system CUPS client and IPP utilities, verifies `ippfind`, `lpoptions` and `lpstat`, and runs the full `npm test` suite.
 
 **Free-plan cost limit:** CircleCI's Free plan provides 30,000 credits per month and does not require a credit card. The standard `windows.medium` machine uses 40 credits per minute (up to 750 Windows VM minutes from the monthly allowance). When the monthly credits reach zero, personal builds are blocked until the next monthly refill rather than billed as overage. Network and storage beyond the included Free-plan allowances also draw from the credit balance.
 
-A one-time CircleCI account connection is required. Sign in to CircleCI with GitHub, install and authorise the CircleCI GitHub App for the private `Brightdesk-Printing` repository only, then set up the project using the checked-in `.circleci/config.yml`. For the first setup, choose branch `fix/windows-helper-smoke-message-2026-11-13`, where the configuration is committed. If CircleCI does not automatically start the first pipeline, start one for that branch from the CircleCI project page; the path filter will detect the existing code changes against `main` and run the Windows checks. No Windows PC, local Windows service, paid runner, larger machine or repository secret is needed.
+A one-time CircleCI account connection is required. Sign in to CircleCI with GitHub, install and authorise the CircleCI GitHub App for the private `Brightdesk-Printing` repository only, then set up the project using the checked-in `.circleci/config.yml`. For the first setup, choose branch `fix/windows-helper-smoke-message-2026-11-13`, where the configuration is committed. If CircleCI does not automatically start the first pipeline, start one for that branch from the CircleCI project page; the path filter will detect the existing code changes against `main` and run the applicable Linux and Windows checks. No Windows or Linux PC, local platform service, paid runner, larger machine or repository secret is needed.
 
 ## Repository boundaries
