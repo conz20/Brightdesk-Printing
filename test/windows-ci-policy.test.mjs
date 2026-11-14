@@ -28,19 +28,19 @@ test("CircleCI path filtering avoids platform compute for documentation-only cha
   assert.match(setupWorkflow, /config-path: \.circleci\/continue_config\.yml/);
 
   for (const requiredMapping of [
-    "\\\\.circleci/.* run-windows-build true",
-    "\\\\.github/workflows/.* run-windows-build true",
-    "\\\\.node-version run-windows-build true",
-    "package\\\\.json run-windows-build true",
+    "\\.circleci/.* run-windows-build true",
+    "\\.github/workflows/.* run-windows-build true",
+    "\\.node-version run-windows-build true",
+    "package\\.json run-windows-build true",
     "native/windows/.* run-windows-build true",
     "src/.* run-windows-build true",
-    "tools/build-windows-printer-discovery\\\\.ps1 run-windows-build true",
+    "tools/build-windows-printer-discovery\\.ps1 run-windows-build true",
     "test/.* run-windows-build true",
-    "\\\\.circleci/.* run-linux-build true",
-    "\\\\.github/workflows/.* run-linux-build true",
-    "\\\\.node-version run-linux-build true",
-    "package\\\\.json run-linux-build true",
-    "index\\\\.d\\\\.ts run-linux-build true",
+    "\\.circleci/.* run-linux-build true",
+    "\\.github/workflows/.* run-linux-build true",
+    "\\.node-version run-linux-build true",
+    "package\\.json run-linux-build true",
+    "index\\.d\\.ts run-linux-build true",
     "src/.* run-linux-build true",
     "test/.* run-linux-build true",
   ]) {
@@ -117,14 +117,14 @@ test("CircleCI path filtering correctly matches the TypeScript declaration entry
   const windowsMapping = setupWorkflow
     .split("\n")
     .map((line) => line.trim())
-    .find((line) => line.startsWith("index\\\\.d\\\\.ts ") && line.endsWith("run-windows-build true"));
+    .find((line) => line.startsWith("index\\.d\\.ts ") && line.endsWith("run-windows-build true"));
   const linuxMapping = setupWorkflow
     .split("\n")
     .map((line) => line.trim())
-    .find((line) => line.startsWith("index\\\\.d\\\\.ts ") && line.endsWith("run-linux-build true"));
+    .find((line) => line.startsWith("index\\.d\\.ts ") && line.endsWith("run-linux-build true"));
 
-  assert.equal(windowsMapping, "index\\\\.d\\\\.ts run-windows-build true");
-  assert.equal(linuxMapping, "index\\\\.d\\\\.ts run-linux-build true");
+  assert.equal(windowsMapping, "index\\.d\\.ts run-windows-build true");
+  assert.equal(linuxMapping, "index\\.d\\.ts run-linux-build true");
 
   const pattern = linuxMapping.split(/\s+/, 1)[0];
   assert.equal(new RegExp("^" + pattern + "$").test("index.d.ts"), true);
