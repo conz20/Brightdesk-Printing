@@ -36,7 +36,7 @@ final class IPPServiceDiscovery {
                 case .waiting(let error):
                     let message: String
                     if case .dns(let code) = error, Int(code) == -65570 {
-                        message = "LOCAL_NETWORK_ACCESS_DENIED: Allow Brightdesk to discover devices on your local network in System Settings > Privacy & Security > Local Network."
+                        message = "\(serviceType) LOCAL_NETWORK_ACCESS_DENIED: Allow Brightdesk to discover devices on your local network in System Settings > Privacy & Security > Local Network."
                     } else {
                         message = "\(serviceType) is waiting for network access: \(error)"
                     }
