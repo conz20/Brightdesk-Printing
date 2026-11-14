@@ -12,6 +12,7 @@ permissions:
 
 concurrency:
   group: printing-quality-${{ github.ref }}
+  queue: max
   cancel-in-progress: false
 
 jobs:
