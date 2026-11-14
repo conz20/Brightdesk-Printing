@@ -42,7 +42,13 @@ test("includes the official Windows graphics and spooler declarations for capabi
   assert.match(nativeHelper, /#include <wingdi\.h>/);
   assert.match(nativeHelper, /#include <winspool\.h>/);
   assert.match(nativeHelper, /#pragma comment\(lib, "winspool\.lib"\)/);
-  assert.match(buildScript, /dnsapi\.lib windowsapp\.lib winspool\.lib/);
+  const libraryListStart = buildScript.indexOf("foreach ($Library in @(");
+  const libraryListEnd = buildScript.indexOf(") {", libraryListStart);
+  assert.ok(libraryListStart >= 0 && libraryListEnd > libraryListStart);
+  const linkedLibraries = buildScript.slice(libraryListStart, libraryListEnd);
+  for (const library of ["dnsapi.lib", "windowsapp.lib", "winspool.lib"]) {
+    assert.ok(linkedLibraries.includes(`'${library}'`), `links ${library}`);
+  }
 });
 
 test("queries installed Windows printer capabilities through DeviceCapabilitiesW", () => {
