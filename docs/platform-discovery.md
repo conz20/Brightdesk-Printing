@@ -85,7 +85,7 @@ The shared `getPrinterCapabilities(systemName)` operation returns an allowlisted
 
 **macOS and Linux:** the adapter queries the selected CUPS destination using `lpoptions -p <queue> -l`. Where Electron's printer record supplies allowlisted CUPS/IPP fields, those can also contribute. The command lists queue-specific options; the adapter does not use `lpoptions` to set, reset or create options. If the command is unavailable or the queue/driver does not publish details, the report falls back to safe metadata or returns unknown.
 
-Raw Electron `printer.options`, printer URIs, vendor-private metadata and arbitrary driver strings are never returned. Capability inspection makes no queue changes and does not submit a print job. A product should use the visible system print dialog as the final authority and must not select a feature merely because its capability is unknown.
+Raw Electron `printer.options`, printer URIs, vendor-private metadata and arbitrary driver strings are never returned. Capability inspection makes no queue changes and does not submit a print job. A product should use the visible system print dialog as the final authority and must not select a feature merely because its capability is unknown. Paper-size labels are treated as untrusted driver data; labels containing terminal controls, bidirectional formatting controls or Unicode line separators are rejected before they reach product interfaces.
 
 This is a useful shared baseline, not a guarantee that every driver publishes full capabilities. Advanced finishing, trays, staple/fold features, colour profiles and other vendor-specific options need future platform-specific support.
 
