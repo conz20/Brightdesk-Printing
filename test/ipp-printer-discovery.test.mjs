@@ -790,3 +790,23 @@ test("limits Bonjour printer display names to the shared public text limit", asy
   assert.equal(printers[0].displayName.length, 512);
   assert.equal(printers[0].displayName.startsWith("Office "), true);
 });
+
+
+test("reports a Linux CUPS discovery timeout as retryable instead of a generic failure", async () => {
+  await assert.rejects(
+    discoverNetworkPrinterServices({
+      platform: "linux",
+      async runCommand() {
+        const error = new Error("Command timed out");
+        error.killed = true;
+        error.signal = "SIGTERM";
+        error.stdout = "";
+        throw error;
+      },
+    }),
+    {
+      code: "PRINTER_DISCOVERY_TIMEOUT",
+      message: "Linux did not finish searching for network printers. Search again in a moment.",
+    },
+  );
+});
