@@ -248,6 +248,17 @@ export async function discoverNetworkPrinterServices({
       );
     }
 
+    // execFile marks a child terminated by its configured timeout as killed
+    // with SIGTERM. Report that separately so Linux callers can offer a retry.
+    if (platform === "linux" && (cause?.code === "ETIMEDOUT" ||
+        (cause?.killed === true && cause?.signal === "SIGTERM"))) {
+      throw new PrintingError(
+        "PRINTER_DISCOVERY_TIMEOUT",
+        "Linux did not finish searching for network printers. Search again in a moment.",
+        { cause },
+      );
+    }
+
     // ippfind exits 2 when any browse or service-resolution operation fails.
     // It can already have written other successfully resolved printer URIs to
     // stdout. Keep those records, but only treat the search as useful when at
