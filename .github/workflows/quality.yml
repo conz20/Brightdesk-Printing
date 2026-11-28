@@ -17,7 +17,7 @@ concurrency:
 jobs:
   test:
     name: Node.js and macOS native tests
-    runs-on: [self-hosted, macOS, ARM64, brightdesk-printing-ci]
+    runs-on: macos-latest
     timeout-minutes: 10
     steps:
       - name: Check out source
