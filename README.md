@@ -119,7 +119,7 @@ The macOS build step requires the Xcode Swift compiler; bundle the generated hel
 - Any printer setup or driver installation remains visible to and under the control of the user and operating system.
 - Platform-specific capabilities must be detected and reported honestly; unsupported features must not be silently simulated.
 
-See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md), [platform discovery research](docs/platform-discovery.md), [product integration](docs/product-integration.md), and [security](docs/security.md).
+See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md), [platform discovery research](docs/platform-discovery.md), [product integration](docs/product-integration.md).
 
 ## Platform references
 
