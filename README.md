@@ -144,12 +144,6 @@ See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md)
 - [GNOME: Set up a local printer](https://help.gnome.org/gnome-help/printing-setup.html)
 - [KDE: Print Manager](https://github.com/KDE/print-manager)
 
-## Local macOS CI runner
+## GitHub-hosted CI
 
-This private repository uses its dedicated Apple Silicon Mac runner to avoid relying on paid hosted runners.
-
-The one-time setup script is:
-
-`tools/runner-setup/macos/Start-Brightdesk-Printing-Mac-Runner.sh`
-
-It verifies a pinned GitHub Actions runner archive, obtains a short-lived registration token through the GitHub CLI, registers the runner for this repository only, and starts it in the background. It requires an Apple Silicon Mac and an authenticated `gh` CLI session for `conz20`.
+The macOS native Bonjour discovery helper is compiled and tested on GitHub-hosted macOS. The separate Windows native-helper job uses GitHub-hosted Windows. Both workflows are read-only and use pinned actions. No personal computer, self-hosted runner, UTM virtual machine or paid runner overage is required. The old local runner registration instructions are retired and must not be followed.
