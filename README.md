@@ -121,6 +121,9 @@ The macOS build step requires the Xcode Swift compiler; bundle the generated hel
 
 See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md), [platform discovery research](docs/platform-discovery.md), [product integration](docs/product-integration.md).
 
+
+Windows builds locate the installed Visual Studio C++ toolchain and initialise its environment automatically; the build does not require starting a Developer PowerShell first.
+
 ## Platform references
 
 - [Microsoft: EnumPrinters](https://learn.microsoft.com/en-us/windows/win32/printdocs/enumprinters)
