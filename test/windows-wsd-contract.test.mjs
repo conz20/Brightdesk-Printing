@@ -183,3 +183,14 @@ test("freezes DNS-SD results before delayed resolve callbacks can update status"
   assert.ok(resolve.includes("if (!resultsFinalized_)"));
   assert.ok(hasResults.includes("return hasResults_"));
 });
+
+
+test("initializes the installed Visual Studio C++ toolchain when cl.exe is not already on PATH", () => {
+  assert.match(buildScript, /vswhere\.exe/);
+  assert.match(buildScript, /Microsoft\.VisualStudio\.Component\.VC\.Tools\.x86\.x64/);
+  assert.match(buildScript, /VsDevCmd\.bat/);
+  assert.match(buildScript, /host_arch=x64/);
+  assert.match(buildScript, /SetEnvironmentVariable/);
+  assert.match(buildScript, /Get-Command ["']cl\.exe["']/);
+  assert.doesNotMatch(buildScript, /Run this script from a Visual Studio Developer PowerShell/);
+});
