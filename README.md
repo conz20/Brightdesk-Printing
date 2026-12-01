@@ -80,7 +80,7 @@ The package root is exported through `index.mjs` and includes TypeScript declara
 
 ## Development
 
-Requirements: Node.js **24.22.2**.
+Requirements: Node.js **26.14.0**.
 
 Run the test suite:
 
@@ -153,3 +153,8 @@ The one-time setup script is:
 `tools/runner-setup/macos/Start-Brightdesk-Printing-Mac-Runner.sh`
 
 It verifies a pinned GitHub Actions runner archive, obtains a short-lived registration token through the GitHub CLI, registers the runner for this repository only, and starts it in the background. It requires an Apple Silicon Mac and an authenticated `gh` CLI session for `conz20`.
+
+
+## Development runtime
+
+Brightdesk Printing uses Node.js **26.14.0 LTS** for the printing helper checks and GitHub-hosted quality workflow. This repository supports the ten customer products; it is not a separate customer application.
