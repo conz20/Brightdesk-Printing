@@ -5,7 +5,7 @@
   "description": "Shared local-first printing adapter for Brightdesk desktop products",
   "type": "module",
   "engines": {
-    "node": "24.22.2"
+    "node": "26.14.0"
   },
   "scripts": {
     "build:macos-discovery": "bash tools/build-macos-printer-discovery.sh",

@@ -80,7 +80,7 @@ The package root is exported through `index.mjs` and includes TypeScript declara
 
 ## Development
 
-Requirements: Node.js **24.22.2**.
+Requirements: Node.js **26.14.0 LTS**.
 
 Run the test suite:
 
@@ -153,3 +153,7 @@ The one-time setup script is:
 `tools/runner-setup/macos/Start-Brightdesk-Printing-Mac-Runner.sh`
 
 It verifies a pinned GitHub Actions runner archive, obtains a short-lived registration token through the GitHub CLI, registers the runner for this repository only, and starts it in the background. It requires an Apple Silicon Mac and an authenticated `gh` CLI session for `conz20`.
+
+## Development runtime
+
+Brightdesk Printing uses Node.js **26.14.0 LTS** for local validation and its repository-scoped quality workflow. The `.node-version` selector and `package.json` engine requirement are kept identical. Routine CI builds and tests the macOS Bonjour helper on the dedicated repository-scoped Apple Silicon self-hosted runner, avoiding paid hosted macOS minutes. The separate Windows job remains limited to its previously approved historical commit; it does not run for this Node.js update. No new hosted Windows or macOS runner usage is authorised by this change.
