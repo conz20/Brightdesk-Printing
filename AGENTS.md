@@ -8,11 +8,11 @@ The exact customer product list is Pages, Sheets, Decks, Notes, Database, Forms,
 
 ## Toolchains
 
-Brightdesk-wide stable baselines checked against official upstream releases on 2 December 2026:
+Brightdesk-wide stable baselines checked against official upstream releases on 3 December 2026:
 
 - Node.js **26.14.0 LTS**
 - Rust **1.100.1 stable**
-- Electron **45.5.0 stable**
+- Electron **45.6.0 stable**
 - electron-builder **26.18.1**
 
 Use only the tools this repository actually needs. Printing uses Node.js for the shared adapter, tests and helper orchestration, plus the platform-native toolchains required to build each helper: Swift/Xcode on macOS and Visual Studio C++ Build Tools/Windows SDK on Windows. It does not use Rust or electron-builder. Do not add unrelated tools solely to match the wider portfolio.
