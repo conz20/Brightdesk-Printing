@@ -240,3 +240,96 @@ test("opens Linux printer settings through the adapter without shell access", as
     args: ["printers"],
   });
 });
+
+
+test("sanitizes untrusted printer display text without changing the exact system queue name", async () => {
+  const adapter = createElectronPrintAdapter({
+    async getPrintersAsync() {
+      return [{
+        name: "Office_Printer",
+        displayName: "\u202EOffice\u202C Printer",
+        description: "Network\u2028printer\u2066 hidden\u2069 details",
+        status: "Paused\u2029Check queue\u200F",
+        isDefault: true,
+      }];
+    },
+  });
+
+  assert.deepEqual(await adapter.listPrinters(), [{
+    systemName: "Office_Printer",
+    displayName: "Office Printer",
+    description: "Network printer hidden details",
+    status: "Paused Check queue",
+    isDefault: true,
+  }]);
+});
+
+
+test("sanitizes operating-system print failure text before returning it to products", async () => {
+  const adapter = createElectronPrintAdapter({
+    print(_options, callback) {
+      callback(false, "\u202EPrinter\u202C\nreported\u200F error");
+    },
+  });
+
+  await assert.rejects(
+    adapter.print({}),
+    { code: "PRINT_FAILED", message: "Printer reported error" },
+  );
+});
+
+test("limits operating-system print failure text to the public printer text limit", async () => {
+  const adapter = createElectronPrintAdapter({
+    print(_options, callback) {
+      callback(false, "x".repeat(700));
+    },
+  });
+
+  await assert.rejects(adapter.print({}), (error) => {
+    assert.equal(error.code, "PRINT_FAILED");
+    assert.equal(error.message.length, 512);
+    return true;
+  });
+});
+
+
+test("removes invisible Unicode format characters from public printer text", async () => {
+  const adapter = createElectronPrintAdapter({
+    async getPrintersAsync() {
+      return [{
+        name: "Office_Printer",
+        displayName: "Office\u200B Printer\u2060",
+        description: "Network\uFEFF printer\u00AD details",
+        status: "Ready\u200B now",
+      }];
+    },
+  });
+
+  assert.deepEqual(await adapter.listPrinters(), [{
+    systemName: "Office_Printer",
+    displayName: "Office Printer",
+    description: "Network printer details",
+    status: "Ready now",
+    isDefault: false,
+  }]);
+});
+
+
+test("submits to the exact selected operating-system queue key", async () => {
+  const queueName = " Office_Printer ";
+  let receivedOptions;
+  const adapter = createElectronPrintAdapter({
+    async getPrintersAsync() {
+      return [{ name: queueName, displayName: "Office Printer" }];
+    },
+    print(options, callback) {
+      receivedOptions = options;
+      callback(true, "");
+    },
+  });
+
+  const result = await adapter.print({ printerName: queueName });
+
+  assert.equal(receivedOptions.deviceName, queueName);
+  assert.equal(result.requestedPrinterName, queueName);
+});

@@ -1,0 +1,36 @@
+version: 2.1
+
+# Use dynamic configuration so documentation-only edits do not consume platform CI credits.
+setup: true
+
+orbs:
+  path-filtering: circleci/path-filtering@1.0.0
+
+workflows:
+  detect-printing-platform-changes:
+    jobs:
+      - path-filtering/filter:
+          name: detect-printing-platform-changes
+          base-revision: main
+          config-path: .circleci/continue_config.yml
+          mapping: |
+            \.circleci/.* run-windows-build true
+            \.github/workflows/.* run-windows-build true
+            \.node-version run-windows-build true
+            package\.json run-windows-build true
+            package-lock\.json run-windows-build true
+            index\.mjs run-windows-build true
+            index\.d\.ts run-windows-build true
+            native/windows/.* run-windows-build true
+            src/.* run-windows-build true
+            tools/build-windows-printer-discovery\.ps1 run-windows-build true
+            test/.* run-windows-build true
+            \.circleci/.* run-linux-build true
+            \.github/workflows/.* run-linux-build true
+            \.node-version run-linux-build true
+            package\.json run-linux-build true
+            package-lock\.json run-linux-build true
+            index\.mjs run-linux-build true
+            index\.d\.ts run-linux-build true
+            src/.* run-linux-build true
+            test/.* run-linux-build true

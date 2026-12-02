@@ -8,6 +8,7 @@ RUNNER_ARCHIVE="actions-runner-osx-arm64-${RUNNER_VERSION}.tar.gz"
 RUNNER_URL="https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/${RUNNER_ARCHIVE}"
 RUNNER_NAME="Brightdesk-Brightdesk-Printing-Mac-ARM64"
 RUNNER_LABELS="self-hosted,macOS,ARM64,brightdesk-printing-ci"
+RUNNERS_ENDPOINT="repos/${REPOSITORY}/actions/runners?per_page=100"
 RUNNER_DIR="${HOME}/.brightdesk-product-ci-runners/Brightdesk-Printing"
 
 fail() {
@@ -19,14 +20,41 @@ command -v gh >/dev/null 2>&1 || fail "GitHub CLI (gh) is required. Install it a
 command -v curl >/dev/null 2>&1 || fail "curl is required."
 command -v shasum >/dev/null 2>&1 || fail "shasum is required."
 command -v tar >/dev/null 2>&1 || fail "tar is required."
+command -v grep >/dev/null 2>&1 || fail "grep is required."
 
 [[ "$(uname -s)" == "Darwin" ]] || fail "This runner setup is for macOS."
 [[ "$(uname -m)" == "arm64" ]] || fail "This runner setup expects an Apple Silicon Mac."
 
 gh auth status >/dev/null 2>&1 || fail "GitHub CLI is not signed in. Run gh auth login first."
 
+if ! EXISTING_RUNNER="$(gh api "$RUNNERS_ENDPOINT" --jq ".runners[] | select(.name == \"$RUNNER_NAME\") | [.id, .status, ([.labels[].name] | join(\",\"))] | @tsv")"; then
+  fail "Could not check existing Brightdesk Printing runner registrations. Check repository administrator access before continuing."
+fi
+
 mkdir -p "$RUNNER_DIR"
 cd "$RUNNER_DIR"
+
+if [[ -n "$EXISTING_RUNNER" ]]; then
+  if [[ "$EXISTING_RUNNER" == *$'\n'* ]]; then
+    fail "Multiple registered runners use the name '$RUNNER_NAME'. Review them in GitHub before continuing."
+  fi
+
+  IFS=$'\t' read -r EXISTING_RUNNER_ID EXISTING_RUNNER_STATUS EXISTING_RUNNER_LABELS <<< "$EXISTING_RUNNER"
+  [[ -n "$EXISTING_RUNNER_ID" ]] || fail "GitHub returned incomplete runner registration details."
+  [[ ",$EXISTING_RUNNER_LABELS," == *",brightdesk-printing-ci,"* ]] \
+    || fail "The existing runner '$RUNNER_NAME' is missing its required brightdesk-printing-ci label. No changes were made."
+fi
+
+if [[ -f ".runner" ]]; then
+  [[ -n "$EXISTING_RUNNER" ]] \
+    || fail "A local runner configuration exists, but GitHub has no matching '$RUNNER_NAME' registration. Review the stale configuration; it was not overwritten."
+  grep -Fq "https://github.com/$REPOSITORY" .runner \
+    || fail "The local runner configuration does not belong to $REPOSITORY. No changes were made."
+  printf 'Existing runner configuration found; reusing it (remote label confirmed).\n'
+else
+  [[ -z "$EXISTING_RUNNER" ]] \
+    || fail "Runner '$RUNNER_NAME' is already registered to $REPOSITORY, but this Mac has no existing runner configuration. No existing runner configuration was overwritten; review the registered runner before proceeding."
+fi
 
 if [[ ! -x "./run.sh" ]]; then
   printf 'Downloading the pinned GitHub Actions runner %s...\n' "$RUNNER_VERSION"
@@ -47,11 +75,8 @@ if [[ ! -f ".runner" ]]; then
     --token "$REGISTRATION_TOKEN" \
     --name "$RUNNER_NAME" \
     --labels "$RUNNER_LABELS" \
-    --unattended \
-    --replace
+    --unattended
   unset REGISTRATION_TOKEN
-else
-  printf 'Existing runner configuration found; reusing it.\n'
 fi
 
 if pgrep -f "$RUNNER_DIR/bin/Runner.Listener" >/dev/null 2>&1; then
@@ -65,7 +90,7 @@ RUNNER_PID=$!
 printf 'Runner process started (PID %s).\n' "$RUNNER_PID"
 
 for _ in $(seq 1 20); do
-  RUNNER_STATE="$(gh api "repos/$REPOSITORY/actions/runners" --jq ".runners[] | select(.name == \"$RUNNER_NAME\") | .status" 2>/dev/null | head -n 1 || true)"
+  RUNNER_STATE="$(gh api "$RUNNERS_ENDPOINT" --jq ".runners[] | select(.name == \"$RUNNER_NAME\") | .status" 2>/dev/null | head -n 1 || true)"
   if [[ "$RUNNER_STATE" == "online" ]]; then
     printf 'SUCCESS: %s is online and ready for Brightdesk Printing CI.\n' "$RUNNER_NAME"
     exit 0

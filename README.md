@@ -51,9 +51,9 @@ Do not say that no printer exists. The truthful statement is that the available 
 
 The adapter uses Electron's `webContents.getPrintersAsync()` to read configured system queues, validates print requests and submits through the visible operating-system print dialog. It also exposes a separate `discoverNetworkPrinters()` operation:
 
-- **macOS:** Apple Network framework Bonjour helper for advertised IPP/IPPS and legacy LPD network printers. Build it with `npm run build:macos-discovery` and bundle the generated helper with each macOS product. The product app's Info.plist must declare `_ipp._tcp`, `_ipps._tcp`, `_printer._tcp` and `NSLocalNetworkUsageDescription`.
+- **macOS:** Apple Network framework Bonjour helper for advertised IPP/IPPS and legacy LPD network printers. `npm run build:macos-discovery` compiles separate Apple Silicon (`arm64`) and Intel (`x86_64`) binaries, combines them with `xcrun lipo`, verifies both architectures, and smoke-tests the universal helper. The build requires Xcode Command Line Tools providing both `swiftc` and `xcrun`/`lipo`. Bundle the generated helper with each macOS product. The product app's Info.plist must declare `_ipp._tcp`, `_ipps._tcp`, `_printer._tcp` and `NSLocalNetworkUsageDescription`.
 - **Linux:** CUPS `ippfind` for advertised IPP/IPPS and legacy LPD printers. If `ippfind` is missing, Brightdesk still lists configured system queues and offers the native printer settings route; it does not ask users to rebuild Brightdesk. Modern USB printers that support IPP-over-USB can also be exposed locally by the Linux distribution's `ipp-usb` service. Older USB/vendor-specific devices depend on the distribution's CUPS/udev support and compatible system drivers. Brightdesk does not install these packages.
-- **Windows:** the native helper uses WinDNS for IPP/IPPS/LPD discovery and the Windows `DeviceWatcher` API for present WSD printer endpoints. It identifies WSD printers using Windows' printer category, exposes whether Windows allows pairing, and only pairs a freshly re-discovered WSD printer after the user selects it. Build with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. The Windows helper still requires a Windows build and real-printer verification.
+- **Windows:** the native helper uses WinDNS for IPP/IPPS/LPD discovery and the Windows `DeviceWatcher` API for present WSD printer endpoints. It identifies WSD printers using Windows' printer category, exposes whether Windows allows pairing, and only pairs a freshly re-discovered WSD printer after the user selects it. The native helper is compiled and smoke-tested by the Windows CI workflow on a standard Windows Server 2022 image with Visual Studio C++ Build Tools and the Windows SDK preinstalled.
 
 Discovery results are marked as found but not available for printing (`canPrint: false`) until the user adds the printer through the operating system and Brightdesk can see its configured queue.
 
@@ -72,7 +72,7 @@ The adapter exposes `openPrinterSettings()` as an explicit, user-invoked setup a
 
 Opening settings does not mean a printer was added. The product must wait for the user to return, then refresh `listPrinters()`.
 
-**Still outstanding:** broader USB and vendor-specific discovery; Windows native build and physical-printer verification; macOS helper packaging and physical-printer verification; Linux integration and physical-printer verification; and deeper platform-specific capability reporting. The basic shared capability report is implemented, but it is not a promise that every printer or driver exposes every setting.
+**Still outstanding:** broader USB and vendor-specific discovery; Windows native helper build and smoke test; macOS helper packaging and platform integration checks; Linux CUPS integration checks; and deeper platform-specific capability reporting. Physical-printer spot checks are optional extended compatibility evidence. When no device is available, record **Not physically verified**; this does not block software acceptance or the normal release gate. The basic shared capability report is implemented, but it is not a promise that every printer or driver exposes every setting.
 
 ## Package interface
 
@@ -96,7 +96,7 @@ npm run test:virtual-printer
 
 These tests exercise configured-queue listing, capability reporting, print submission and failure handling with an in-memory virtual queue. They do not require or claim access to physical printer hardware. See [hardware-free printer testing](docs/virtual-printer-testing.md) for the exact coverage and limits.
 
-For a Windows product build, compile the combined WinDNS and WSD printer discovery helper from a Visual Studio Developer PowerShell with the Windows SDK and C++/WinRT headers:
+For a Windows product build, compile the combined WinDNS and WSD printer discovery helper on Windows with Visual Studio C++ Build Tools and the Windows SDK:
 
 ```sh
 npm run build:windows-discovery
@@ -108,7 +108,13 @@ For a macOS product build, compile the native Bonjour helper:
 npm run build:macos-discovery
 ```
 
-The macOS build step requires the Xcode Swift compiler; bundle the generated helper and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward and are also supported by Windows 11; the native helper still needs an actual Windows build and printer test. The package uses Node.js built-ins and has no runtime npm dependencies.
+The macOS build step requires Xcode Command Line Tools (`swiftc` and `xcrun`/`lipo`) and produces a universal Apple Silicon/Intel helper; bundle it with the product and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. The script initializes the x64 compiler environment from the installed Visual Studio toolchain, including when invoked by automated CI. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward and are also supported by Windows 11; the native helper still needs a native Windows build and smoke test; its automated source-contract checks are part of the shared test suite. Physical-printer spot checks are optional extended compatibility evidence, not a requirement for normal software acceptance. The package uses Node.js built-ins and has no runtime npm dependencies.
+
+## Linux CI verification
+
+The Linux job uses CircleCI's Free-plan x86 Docker `small` resource class (5 credits per minute). It pins Node.js to `24.22.2`, installs Ubuntu's `cups-client` and `cups-ipp-utils` packages, and verifies that `lpoptions`, `lpstat` and `ippfind` are available. It then runs the complete hardware-free test suite on Linux.
+
+This checks the real Linux runtime and CUPS command-line tools without requiring a physical printer, starting or reconfiguring a CUPS server, changing host printer settings, or performing a live network scan. Discovery results, error handling and virtual-printer flows remain covered by the automated test suite. A passing CI job is not proof of physical printer compatibility or live network discovery. The job is configured but is not marked passed until CircleCI has run it successfully.
 
 ## Repository boundaries
 
@@ -152,4 +158,16 @@ The one-time setup script is:
 
 `tools/runner-setup/macos/Start-Brightdesk-Printing-Mac-Runner.sh`
 
-It verifies a pinned GitHub Actions runner archive, obtains a short-lived registration token through the GitHub CLI, registers the runner for this repository only, and starts it in the background. It requires an Apple Silicon Mac and an authenticated `gh` CLI session for `conz20`.
+It verifies a pinned GitHub Actions runner archive, obtains a short-lived registration token through the GitHub CLI, registers the runner for this repository only, and starts it in the background. It requires an Apple Silicon Mac and an authenticated `gh` CLI session for `conz20`. Before requesting a new token, it checks the repository's registered runners and confirms the dedicated `brightdesk-printing-ci` label. It reuses only a matching local configuration; an existing remote registration without local configuration, or a mismatched local registration, stops setup safely. It never uses `--replace` or overwrites another runner.
+
+## Windows CI verification
+
+The native Windows printer helper is compiled and smoke-tested through CircleCI on a Windows Server 2022 virtual machine. This does not require access to a Windows PC. The pinned image includes Visual Studio 2022 Build Tools; the build script independently checks the compiler, Windows SDK headers and import libraries before compiling.
+
+The CircleCI setup uses path filtering so documentation-only changes do not consume platform build credits. Relevant source and test changes run the applicable platform checks. Windows selects the exact Node.js version in `.node-version`, runs `npm test`, and compiles and smoke-tests `npm run build:windows-discovery`. Linux uses the exact `cimg/node:24.22.2` image, installs the system CUPS client and IPP utilities, verifies `ippfind`, `lpoptions` and `lpstat`, and runs the full `npm test` suite.
+
+**Free-plan cost limit:** CircleCI's Free plan provides 30,000 credits per month and does not require a credit card. The standard `windows.medium` machine uses 40 credits per minute (up to 750 Windows VM minutes from the monthly allowance). The Linux job uses the x86 Docker `small` class at 5 credits per minute (up to 6,000 small-class minutes from the same monthly allowance before other usage). When the monthly credits reach zero, personal builds are blocked until the next monthly refill rather than billed as overage. Network and storage beyond the included Free-plan allowances also draw from the credit balance.
+
+A one-time CircleCI account connection is required. Sign in to CircleCI with GitHub, install and authorise the CircleCI GitHub App for the private `Brightdesk-Printing` repository only, then set up the project using the checked-in `.circleci/config.yml`. For the first setup, choose branch `fix/windows-helper-smoke-message-2026-11-13`, where the configuration is committed. If CircleCI does not automatically start the first pipeline, start one for that branch from the CircleCI project page; the path filter will detect the existing code changes against `main` and run the applicable Linux and Windows checks. No Windows or Linux PC, local platform service, paid runner, larger machine or repository secret is needed.
+
+## Repository boundaries

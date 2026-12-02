@@ -224,14 +224,16 @@ std::string JsonBooleanOrNull(int value) {
 
 int QueryPrinterCapabilities(const std::string& encodedPrinterName) {
     const auto decodedName = Base64UrlDecode(encodedPrinterName);
-    if (!decodedName || decodedName->find('\0') != std::string::npos || decodedName->size() > 255) {
+    if (!decodedName || decodedName->find('\0') != std::string::npos) {
         std::cout << "{\"color\":null,\"duplex\":null,\"maximumCopies\":null,"
                      "\"paperSizes\":null,\"resolutionsDpi\":null}\n";
         return 2;
     }
 
+    // Match the shared JavaScript validation limit in Windows UTF-16 code units.
+    // A UTF-8 byte limit would incorrectly reject valid multibyte printer names.
     const std::wstring printerName = Utf8ToWide(*decodedName);
-    if (printerName.empty()) {
+    if (printerName.empty() || printerName.size() > 255) {
         std::cout << "{\"color\":null,\"duplex\":null,\"maximumCopies\":null,"
                      "\"paperSizes\":null,\"resolutionsDpi\":null}\n";
         return 2;
@@ -385,6 +387,8 @@ WsdDiscoveryResult DiscoverWsdPrinters(DWORD timeoutMs) {
                     state->records.push_back(record);
                 } catch (winrt::hresult_error const&) {
                     // An endpoint can disappear while the watcher is updating.
+                } catch (...) {
+                    // Keep unexpected C++ exceptions inside the WinRT callback boundary.
                 }
             });
 
@@ -398,7 +402,7 @@ WsdDiscoveryResult DiscoverWsdPrinters(DWORD timeoutMs) {
             });
 
         auto stoppedToken = watcher.Stopped(
-            [state](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
+            [state](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&) {
                 {
                     std::lock_guard<std::mutex> lock(state->watcherMutex);
                     state->stopped = true;
@@ -491,6 +495,8 @@ WsdPrinterLookupResult FindPresentWsdPrinter(
                 state->watcherCondition.notify_all();
             } catch (winrt::hresult_error const&) {
                 // The selected endpoint may disappear during the recheck.
+            } catch (...) {
+                // Keep unexpected C++ exceptions inside the WinRT callback boundary.
             }
         });
 
@@ -504,7 +510,7 @@ WsdPrinterLookupResult FindPresentWsdPrinter(
         });
 
     auto stoppedToken = watcher.Stopped(
-        [state](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
+        [state](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&) {
             {
                 std::lock_guard<std::mutex> lock(state->watcherMutex);
                 state->stopped = true;
@@ -742,19 +748,24 @@ public:
         return hasResults_;
     }
 
-    void OnBrowse(DWORD status, BrowseContext* context, PDNS_RECORD records) {
-        if (status == ERROR_SUCCESS && records != nullptr) {
-            for (PDNS_RECORD record = records; record != nullptr; record = record->pNext) {
-                if (record->wType != DNS_TYPE_PTR) continue;
-                const wchar_t* instance = record->Data.PTR.pNameHost;
-                if (instance == nullptr || *instance == L'\0') continue;
-                Resolve(instance, context->scheme);
+    void OnBrowse(DWORD status, BrowseContext* context, PDNS_RECORD records) noexcept {
+        try {
+            if (status == ERROR_SUCCESS && records != nullptr) {
+                for (PDNS_RECORD record = records; record != nullptr; record = record->pNext) {
+                    if (record->wType != DNS_TYPE_PTR) continue;
+                    const wchar_t* instance = record->Data.PTR.pNameHost;
+                    if (instance == nullptr || *instance == L'\0') continue;
+                    Resolve(instance, context->scheme);
+                }
+            } else if (status != ERROR_SUCCESS) {
+                if (status != ERROR_CANCELLED) {
+                    AddError(L"Bonjour browse callback returned status " + std::to_wstring(status));
+                }
+                FinishBrowse(context);
             }
-        } else if (status != ERROR_SUCCESS) {
-            if (status != ERROR_CANCELLED) {
-                AddError(L"Bonjour browse callback returned status " + std::to_wstring(status));
-            }
-            FinishBrowse(context);
+        } catch (...) {
+            // No C++ exception may escape a WinDNS callback into the OS.
+            AddErrorNoThrow(L"Windows DNS-SD browse callback could not be processed.");
         }
 
         if (records != nullptr) {
@@ -762,46 +773,53 @@ public:
         }
     }
 
-    void OnResolve(DWORD status, ResolveContext* context, PDNS_SERVICE_INSTANCE instance) {
-        if (status == ERROR_SUCCESS && instance != nullptr &&
-            instance->pszHostName != nullptr && instance->wPort > 0) {
-            std::wstring resourcePath;
-            for (DWORD index = 0; index < instance->dwPropertyCount; ++index) {
-                if (instance->keys == nullptr || instance->values == nullptr ||
-                    instance->keys[index] == nullptr || instance->values[index] == nullptr) {
-                    continue;
-                }
-                if (_wcsicmp(instance->keys[index], L"rp") == 0) {
-                    resourcePath = instance->values[index];
-                    break;
-                }
-            }
-
-            if (resourcePath.empty() && context->scheme == "lpd") {
-                // CUPS' LPD discovery uses "/" when the TXT record omits rp.
-                resourcePath = L"/";
-            }
-
-            if (!resourcePath.empty()) {
-                std::wstring host(instance->pszHostName);
-                while (!host.empty() && host.back() == L'.') host.pop_back();
-                std::string hostUtf8 = WideToUtf8(host);
-                std::string escapedPath = EscapePath(resourcePath);
-                if (!hostUtf8.empty() && !escapedPath.empty()) {
-                    std::string uri = context->scheme + "://" + hostUtf8 + ":" +
-                        std::to_string(instance->wPort);
-                    if (escapedPath.front() != '/') uri.push_back('/');
-                    uri += escapedPath;
-                    std::lock_guard<std::mutex> lock(mutex_);
-                    if (!resultsFinalized_) {
-                        results_.insert(std::move(uri));
+    void OnResolve(DWORD status, ResolveContext* context, PDNS_SERVICE_INSTANCE instance) noexcept {
+        try {
+            if (status == ERROR_SUCCESS && instance != nullptr &&
+                instance->pszHostName != nullptr && instance->wPort > 0) {
+                std::wstring resourcePath;
+                for (DWORD index = 0; index < instance->dwPropertyCount; ++index) {
+                    if (instance->keys == nullptr || instance->values == nullptr ||
+                        instance->keys[index] == nullptr || instance->values[index] == nullptr) {
+                        continue;
+                    }
+                    if (_wcsicmp(instance->keys[index], L"rp") == 0) {
+                        resourcePath = instance->values[index];
+                        break;
                     }
                 }
+
+                if (resourcePath.empty() && context->scheme == "lpd") {
+                    // CUPS' LPD discovery uses "/" when the TXT record omits rp.
+                    resourcePath = L"/";
+                }
+
+                if (!resourcePath.empty()) {
+                    std::wstring host(instance->pszHostName);
+                    while (!host.empty() && host.back() == L'.') host.pop_back();
+                    std::string hostUtf8 = WideToUtf8(host);
+                    std::string escapedPath = EscapePath(resourcePath);
+                    if (!hostUtf8.empty() && !escapedPath.empty()) {
+                        std::string uri = context->scheme + "://" + hostUtf8 + ":" +
+                            std::to_string(instance->wPort);
+                        if (escapedPath.front() != '/') uri.push_back('/');
+                        uri += escapedPath;
+                        std::lock_guard<std::mutex> lock(mutex_);
+                        if (!resultsFinalized_) {
+                            results_.insert(std::move(uri));
+                        }
+                    }
+                }
+            } else if (status != ERROR_SUCCESS && status != ERROR_CANCELLED) {
+                AddError(L"Bonjour service resolve returned status " + std::to_wstring(status));
             }
-        } else if (status != ERROR_SUCCESS && status != ERROR_CANCELLED) {
-            AddError(L"Bonjour service resolve returned status " + std::to_wstring(status));
+        } catch (...) {
+            // No C++ exception may escape a WinDNS callback into the OS.
+            AddErrorNoThrow(L"Windows DNS-SD resolve callback could not be processed.");
         }
 
+        // Always release the WinDNS result and signal completion, even when
+        // normalizing untrusted DNS data raised an allocation or conversion error.
         if (instance != nullptr) {
             DnsServiceFreeInstance(instance);
         }
@@ -881,6 +899,14 @@ private:
     void AddError(const std::wstring& message) {
         std::lock_guard<std::mutex> lock(mutex_);
         errors_.push_back(message);
+    }
+
+    void AddErrorNoThrow(const wchar_t* message) noexcept {
+        try {
+            AddError(message);
+        } catch (...) {
+            // Preserve the callback boundary even if recording the diagnostic fails.
+        }
     }
 
     std::array<BrowseContext, 3> browseContexts_{};

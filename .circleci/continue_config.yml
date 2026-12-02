@@ -1,0 +1,92 @@
+version: 2.1
+
+parameters:
+  run-windows-build:
+    type: boolean
+    default: false
+  run-linux-build:
+    type: boolean
+    default: false
+
+jobs:
+  windows-native:
+    machine:
+      image: windows-server-2022-gui:2026.10.2
+      shell: powershell.exe -ExecutionPolicy Bypass
+    resource_class: windows.medium
+    steps:
+      - checkout
+
+      - run:
+          name: Select the repository-pinned Node.js version
+          command: |
+            $ErrorActionPreference = "Stop"
+            $nodeVersion = (Get-Content -LiteralPath ".node-version" -Raw).Trim()
+            if ([string]::IsNullOrWhiteSpace($nodeVersion)) {
+              throw "The .node-version file is empty."
+            }
+            if (-not (Get-Command nvm -ErrorAction SilentlyContinue)) {
+              throw "The pinned Windows build image does not expose nvm-windows."
+            }
+            nvm install $nodeVersion 64
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            nvm use $nodeVersion
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $actualVersion = (node --version).Trim()
+            if ($actualVersion -ne "v$nodeVersion") {
+              throw "Expected Node.js v$nodeVersion but found $actualVersion."
+            }
+          no_output_timeout: 8m
+
+      - run:
+          name: Run the full shared printing test suite
+          command: npm test
+          no_output_timeout: 8m
+
+      - run:
+          name: Compile and smoke-test the native Windows printer helper
+          command: npm run build:windows-discovery
+          no_output_timeout: 8m
+
+  linux-native:
+    docker:
+      - image: cimg/node:24.22.2
+    resource_class: small
+    steps:
+      - checkout
+
+      - run:
+          name: Verify the repository-pinned Node.js version
+          command: |
+            expected="v$(cat .node-version)"
+            actual="$(node --version)"
+            test "$actual" = "$expected" || {
+              echo "Expected Node.js $expected but found $actual." >&2
+              exit 1
+            }
+
+      - run:
+          name: Install and verify the Linux CUPS utilities
+          command: |
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends cups-client cups-ipp-utils
+            command -v ippfind
+            ippfind --version
+            command -v lpoptions
+            command -v lpstat
+
+      - run:
+          name: Run the full shared printing test suite on Linux
+          command: npm test
+          no_output_timeout: 8m
+
+workflows:
+  windows-printing:
+    when: << pipeline.parameters.run-windows-build >>
+    jobs:
+      - windows-native
+
+  linux-printing:
+    when: << pipeline.parameters.run-linux-build >>
+    jobs:
+      - linux-native
