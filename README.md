@@ -80,7 +80,7 @@ The package root is exported through `index.mjs` and includes TypeScript declara
 
 ## Development
 
-Requirements: Node.js **26.14.0**.
+Requirements: Node.js **26.13.1**.
 
 Run the test suite:
 
@@ -157,4 +157,4 @@ It verifies a pinned GitHub Actions runner archive, obtains a short-lived regist
 
 ## Development runtime
 
-Brightdesk Printing uses Node.js **26.14.0 LTS** for the printing helper checks and GitHub-hosted quality workflow. This repository supports the ten customer products; it is not a separate customer application.
+Brightdesk Printing uses Node.js **26.13.1 LTS** for the printing helper checks and GitHub-hosted quality workflow. This repository supports the ten customer products; it is not a separate customer application.
