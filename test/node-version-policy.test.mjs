@@ -19,6 +19,9 @@ test('Printing package and CI runtime selector use Node.js 26.14.0 LTS', async (
   assert.equal(powershellVersion.trim(), '7.7.0');
   assert.equal(packageJson.engines.node, '26.14.0');
   assert.match(packageJson.scripts['build:windows-discovery'], /^pwsh /);
+  const windowsBuildScript = await readFile(new URL('tools/build-windows-printer-discovery.ps1', root), 'utf8');
+  assert.match(windowsBuildScript, /\/std:c\+\+20/);
+  assert.doesNotMatch(windowsBuildScript, /\/std:c\+\+17/);
   assert.match(workflow, /node-version-file:\s*\.node-version/);
   assert.match(workflow, /runs-on: \[self-hosted, macOS, ARM64, brightdesk-printing-ci\]/);
   assert.match(
