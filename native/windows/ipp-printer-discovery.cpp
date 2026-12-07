@@ -398,7 +398,7 @@ WsdDiscoveryResult DiscoverWsdPrinters(DWORD timeoutMs) {
             });
 
         auto stoppedToken = watcher.Stopped(
-            [state](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
+            [state](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&) {
                 {
                     std::lock_guard<std::mutex> lock(state->watcherMutex);
                     state->stopped = true;
@@ -504,7 +504,7 @@ WsdPrinterLookupResult FindPresentWsdPrinter(
         });
 
     auto stoppedToken = watcher.Stopped(
-        [state](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&) {
+        [state](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&) {
             {
                 std::lock_guard<std::mutex> lock(state->watcherMutex);
                 state->stopped = true;
