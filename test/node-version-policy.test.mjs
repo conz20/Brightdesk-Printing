@@ -22,7 +22,7 @@ test('Printing package and CI runtime selector use Node.js 26.14.0 LTS', async (
   assert.match(packageJson.scripts['build:windows-discovery'], /^pwsh /);
   const windowsBuildScript = await readFile(new URL('tools/build-windows-printer-discovery.ps1', root), 'utf8');
   assert.match(windowsBuildScript, /\/std:c\+\+20/);
-  assert.equal((windowsNative.match(/DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&/g) ?? []).length, 2);
+  assert.equal((windowsNative.match(/\.Stopped\(\s*\[state\]\(DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&\)/g) ?? []).length, 2);
   assert.doesNotMatch(windowsNative, /DeviceWatcherStoppedEventArgs/);
   assert.doesNotMatch(windowsBuildScript, /\/std:c\+\+17/);
   assert.match(workflow, /node-version-file:\s*\.node-version/);
