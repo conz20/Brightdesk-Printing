@@ -5,12 +5,13 @@ import { readFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 
 test('Printing package and CI runtime selector use Node.js 26.14.0 LTS', async () => {
-  const [nodeVersion, swiftVersion, powershellVersion, packageText, workflow] = await Promise.all([
+  const [nodeVersion, swiftVersion, powershellVersion, packageText, workflow, windowsNative] = await Promise.all([
     readFile(new URL('.node-version', root), 'utf8'),
     readFile(new URL('.swift-version', root), 'utf8'),
     readFile(new URL('.powershell-version', root), 'utf8'),
     readFile(new URL('package.json', root), 'utf8'),
-    readFile(new URL('.github/workflows/quality.yml', root), 'utf8')
+    readFile(new URL('.github/workflows/quality.yml', root), 'utf8'),
+    readFile(new URL('native/windows/ipp-printer-discovery.cpp', root), 'utf8')
   ]);
   const packageJson = JSON.parse(packageText);
 
@@ -21,6 +22,8 @@ test('Printing package and CI runtime selector use Node.js 26.14.0 LTS', async (
   assert.match(packageJson.scripts['build:windows-discovery'], /^pwsh /);
   const windowsBuildScript = await readFile(new URL('tools/build-windows-printer-discovery.ps1', root), 'utf8');
   assert.match(windowsBuildScript, /\/std:c\+\+20/);
+  assert.equal((windowsNative.match(/DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&/g) ?? []).length, 2);
+  assert.doesNotMatch(windowsNative, /DeviceWatcherStoppedEventArgs/);
   assert.doesNotMatch(windowsBuildScript, /\/std:c\+\+17/);
   assert.match(workflow, /node-version-file:\s*\.node-version/);
   assert.match(workflow, /runs-on: \[self-hosted, macOS, ARM64, brightdesk-printing-ci\]/);
