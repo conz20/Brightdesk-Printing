@@ -80,7 +80,7 @@ The package root is exported through `index.mjs` and includes TypeScript declara
 
 ## Development
 
-Requirements: Node.js **26.14.0 LTS**.
+Requirements: Node.js **26.14.0 LTS** for the shared adapter and tests; Swift **6.4.3** for the macOS Bonjour helper; PowerShell **7.7.0** and Visual Studio C++ Build Tools/Windows SDK for the Windows helper. The exact native toolchain selectors are `.swift-version` and `.powershell-version`.
 
 Run the test suite:
 
