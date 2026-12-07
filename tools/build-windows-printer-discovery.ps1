@@ -15,7 +15,9 @@ $Source = Join-Path $NativeDir "ipp-printer-discovery.cpp"
 $Output = Join-Path $NativeDir "brightdesk-ipp-discovery.exe"
 $Object = Join-Path $NativeDir "ipp-printer-discovery.obj"
 
-& $Compiler.Source /nologo /std:c++17 /EHsc /O2 /W4 /DUNICODE /D_UNICODE "/Fo:$Object" "/Fe:$Output" $Source /link dnsapi.lib windowsapp.lib winspool.lib
+# C++/WinRT on current MSVC must use C++20; C++17 selects the deprecated /await coroutine path.
+
+& $Compiler.Source /nologo /std:c++20 /EHsc /O2 /W4 /DUNICODE /D_UNICODE "/Fo:$Object" "/Fe:$Output" $Source /link dnsapi.lib windowsapp.lib winspool.lib
 if ($LASTEXITCODE -ne 0) {
     throw "The Windows native printer discovery and WSD pairing helper did not compile (exit code $LASTEXITCODE)."
 }
