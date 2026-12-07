@@ -26,9 +26,8 @@ test('Printing package and CI runtime selector use Node.js 26.14.0 LTS', async (
   assert.doesNotMatch(windowsNative, /DeviceWatcherStoppedEventArgs/);
   assert.doesNotMatch(windowsBuildScript, /\/std:c\+\+17/);
   assert.match(workflow, /node-version-file:\s*\.node-version/);
-  assert.match(workflow, /runs-on: \[self-hosted, macOS, ARM64, brightdesk-printing-ci\]/);
-  assert.match(
-    workflow,
-    /github\.event\.pull_request\.head\.sha == '1521cbfeb10ce2b07b8843b93df5ca6fd5ff8a30'/
-  );
+  assert.match(workflow, /runs-on:\s*ubuntu-latest/);
+  assert.match(workflow, /Run adapter and contract test suite/);
+  assert.doesNotMatch(workflow, /self-hosted|macos-latest|windows-latest/i);
+  assert.doesNotMatch(workflow, /build:macos-discovery|build:windows-discovery/);
 });
