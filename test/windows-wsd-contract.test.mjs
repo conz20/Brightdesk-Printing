@@ -188,7 +188,7 @@ test("freezes DNS-SD results before delayed resolve callbacks can update status"
 test("uses IInspectable for the DeviceWatcher.Stopped event arguments", () => {
   assert.match(
     nativeHelper,
-    /watcher\\.Stopped\\(\\s*\\[state\\]\\(DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&\\)/,
+    /watcher\.Stopped\(\s*\[state\]\(DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&\)/,
   );
   assert.doesNotMatch(nativeHelper, /DeviceWatcherStoppedEventArgs/);
 });
