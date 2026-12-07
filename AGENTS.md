@@ -8,16 +8,18 @@ The exact customer product list is Pages, Sheets, Decks, Notes, Database, Forms,
 
 ## Toolchains
 
-Brightdesk-wide stable baselines checked against official upstream releases on 3 December 2026:
+Brightdesk-wide stable baselines checked against official upstream releases on 7 December 2026:
 
 - Node.js **26.14.0 LTS**
 - Rust **1.100.1 stable**
-- Electron **45.6.0 stable**
+- Electron **45.6.1 stable**
 - electron-builder **26.18.1**
+- Swift **6.4.3 stable**
+- PowerShell **7.7.0 stable**
 
 Use only the tools this repository actually needs. Printing uses Node.js for the shared adapter, tests and helper orchestration, plus the platform-native toolchains required to build each helper: Swift/Xcode on macOS and Visual Studio C++ Build Tools/Windows SDK on Windows. It does not use Rust or electron-builder. Do not add unrelated tools solely to match the wider portfolio.
 
-Keep `.node-version`, `package.json`, tests and the quality workflow aligned to Node.js 26.14.0. Before future updates, verify the latest official stable upstream release. Use stable versions only; exclude Alpha, Beta, Release Candidate, Nightly and other prereleases. Update affected selectors, metadata, tests, build scripts, CI and documentation together. Do not downgrade or introduce compatibility workarounds that contradict the approved baseline.
+Keep `.node-version`, `package.json`, `.swift-version`, `.powershell-version`, tests and the quality workflow aligned to Node.js 26.14.0, Swift 6.4.3 and PowerShell 7.7.0. Before future updates, verify the latest official stable upstream release. Use stable versions only; exclude Alpha, Beta, Release Candidate, Nightly and other prereleases. Update affected selectors, metadata, tests, build scripts, CI and documentation together. Do not downgrade or introduce compatibility workarounds that contradict the approved baseline.
 
 ## Printing architecture
 
