@@ -16,42 +16,24 @@ concurrency:
 
 jobs:
   test:
-    name: Node.js and macOS native tests
-    runs-on: [self-hosted, macOS, ARM64, brightdesk-printing-ci]
+    name: Node.js adapter and contract tests
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Set up Node.js
+      - name: Set up Node.js 26.14.0
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
+          package-manager-cache: false
 
-      - name: Build native macOS Bonjour discovery helper
-        run: npm run build:macos-discovery
-
-      - name: Run test suite
+      - name: Run adapter and contract test suite
         run: npm test
 
-  windows:
-    # One-off user-approved hosted build. A new SHA needs fresh cost approval.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.sha == '1521cbfeb10ce2b07b8843b93df5ca6fd5ff8a30'
-    name: Windows native helper build and tests
-    runs-on: windows-latest
-    timeout-minutes: 5
-    steps:
-      - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-
-      - name: Run test suite
-        run: npm test
-
-      - name: Build and smoke-test Windows native printer helper
-        shell: pwsh
-        run: npm run build:windows-discovery
+# Native macOS, Windows and Linux helper builds are verified by the public
+# Brightdesk-Assets hosted-runner validation workflow. This private workflow
+# uses GitHub-hosted Ubuntu only and has no self-hosted Mac or runner dependency.
