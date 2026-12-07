@@ -5,15 +5,20 @@ import { readFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 
 test('Printing package and CI runtime selector use Node.js 26.14.0 LTS', async () => {
-  const [nodeVersion, packageText, workflow] = await Promise.all([
+  const [nodeVersion, swiftVersion, powershellVersion, packageText, workflow] = await Promise.all([
     readFile(new URL('.node-version', root), 'utf8'),
+    readFile(new URL('.swift-version', root), 'utf8'),
+    readFile(new URL('.powershell-version', root), 'utf8'),
     readFile(new URL('package.json', root), 'utf8'),
     readFile(new URL('.github/workflows/quality.yml', root), 'utf8')
   ]);
   const packageJson = JSON.parse(packageText);
 
   assert.equal(nodeVersion.trim(), '26.14.0');
+  assert.equal(swiftVersion.trim(), '6.4.3');
+  assert.equal(powershellVersion.trim(), '7.7.0');
   assert.equal(packageJson.engines.node, '26.14.0');
+  assert.match(packageJson.scripts['build:windows-discovery'], /^pwsh /);
   assert.match(workflow, /node-version-file:\s*\.node-version/);
   assert.match(workflow, /runs-on: \[self-hosted, macOS, ARM64, brightdesk-printing-ci\]/);
   assert.match(
