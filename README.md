@@ -144,16 +144,10 @@ See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md)
 - [GNOME: Set up a local printer](https://help.gnome.org/gnome-help/printing-setup.html)
 - [KDE: Print Manager](https://github.com/KDE/print-manager)
 
-## Local macOS CI runner
+## CI and platform validation
 
-This private repository uses its dedicated Apple Silicon Mac runner to avoid relying on paid hosted runners.
+Routine quality checks run on a **GitHub-hosted Ubuntu runner** with Node.js **26.14.0 LTS**. The workflow runs the shared adapter and contract test suite and does not require a personal Apple Silicon Mac, a self-hosted runner, or paid macOS compute.
 
-The one-time setup script is:
+The macOS Bonjour helper and Windows WinDNS/WSD helper are platform-specific native components. Their source and build instructions are kept in this repository, but the routine Ubuntu workflow does not compile either native helper. Do not treat the adapter test pass as proof of native helper builds, printer discovery, pairing, packaging, or physical-printer compatibility. Those acceptance checks must be run on the relevant GitHub-hosted platform before claiming support.
 
-`tools/runner-setup/macos/Start-Brightdesk-Printing-Mac-Runner.sh`
-
-It verifies a pinned GitHub Actions runner archive, obtains a short-lived registration token through the GitHub CLI, registers the runner for this repository only, and starts it in the background. It requires an Apple Silicon Mac and an authenticated `gh` CLI session for `conz20`.
-
-## Development runtime
-
-Brightdesk Printing uses Node.js **26.14.0 LTS** for local validation and its repository-scoped quality workflow. The `.node-version` selector and `package.json` engine requirement are kept identical. Routine CI builds and tests the macOS Bonjour helper on the dedicated repository-scoped Apple Silicon self-hosted runner, avoiding paid hosted macOS minutes. The separate Windows job remains limited to its previously approved historical commit; it does not run for this Node.js update. No new hosted Windows or macOS runner usage is authorised by this change.
+The old repository-specific Mac runner registration procedure is no longer part of the supported CI path. No local runner needs to be installed or left running for routine Brightdesk Printing validation.
