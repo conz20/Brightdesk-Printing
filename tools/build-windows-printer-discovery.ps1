@@ -3,6 +3,7 @@ $ErrorActionPreference = "Stop"
 if ($env:OS -ne "Windows_NT") {
     throw "The native Windows printer discovery helper must be built on Windows."
 }
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:windows-host-confirmed"
 
 $ProgramFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
 $VsWhere = Join-Path $ProgramFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -14,11 +15,13 @@ $VsInstallPath = (& $VsWhere -latest -products '*' -requires Microsoft.VisualStu
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($VsInstallPath)) {
     throw "Visual Studio C++ Build Tools (x64) were not found. Install the free C++ desktop workload and Windows SDK."
 }
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:visual-studio-installation-found"
 
 $DeveloperCommand = Join-Path $VsInstallPath 'Common7\Tools\VsDevCmd.bat'
 if (-not (Test-Path -LiteralPath $DeveloperCommand)) {
     throw "Visual Studio's VsDevCmd.bat was not found in the selected installation."
 }
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:developer-command-found"
 
 # A self-hosted runner runs as a Windows service, not in an interactive
 # Developer PowerShell. Load the official x64 developer environment explicitly.
@@ -42,6 +45,7 @@ foreach ($Line in $EnvironmentOutput) {
 if ($env:VSCMD_ARG_HOST_ARCH -ne "x64" -or $env:VSCMD_ARG_TGT_ARCH -ne "x64") {
     throw "Visual Studio did not initialize the required x64-hosted, x64-target compiler environment."
 }
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:developer-environment-activated"
 
 function Normalize-PathForComparison([string]$Path) {
     $Candidate = $Path.Trim().Trim('"')
@@ -75,6 +79,7 @@ $ActualLinkerPath = Normalize-PathForComparison $Linker.Source
 if ($ActualLinkerPath -ne $ExpectedLinkerPath) {
     throw "The selected x64 MSVC linker is not the linker on PATH: expected $ExpectedLinkerPath, found $ActualLinkerPath."
 }
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:msvc-x64-tools-verified"
 
 if ([string]::IsNullOrWhiteSpace($env:WindowsSdkDir) -or [string]::IsNullOrWhiteSpace($env:WindowsSDKVersion)) {
     throw "The Visual Studio environment did not select a Windows SDK."
@@ -118,6 +123,7 @@ foreach ($Library in @('dnsapi.lib', 'windowsapp.lib', 'winspool.lib')) {
         throw "The selected Windows SDK is missing $Library."
     }
 }
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:windows-sdk-verified"
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $NativeDir = Join-Path $RepoRoot "native\windows"
@@ -144,15 +150,19 @@ try {
         'windowsapp.lib',
         'winspool.lib'
     )
+    Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:native-compile-started"
     & $Compiler.Source @CompilerArguments
     if ($LASTEXITCODE -ne 0) {
         throw "The Windows native printer discovery and WSD pairing helper did not compile (exit code $LASTEXITCODE)."
     }
+    Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:native-compile-passed"
 
+    Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:helper-smoke-started"
     & $Output --version
     if ($LASTEXITCODE -ne 0) {
         throw "The Windows printer discovery helper did not start successfully."
     }
+    Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:helper-smoke-passed"
 } finally {
     if (Test-Path -LiteralPath $TempDir) {
         Remove-Item -LiteralPath $TempDir -Recurse -Force -ErrorAction SilentlyContinue
