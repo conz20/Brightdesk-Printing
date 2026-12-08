@@ -36,4 +36,4 @@ jobs:
 
 # Native macOS, Windows and Linux helper builds are verified by the public
 # Brightdesk-Assets hosted-runner validation workflow. This private workflow
-# uses GitHub-hosted Ubuntu only and has no self-hosted Mac or runner dependency.
+# uses GitHub-hosted Ubuntu only and does not rely on a personal Mac.
