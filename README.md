@@ -72,7 +72,7 @@ The adapter exposes `openPrinterSettings()` as an explicit, user-invoked setup a
 
 Opening settings does not mean a printer was added. The product must wait for the user to return, then refresh `listPrinters()`.
 
-**Compatibility boundaries:** broader USB and vendor-specific discovery depend on operating-system and distribution support; deeper capability reporting varies by driver and print system. Platform-native helper builds and smoke tests must be verified on their own operating systems before native support is claimed. Physical-printer spot checks are optional and do not block normal software acceptance. The shared capability report is a safe common subset, not a promise that every printer or driver exposes every setting.
+**Compatibility boundaries:** broader USB and vendor-specific discovery depend on operating-system and distribution support; deeper capability reporting varies by driver and print system. Platform-native helper builds and smoke tests must be verified on their own operating systems before native support is claimed. Physical-printer spot checks are optional extended compatibility evidence and do not block normal software acceptance. The shared capability report is a safe common subset, not a promise that every printer or driver exposes every setting.
 
 ## Package interface
 
