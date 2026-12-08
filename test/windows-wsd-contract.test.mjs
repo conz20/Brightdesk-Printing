@@ -6,11 +6,11 @@ import { fileURLToPath } from "node:url";
 const nativeHelperPath = fileURLToPath(
   new URL("../native/windows/ipp-printer-discovery.cpp", import.meta.url),
 );
-const nativeHelper = await readFile(nativeHelperPath, "utf8");
+const nativeHelper = (await readFile(nativeHelperPath, "utf8")).replace(/\r\n/g, "\n");
 const buildScriptPath = fileURLToPath(
   new URL("../tools/build-windows-printer-discovery.ps1", import.meta.url),
 );
-const buildScript = await readFile(buildScriptPath, "utf8");
+const buildScript = (await readFile(buildScriptPath, "utf8")).replace(/\r\n/g, "\n");
 
 test("reads the Windows AEP printer category as a boxed String array", () => {
   assert.match(nativeHelper, /PropertyType::StringArray/);
