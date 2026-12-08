@@ -1,10 +1,25 @@
 import { execFile } from "node:child_process";
+import { createHmac, randomBytes } from "node:crypto";
+import { isIP } from "node:net";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { PrintingError } from "./printing-error.mjs";
 
 const execFileAsync = promisify(execFile);
+// Never expose a predictable digest of a low-entropy local network address.
+// IDs remain stable within this process and rotate when the process restarts.
+const DISCOVERY_ID_KEY = randomBytes(32);
+const WSD_DEVICE_ID_BY_PUBLIC_ID = new Map();
 const SUPPORTED_PLATFORMS = new Set(["darwin", "linux", "win32"]);
+const MAX_PUBLIC_PRINTER_TEXT_LENGTH = 512;
+
+function normalizePublicDiscoveryDisplayName(value, fallback = "WSD printer") {
+  if (typeof value !== "string") return fallback;
+  return value
+    .replace(/\s+/gu, " ")
+    .trim()
+    .slice(0, MAX_PUBLIC_PRINTER_TEXT_LENGTH) || fallback;
+}
 const MACOS_BONJOUR_HELPER = fileURLToPath(
   new URL("../native/macos/brightdesk-ipp-discovery", import.meta.url),
 );
@@ -13,7 +28,7 @@ const WINDOWS_BONJOUR_HELPER = fileURLToPath(
 );
 
 function hasUnsafePrinterText(value) {
-  return /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u.test(value);
+  return /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value);
 }
 
 function decodeBase64Url(value) {
@@ -26,8 +41,9 @@ function decodeBase64Url(value) {
   } catch {
     return null;
   }
-  // Device IDs and display names are untrusted discovery data. Reject control
-  // characters to prevent malformed identities and UI/log line injection.
+  // Device IDs and display names are untrusted discovery data. Reject Unicode
+  // control, format and line-separator characters to prevent identity spoofing,
+  // invisible names and UI/log line injection.
   if (text.length === 0 || hasUnsafePrinterText(text)) return null;
   return text;
 }
@@ -39,11 +55,16 @@ function normalizeWindowsWsdService(line) {
   }
 
   const deviceId = decodeBase64Url(encodedId);
-  const displayName = decodeBase64Url(encodedName);
-  if (!deviceId || !displayName) return null;
+  const decodedDisplayName = decodeBase64Url(encodedName);
+  if (!deviceId || !decodedDisplayName) return null;
+
+  // The raw device ID stays private and unchanged; only the product-facing label is normalized.
+  const displayName = normalizePublicDiscoveryDisplayName(decodedDisplayName);
+  const id = createOpaquePrinterId("wsd", deviceId);
+  rememberWsdDeviceId(id, deviceId);
 
   return {
-    id: `wsd:${encodedId}`,
+    id,
     displayName,
     source: "windows-wsd",
     protocol: "wsd",
@@ -52,6 +73,23 @@ function normalizeWindowsWsdService(line) {
     isPaired: isPaired === "1",
     canPrint: false,
   };
+}
+
+function createOpaquePrinterId(namespace, value) {
+  const scopedValue = `${namespace}\\0${value}`;
+  return `${namespace}:${createHmac("sha256", DISCOVERY_ID_KEY).update(scopedValue, "utf8").digest("hex")}`;
+}
+
+function rememberWsdDeviceId(publicId, deviceId) {
+  // Keep selections usable across independent Suite windows and refreshes,
+  // while bounding memory and never exposing the underlying Windows ID.
+  WSD_DEVICE_ID_BY_PUBLIC_ID.delete(publicId);
+  WSD_DEVICE_ID_BY_PUBLIC_ID.set(publicId, deviceId);
+  while (WSD_DEVICE_ID_BY_PUBLIC_ID.size > 4096) {
+    const oldestId = WSD_DEVICE_ID_BY_PUBLIC_ID.keys().next().value;
+    if (oldestId === undefined) break;
+    WSD_DEVICE_ID_BY_PUBLIC_ID.delete(oldestId);
+  }
 }
 
 function normalizePrinterService(uri) {
@@ -78,22 +116,25 @@ function normalizePrinterService(uri) {
   const authority = authorityMatch?.[1] ?? parsed.hostname;
   if (authority.includes("@") || parsed.username || parsed.password) return null;
 
-  let displayName;
-  try {
-    const decodedAuthority = decodeURIComponent(authority);
-    if (hasUnsafePrinterText(decodedAuthority)) return null;
-    displayName = decodedAuthority
-      .replace(/\.local\.?$/i, "")
-      .replaceAll("-", " ")
-      .trim();
-  } catch {
-    displayName = parsed.hostname;
+  let displayName = "Network printer";
+  const hostWithoutBrackets = parsed.hostname.replace(/^\[|\]$/g, "");
+  const displayHost = hostWithoutBrackets.replace(/\.local\.?$/i, "");
+  if (isIP(displayHost) === 0) {
+    try {
+      const decodedAuthority = decodeURIComponent(authority);
+      if (hasUnsafePrinterText(decodedAuthority)) return null;
+      displayName = decodedAuthority
+        .replace(/\.local\.?$/i, "")
+        .replaceAll("-", " ")
+        .trim() || "Network printer";
+    } catch {
+      // Keep a generic label rather than exposing an address or malformed host.
+    }
   }
 
   return {
-    id: normalizedURI,
-    displayName: displayName || "Network printer",
-    uri: normalizedURI,
+    id: createOpaquePrinterId("dns-sd", normalizedURI),
+    displayName: normalizePublicDiscoveryDisplayName(displayName, "Network printer"),
     source: "dns-sd",
     availability: "discovered",
     canPrint: false,
@@ -146,6 +187,7 @@ export async function discoverNetworkPrinterServices({
 
   const { command, args } = getDiscoveryCommand(platform);
   let result;
+  let partialFailure = null;
   try {
     result = await runCommand(command, args, {
       // The Windows helper's browse, WSD watcher and resolve cleanup waits can
@@ -198,10 +240,32 @@ export async function discoverNetworkPrinterServices({
       );
     }
 
-    // ippfind may exit 1 when one service type has no matches. Keep results
-    // already returned for the other service types rather than discarding them.
-    if (platform === "linux" && cause?.code === 1) {
+    if (platform === "darwin" && String(cause?.stderr ?? "").includes("BONJOUR_RESOLVE_TIMEOUT")) {
+      throw new PrintingError(
+        "PRINTER_DISCOVERY_TIMEOUT",
+        "Some advertised printers did not finish responding to Bonjour discovery. Search again in a moment.",
+        { cause },
+      );
+    }
+
+    // execFile marks a child terminated by its configured timeout as killed
+    // with SIGTERM. Report that separately so Linux callers can offer a retry.
+    if (platform === "linux" && (cause?.code === "ETIMEDOUT" ||
+        (cause?.killed === true && cause?.signal === "SIGTERM"))) {
+      throw new PrintingError(
+        "PRINTER_DISCOVERY_TIMEOUT",
+        "Linux did not finish searching for network printers. Search again in a moment.",
+        { cause },
+      );
+    }
+
+    // ippfind exits 2 when any browse or service-resolution operation fails.
+    // It can already have written other successfully resolved printer URIs to
+    // stdout. Keep those records, but only treat the search as useful when at
+    // least one URI passes the normal validation below.
+    if (platform === "linux" && (cause?.code === 1 || cause?.code === 2)) {
       result = { stdout: cause.stdout ?? "" };
+      if (cause.code === 2) partialFailure = cause;
     } else {
       throw new PrintingError(
         "PRINTER_DISCOVERY_FAILED",
@@ -219,7 +283,16 @@ export async function discoverNetworkPrinterServices({
     if (printer) discovered.set(printer.id, printer);
   }
 
-  return [...discovered.values()];
+  const printers = [...discovered.values()];
+  if (partialFailure && printers.length === 0) {
+    throw new PrintingError(
+      "PRINTER_DISCOVERY_FAILED",
+      "Network printer discovery could not be completed.",
+      { cause: partialFailure },
+    );
+  }
+
+  return printers;
 }
 
 
@@ -238,10 +311,11 @@ export async function pairDiscoveredWsdPrinter(printer, {
     throw new PrintingError("INVALID_PRINTER_SELECTION", "Select a WSD printer discovered by Brightdesk before pairing.");
   }
 
-  const encodedId = printer.id.slice(4);
-  if (!decodeBase64Url(encodedId)) {
-    throw new PrintingError("INVALID_PRINTER_SELECTION", "The selected WSD printer reference is invalid.");
+  const deviceId = WSD_DEVICE_ID_BY_PUBLIC_ID.get(printer.id);
+  if (!deviceId) {
+    throw new PrintingError("INVALID_PRINTER_SELECTION", "The selected WSD printer reference is invalid or has expired. Search again and select the printer.");
   }
+  const encodedId = Buffer.from(deviceId, "utf8").toString("base64url");
 
   let result;
   try {
