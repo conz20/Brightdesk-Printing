@@ -226,6 +226,11 @@ test("initialises the x64 Visual Studio compiler environment for Windows service
   assert.doesNotMatch(buildScript, /Run this script from a Visual Studio Developer PowerShell/);
 });
 
+test("passes the Windows executable output path as one MSVC /Fe argument", () => {
+  assert.match(buildScript, /["']\/Fe:\$Output["']/);
+  assert.doesNotMatch(buildScript, /["']\/Fe:["']\s*,\s*\$Output/);
+});
+
 test("stores temporary Windows compiler objects outside the packaged helper source tree", () => {
   assert.match(buildScript, /\$TempDir\s*=\s*Join-Path/);
   assert.match(buildScript, /\$Object\s*=\s*Join-Path\s+\$TempDir/);
