@@ -88,30 +88,43 @@ $SdkVersion = $env:WindowsSDKVersion.TrimEnd('\')
 $SdkInclude = Join-Path $env:WindowsSdkDir "Include\$SdkVersion"
 $SdkLibraries = Join-Path $env:WindowsSdkDir "Lib\$SdkVersion\um\x64"
 
-$IncludeSearchPaths = @(
+$RequiredSdkIncludePaths = @(
+    Join-Path $SdkInclude "shared",
+    Join-Path $SdkInclude "um",
+    Join-Path $SdkInclude "ucrt",
+    Join-Path $SdkInclude "cppwinrt"
+)
+foreach ($RequiredPath in $RequiredSdkIncludePaths) {
+    if (-not (Test-Path -LiteralPath $RequiredPath -PathType Container)) {
+        throw "The selected Windows SDK is missing a required include directory."
+    }
+}
+
+# Use the SDK selected by VsDevCmd explicitly. This keeps the compiler on the
+# same x64 SDK version even when INCLUDE omits one of its standard directories.
+$ExistingIncludePaths = @(
     $env:INCLUDE -split ";" |
         Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
         ForEach-Object { Normalize-PathForComparison $_ }
 )
-$RequiredSdkIncludePaths = @(
-    Normalize-PathForComparison (Join-Path $SdkInclude "um"),
-    Normalize-PathForComparison (Join-Path $SdkInclude "cppwinrt")
-)
-foreach ($RequiredPath in $RequiredSdkIncludePaths) {
-    if ($IncludeSearchPaths -notcontains $RequiredPath) {
-        throw "The selected Windows SDK include directory is not in the compiler search path: $RequiredPath"
-    }
+$env:INCLUDE = (@(
+    $RequiredSdkIncludePaths | ForEach-Object { Normalize-PathForComparison $_ }
+) + $ExistingIncludePaths | Select-Object -Unique) -join ";"
+
+if (-not (Test-Path -LiteralPath $SdkLibraries -PathType Container)) {
+    throw "The selected x64 Windows SDK library directory is missing."
 }
 
-$LibrarySearchPaths = @(
+# Prepend the selected x64 SDK libraries after verifying that the required
+# import libraries exist below. Do not rely on an incomplete ambient LIB value.
+$ExistingLibraryPaths = @(
     $env:LIB -split ";" |
         Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
         ForEach-Object { Normalize-PathForComparison $_ }
 )
-$ExpectedSdkLibraryPath = Normalize-PathForComparison $SdkLibraries
-if ($LibrarySearchPaths -notcontains $ExpectedSdkLibraryPath) {
-    throw "The selected x64 Windows SDK library directory is not in the linker search path: $ExpectedSdkLibraryPath"
-}
+$env:LIB = (@(
+    Normalize-PathForComparison $SdkLibraries
+) + $ExistingLibraryPaths | Select-Object -Unique) -join ";"
 
 foreach ($Header in @('um\Windows.h', 'cppwinrt\winrt\Windows.Foundation.h')) {
     if (-not (Test-Path -LiteralPath (Join-Path $SdkInclude $Header))) {
