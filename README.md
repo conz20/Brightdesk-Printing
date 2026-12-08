@@ -96,7 +96,7 @@ npm run test:virtual-printer
 
 These tests exercise configured-queue listing, capability reporting, print submission and failure handling with an in-memory virtual queue. They do not require or claim access to physical printer hardware. See [hardware-free printer testing](docs/virtual-printer-testing.md) for the exact coverage and limits.
 
-For a Windows product build, compile the combined WinDNS and WSD printer discovery helper from a Visual Studio Developer PowerShell with the Windows SDK and C++/WinRT headers:
+For a Windows product build, compile the combined WinDNS and WSD printer discovery helper on Windows with the Visual Studio C++ Build Tools and Windows SDK. The build script locates and initializes the selected x64 toolchain:
 
 ```sh
 npm run build:windows-discovery
@@ -148,6 +148,6 @@ See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md)
 
 Routine quality checks run on a **GitHub-hosted Ubuntu runner** with Node.js **26.14.0 LTS**. The workflow runs the shared adapter and contract test suite and does not require a personal Apple Silicon Mac, a self-hosted runner, or paid macOS compute.
 
-The macOS Bonjour helper and Windows WinDNS/WSD helper are platform-specific native components. Their source and build instructions are kept in this repository, but the routine Ubuntu workflow does not compile either native helper. Do not treat the adapter test pass as proof of native helper builds, printer discovery, pairing, packaging, or physical-printer compatibility. Those acceptance checks must be run on the relevant GitHub-hosted platform before claiming support.
+The macOS Bonjour helper and Windows WinDNS/WSD helper are platform-specific native components. Their source and build instructions are kept in this repository, but the routine Ubuntu workflow does not compile either native helper. Do not treat the adapter test pass as proof of native helper builds, printer discovery, pairing, packaging, or physical-printer compatibility. Where separately approved, the Brightdesk-Assets validation workflow runs native checks on the exact revision using GitHub-hosted platform runners. The private Printing workflow itself does not trigger or prove those platform checks.
 
 The old repository-specific Mac runner registration procedure is no longer part of the supported CI path. No local runner needs to be installed or left running for routine Brightdesk Printing validation.
