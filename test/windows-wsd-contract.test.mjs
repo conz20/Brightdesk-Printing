@@ -243,6 +243,17 @@ test("emits private-safe Windows build-stage markers for diagnostics", () => {
   }
 });
 
+test("adds the selected Windows SDK include and x64 library paths after validating them", () => {
+  assert.match(buildScript, /Join-Path \$SdkInclude "shared"/);
+  assert.match(buildScript, /Join-Path \$SdkInclude "um"/);
+  assert.match(buildScript, /Join-Path \$SdkInclude "ucrt"/);
+  assert.match(buildScript, /Join-Path \$SdkInclude "cppwinrt"/);
+  assert.match(buildScript, /Test-Path -LiteralPath \$RequiredPath -PathType Container/);
+  assert.match(buildScript, /\$env:INCLUDE =/);
+  assert.match(buildScript, /\$env:LIB =/);
+  assert.match(buildScript, /Normalize-PathForComparison \$SdkLibraries/);
+});
+
 test("passes the Windows executable output path as one MSVC /Fe argument", () => {
   assert.match(buildScript, /["']\/Fe:\$Output["']/);
   assert.ok(!buildScript.includes('`"/Fe:$Output"'));
