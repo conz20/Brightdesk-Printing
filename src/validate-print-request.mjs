@@ -97,7 +97,8 @@ export function normalizePrintRequest(input) {
     if (typeof input.printerName !== "string" || input.printerName.trim() === "") {
       invalid("printerName must be a non-empty system printer name.");
     }
-    printerName = input.printerName.trim();
+    // A system queue name is an opaque OS key; validate emptiness but never rewrite it.
+    printerName = input.printerName;
   }
 
   let pageSize;
