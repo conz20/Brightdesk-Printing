@@ -90,15 +90,16 @@ $SdkLibraries = Join-Path $env:WindowsSdkDir "Lib\$SdkVersion\um\x64"
 Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:windows-sdk-locations-resolved"
 
 $RequiredSdkIncludePaths = @(
-    Join-Path $SdkInclude "shared",
-    Join-Path $SdkInclude "um",
-    Join-Path $SdkInclude "ucrt",
-    Join-Path $SdkInclude "cppwinrt"
+    (Join-Path $SdkInclude "shared")
+    (Join-Path $SdkInclude "um")
+    (Join-Path $SdkInclude "ucrt")
+    (Join-Path $SdkInclude "cppwinrt")
 )
 foreach ($RequiredPath in $RequiredSdkIncludePaths) {
     if (-not (Test-Path -LiteralPath $RequiredPath -PathType Container)) {
         throw "The selected Windows SDK is missing a required include directory."
     }
+    Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:windows-sdk-include-dir-verified"
 }
 
 # Use the SDK selected by VsDevCmd explicitly. This keeps the compiler on the
