@@ -226,6 +226,23 @@ test("initialises the x64 Visual Studio compiler environment for Windows service
   assert.doesNotMatch(buildScript, /Run this script from a Visual Studio Developer PowerShell/);
 });
 
+test("emits private-safe Windows build-stage markers for diagnostics", () => {
+  for (const stage of [
+    "windows-host-confirmed",
+    "visual-studio-installation-found",
+    "developer-command-found",
+    "developer-environment-activated",
+    "msvc-x64-tools-verified",
+    "windows-sdk-verified",
+    "native-compile-started",
+    "native-compile-passed",
+    "helper-smoke-started",
+    "helper-smoke-passed",
+  ]) {
+    assert.ok(buildScript.includes(`BRIGHTDESK_PRINTING_BUILD_STAGE:${stage}`));
+  }
+});
+
 test("passes the Windows executable output path as one MSVC /Fe argument", () => {
   assert.match(buildScript, /["']\/Fe:\$Output["']/);
   assert.ok(!buildScript.includes('`"/Fe:$Output"'));
