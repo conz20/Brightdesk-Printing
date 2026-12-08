@@ -34,8 +34,8 @@ test('Printing package and CI runtime selector use Node.js 26.14.0 LTS', async (
 
 test('routine CI and repository guidance do not require a self-hosted Mac runner', async () => {
   const [readme, workflowFiles] = await Promise.all([
-    readFile(new URL('../README.md', root), 'utf8'),
-    readFile(new URL('../.github/workflows/quality.yml', root), 'utf8')
+    readFile(new URL('README.md', root), 'utf8'),
+    readFile(new URL('.github/workflows/quality.yml', root), 'utf8')
   ]);
   assert.match(readme, /Routine quality checks run on a \*{0,2}GitHub-hosted Ubuntu runner\*{0,2}/);
   assert.doesNotMatch(readme, /self-hosted|Local macOS CI runner|Start-Brightdesk-Printing-Mac-Runner/);
