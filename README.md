@@ -146,7 +146,7 @@ See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md)
 
 ## CI and platform validation
 
-Routine quality checks run on a **GitHub-hosted Ubuntu runner** with Node.js **26.14.0 LTS**. The workflow runs the shared adapter and contract test suite and does not require a personal Apple Silicon Mac, a self-hosted runner, or paid macOS compute.
+Routine quality checks run on a **GitHub-hosted Ubuntu runner** with Node.js **26.14.0 LTS**. The workflow runs the shared adapter and contract test suite and does not require a personal Apple Silicon Mac, a privately managed runner, or paid macOS compute.
 
 The macOS Bonjour helper and Windows WinDNS/WSD helper are platform-specific native components. Their source and build instructions are kept in this repository, but the routine Ubuntu workflow does not compile either native helper. Do not treat the adapter test pass as proof of native helper builds, printer discovery, pairing, packaging, or physical-printer compatibility. Where separately approved, the Brightdesk-Assets validation workflow runs native checks on the exact revision using GitHub-hosted platform runners. The private Printing workflow itself does not trigger or prove those platform checks.
 
