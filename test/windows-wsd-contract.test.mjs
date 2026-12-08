@@ -228,6 +228,7 @@ test("initialises the x64 Visual Studio compiler environment for Windows service
 
 test("passes the Windows executable output path as one MSVC /Fe argument", () => {
   assert.match(buildScript, /["']\/Fe:\$Output["']/);
+  assert.ok(!buildScript.includes('`"/Fe:$Output"'));
   assert.doesNotMatch(buildScript, /["']\/Fe:["']\s*,\s*\$Output/);
 });
 
