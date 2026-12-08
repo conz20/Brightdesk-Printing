@@ -248,6 +248,14 @@ test("emits private-safe Windows build-stage markers for diagnostics", () => {
   }
 });
 
+test("builds each selected Windows SDK include path as an independent path expression", () => {
+  assert.match(buildScript, /\(Join-Path \$SdkInclude "shared"\)/);
+  assert.match(buildScript, /\(Join-Path \$SdkInclude "um"\)/);
+  assert.match(buildScript, /\(Join-Path \$SdkInclude "ucrt"\)/);
+  assert.match(buildScript, /\(Join-Path \$SdkInclude "cppwinrt"\)/);
+  assert.match(buildScript, /windows-sdk-include-dir-verified/);
+});
+
 test("adds the selected Windows SDK include and x64 library paths after validating them", () => {
   assert.match(buildScript, /Join-Path \$SdkInclude "shared"/);
   assert.match(buildScript, /Join-Path \$SdkInclude "um"/);
