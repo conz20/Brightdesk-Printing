@@ -229,3 +229,97 @@ The current engineering priority is **integration and truthful output**, not add
 ## 10. Toolchain integration gate
 
 The audited product manifests also show Brightdesk Notes and Brightdesk Lists still declaring Node.js **24.22.2**, while the other eight audited products declare **26.14.0**. This is a separate portfolio alignment item, but it must be resolved before the shared Printing adapter is copied, rebuilt or validated in those two products. Do not lower the shared adapter baseline to accommodate the older product pins; align the products through the approved compatible toolchain update process.
+
+
+## 11. Verification addendum — capabilities, states and accessibility
+
+This section makes the workspace proposal testable against the current adapter contract in PR #6. It does not claim that the product UI or ten integrations have been implemented.
+
+### 11.1 Platform capability matrix
+
+The adapter reports only a safe subset of data from the selected operating-system queue. The capability report's completeness value describes how many fields are known; it is not a printer-readiness or physical-print guarantee.
+
+| Capability field | Windows | macOS | Linux | UI rule |
+|---|---|---|---|---|
+| Colour | Windows DeviceCapabilities helper may report true or false | CUPS-supported options and safe queue metadata may report true or false | CUPS-supported options and safe queue metadata may report true or false | A null value is Unknown. Do not label it colour-capable or monochrome-only. |
+| Duplex support | DeviceCapabilities may report supported or unsupported; edge-binding modes are not currently identified | CUPS options may identify long-edge and/or short-edge; metadata alone may only identify support | CUPS options may identify long-edge and/or short-edge; metadata alone may only identify support | Show only confirmed modes. A known supported=true with modes=null is not proof of a particular binding direction. |
+| Paper sizes | Driver-reported paper-size labels | CUPS-supported media labels | CUPS-supported media labels | Show only confirmed sizes that can be mapped safely to the adapter's accepted standard paper-size values. Do not guess from similar labels. |
+| Resolution | Driver-reported DPI pairs | CUPS-supported DPI values | CUPS-supported DPI values | Optional advanced information; never imply a quality level the report does not contain. |
+| Maximum copies | Driver-reported maximum, when available | CUPS/Electron queue option, when available | CUPS/Electron queue option, when available | Enforce a reported maximum when known. When null, do not claim a device-specific maximum. |
+| Orientation | Not reported by the capability API | Not reported by the capability API | Not reported by the capability API | Portrait and landscape are request options, not discovered printer capabilities. Verify the rendered output and native dialog on each platform. |
+| Page ranges | Not reported by the capability API | Not reported; Electron's documented macOS limitation applies | Not reported by the capability API | Validate ranges against the current product preview. On macOS, do not send disjoint ranges when the installed Electron path only honours one range. |
+| Margins | Not reported by the capability API | Not reported by the capability API | Not reported by the capability API | The adapter accepts default, none, printable-area or custom pixel margins. Product rendering and native output parity must be tested; do not promise every driver honours custom margins identically. |
+
+If the CUPS utility or Windows helper is unavailable, unsupported or returns incomplete data, preserve unknown fields as null. On macOS and Linux, safe Electron/CUPS metadata may still provide partial colour or duplex information when the deeper CUPS query is unavailable. Never fill missing values with assumptions.
+
+### 11.2 Print request and control matrix
+
+| Workspace control | Current adapter request | Current contract limit | Presentation rule |
+|---|---|---|---|
+| Selected printer | Exact opaque system queue key | The key is checked against the live OS queue list immediately before submission | Display the sanitized display name, never rewrite the system key, and require a deliberate user selection. |
+| Copies | Whole number 1–999 | The OS may report a lower maximum; the request validator alone does not prove the printer can produce that many copies | Respect a reported maximum. Keep unknown device limits unknown and retain the native dialog as final confirmation. |
+| Orientation | Portrait or landscape | No printer-capability field | Preview must reflect the selected orientation before submission. |
+| Colour | Boolean | Actual support may be true, false or unknown | Do not advertise colour when unknown; preserve a clear way to use the native dialog's available controls. |
+| Duplex | Simplex, long-edge or short-edge | Windows currently reports only support, not edge modes; CUPS may report modes | Do not offer an unconfirmed edge mode. |
+| Paper size | A3, A4, A5, A6, Legal, Letter or Tabloid | Driver media labels may not map directly to these accepted values | Offer only an explicitly mapped size confirmed for the queue. |
+| Page range | One or more zero-based inclusive ranges | 1–100 ranges are accepted by validation; product code must also check the current page count | Show user-facing one-based page numbers, validate against the current preview, and account for platform limitations. |
+| Margins | Default, none, printable area or custom top/bottom/left/right pixel values | No printer capability field; custom values must be finite and non-negative | Product preview and final output must use the same page geometry. |
+| Print backgrounds | Boolean; defaults to false | No printer capability field | Show only when the product renderer can faithfully include the background in both preview and output. |
+| Collation, paper tray/source, pages per sheet, reverse order, comments/markup and print cancellation control | No current shared request field | Not part of the present adapter contract | Do not add these controls until the API, product renderer and platform behaviour are implemented and tested. |
+
+The adapter passes the print request to Electron with the system dialog visible (silent=false). The requested queue is not a guarantee of the final destination because the user can change it in the native dialog. Keep PDF export separate.
+
+### 11.3 Queue, preview and submission states
+
+| State or event | Required Brightdesk behaviour | Must not claim |
+|---|---|---|
+| No configured queues | Show an empty state, offer Open system printer settings and Refresh, and explain that a queue must be configured first | That a discovered network service is ready to print |
+| Network service discovered but not configured | Show it separately as Found / Setup required. Keep it non-printable until the OS exposes a configured queue. Windows WSD pairing requires an explicit user action followed by queue refresh | That discovery alone installed or paired a printer |
+| Queue status is missing or unknown | Display Unknown and preserve the OS-provided status value where available | That the queue is ready merely because it appears in the list |
+| Queue is reported unavailable/offline | Explain the OS-reported state, provide Refresh and Open system printer settings, and preserve the current document and settings | That Brightdesk can repair the driver, network or hardware automatically |
+| Discovery permission is required or denied | Explain which OS permission or setup action is needed and let the user initiate it | That permission was granted or discovery succeeded |
+| Discovery fails, times out or is unsupported | Show a recoverable status and the available system-settings route; keep configured queues distinct from discovery results | That an empty result proves no printer exists |
+| Preview is loading, stale or has a render error | Mark the preview state clearly. Invalidate it when the document version or print settings change and regenerate before submission | That a stale or incomplete preview matches the submitted output |
+| Requested page range is invalid for the current preview | Identify the invalid range, retain the user's other choices and require correction | That a request rejected by validation was submitted |
+| Selected queue disappears before submission | Handle PRINTER_NOT_FOUND, refresh the list and ask the user to choose again without silently selecting another queue | That the job was redirected to a different printer |
+| User closes/cancels the native print dialog | Keep the preview available and report that submission was not confirmed. The current shared error model has no dedicated cancellation result, so do not infer cancellation from a generic failure string | That a job was submitted or a page printed |
+| OS rejects or cannot accept the print request | Show a recoverable submission error, preserve the document and preview, and allow a deliberate retry after the user reviews the state | That the printer hardware failed unless the OS actually reported that fact |
+| OS accepts the request | Report that the job was submitted/accepted by the OS | That a physical page finished printing |
+
+A successful adapter result means only that the desktop runtime reported OS acceptance. It is not a completion receipt. The current adapter does not expose a physical-job completion monitor.
+
+### 11.4 Keyboard and accessibility requirements
+
+The workspace must be operable without a mouse and understandable without relying on colour, position or visual status alone.
+
+- File > Print must be reachable from the product menu and the standard platform shortcut: Ctrl+P on Windows/Linux and Cmd+P on macOS. The command opens the workspace; it never submits a job.
+- Every printer, settings, preview and navigation control must have a visible label and an accessible name. Associate validation and error messages with the relevant controls.
+- Use a predictable keyboard order: workspace heading/return action, printer selection and refresh/setup actions, supported settings, preview navigation/zoom, then Print and Cancel/Back. Shift+Tab must reverse the sequence.
+- Provide a clearly visible focus indicator. Keyboard focus must not be hidden behind the preview, thumbnails or settings panel.
+- Page navigation, printer refresh, preview loading/completion, stale-preview warnings and submission outcomes must be announced to assistive technology without forcing focus to jump unexpectedly.
+- Queue state must include text such as Available, Unavailable or Unknown; colour and icons may reinforce the message but must not carry it alone.
+- On return to the document, restore the prior editing selection and return focus to the command that opened Print where that command still exists.
+- The native operating-system print dialog remains responsible for its own platform accessibility behaviour; Brightdesk must not claim that the dialog has been verified without platform testing.
+
+Minimum acceptance tests for the implemented workspace:
+
+1. Open File > Print with the keyboard on Windows, macOS and Linux; verify that the dialog/workspace opens without submitting.
+2. Complete the printer/settings/preview/Print/Back workflow using only Tab, Shift+Tab, arrow keys, Enter and Escape where the control's native interaction supports them.
+3. Verify that each control has a meaningful accessible name and each validation error is programmatically associated with its control.
+4. Verify that screen-reader announcements occur for printer refresh, preview page changes, loading/error/stale states and submission results without unexpectedly moving focus.
+5. Verify visible focus, readable status text without colour alone, and usable layout at supported window sizes and display scaling.
+6. Verify that returning to the document restores the prior selection and usable keyboard focus.
+
+### 11.5 Issue #9 acceptance-criteria trace
+
+| Issue #9 criterion | Current evidence in this PR | Remaining gate |
+|---|---|---|
+| Written workspace and product-specific preview specification | Proposed workspace, ten-product audit and output responsibilities are documented | Owner review of the design before implementation |
+| Capability matrix mapped to adapter/platform support | Added in sections 11.1–11.2 using PR #6 types and implementation | Re-check against the exact adapter revision selected for product integration |
+| Empty/offline/discovery/permission/preview/submission states | Added in section 11.3 | Implement and test these states in the product shell |
+| Keyboard and accessibility requirements | Added in section 11.4 | Run automated and manual keyboard/screen-reader checks on supported platforms |
+| Ten-product integration checklist | Product-by-product audit and staged rollout are documented | Complete per-product bridge, preview provider and test evidence |
+| Automated preview/settings/selection/error tests | Test requirements are specified; this documentation PR does not implement product UI tests | Add product-level tests with each integration |
+| Adapter API changes separately justified | No adapter API change is proposed by this audit | Keep any future API expansion in a separately reviewed change |
+
+This addendum improves the design and test plan only. It does not change the adapter, product repositories, dependencies, repository settings, runners or release state, and it does not close issue #9.
