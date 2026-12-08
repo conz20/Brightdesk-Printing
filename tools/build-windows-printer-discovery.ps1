@@ -87,6 +87,7 @@ if ([string]::IsNullOrWhiteSpace($env:WindowsSdkDir) -or [string]::IsNullOrWhite
 $SdkVersion = $env:WindowsSDKVersion.TrimEnd('\')
 $SdkInclude = Join-Path $env:WindowsSdkDir "Include\$SdkVersion"
 $SdkLibraries = Join-Path $env:WindowsSdkDir "Lib\$SdkVersion\um\x64"
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:windows-sdk-locations-resolved"
 
 $RequiredSdkIncludePaths = @(
     Join-Path $SdkInclude "shared",
@@ -110,10 +111,12 @@ $ExistingIncludePaths = @(
 $env:INCLUDE = (@(
     $RequiredSdkIncludePaths | ForEach-Object { Normalize-PathForComparison $_ }
 ) + $ExistingIncludePaths | Select-Object -Unique) -join ";"
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:windows-sdk-include-path-configured"
 
 if (-not (Test-Path -LiteralPath $SdkLibraries -PathType Container)) {
     throw "The selected x64 Windows SDK library directory is missing."
 }
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:windows-sdk-library-dir-verified"
 
 # Prepend the selected x64 SDK libraries after verifying that the required
 # import libraries exist below. Do not rely on an incomplete ambient LIB value.
@@ -125,12 +128,14 @@ $ExistingLibraryPaths = @(
 $env:LIB = (@(
     Normalize-PathForComparison $SdkLibraries
 ) + $ExistingLibraryPaths | Select-Object -Unique) -join ";"
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:windows-sdk-library-path-configured"
 
 foreach ($Header in @('um\Windows.h', 'cppwinrt\winrt\Windows.Foundation.h')) {
     if (-not (Test-Path -LiteralPath (Join-Path $SdkInclude $Header))) {
         throw "The selected Windows SDK is missing $Header."
     }
 }
+Write-Output "BRIGHTDESK_PRINTING_BUILD_STAGE:windows-sdk-headers-verified"
 foreach ($Library in @('dnsapi.lib', 'windowsapp.lib', 'winspool.lib')) {
     if (-not (Test-Path -LiteralPath (Join-Path $SdkLibraries $Library))) {
         throw "The selected Windows SDK is missing $Library."
