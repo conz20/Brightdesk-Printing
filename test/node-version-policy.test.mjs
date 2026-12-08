@@ -31,3 +31,20 @@ test('Printing package and CI runtime selector use Node.js 26.14.0 LTS', async (
   assert.doesNotMatch(workflow, /self-hosted|macos-latest|windows-latest/i);
   assert.doesNotMatch(workflow, /build:macos-discovery|build:windows-discovery/);
 });
+
+test('routine CI and repository guidance do not require a self-hosted Mac runner', async () => {
+  const [readme, workflowFiles] = await Promise.all([
+    readFile(new URL('../README.md', root), 'utf8'),
+    readFile(new URL('../.github/workflows/quality.yml', root), 'utf8')
+  ]);
+  assert.match(readme, /Routine quality checks run on a GitHub-hosted Ubuntu runner/);
+  assert.doesNotMatch(readme, /self-hosted|Local macOS CI runner|Start-Brightdesk-Printing-Mac-Runner/);
+  assert.doesNotMatch(workflowFiles, /self-hosted|macos-latest|windows-latest/i);
+});
+
+test('the obsolete personal Mac runner registration script is not distributed', async () => {
+  const { access } = await import('node:fs/promises');
+  await assert.rejects(
+    access(new URL('../tools/runner-setup/macos/Start-Brightdesk-Printing-Mac-Runner.sh', root))
+  );
+});
