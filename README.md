@@ -53,7 +53,7 @@ The adapter uses Electron's `webContents.getPrintersAsync()` to read configured 
 
 - **macOS:** Apple Network framework Bonjour helper for advertised IPP/IPPS and legacy LPD network printers. Build it with `npm run build:macos-discovery` and bundle the generated helper with each macOS product. The product app's Info.plist must declare `_ipp._tcp`, `_ipps._tcp`, `_printer._tcp` and `NSLocalNetworkUsageDescription`.
 - **Linux:** CUPS `ippfind` for advertised IPP/IPPS and legacy LPD printers. If `ippfind` is missing, Brightdesk still lists configured system queues and offers the native printer settings route; it does not ask users to rebuild Brightdesk. Modern USB printers that support IPP-over-USB can also be exposed locally by the Linux distribution's `ipp-usb` service. Older USB/vendor-specific devices depend on the distribution's CUPS/udev support and compatible system drivers. Brightdesk does not install these packages.
-- **Windows:** the native helper uses WinDNS for IPP/IPPS/LPD discovery and the Windows `DeviceWatcher` API for present WSD printer endpoints. It identifies WSD printers using Windows' printer category, exposes whether Windows allows pairing, and only pairs a freshly re-discovered WSD printer after the user selects it. Build with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. The Windows helper still requires a Windows build and real-printer verification.
+- **Windows:** the native helper uses WinDNS for IPP/IPPS/LPD discovery and the Windows `DeviceWatcher` API for present WSD printer endpoints. It identifies WSD printers using Windows' printer category, exposes whether Windows allows pairing, and only pairs a freshly re-discovered WSD printer after the user selects it. Build with `npm run build:windows-discovery` on Windows with the Visual Studio C++ Build Tools and Windows SDK. The native helper needs a platform build and smoke test before Windows native support is claimed. Physical-printer checks are optional extended compatibility evidence, not a software or CI acceptance requirement.
 
 Discovery results are marked as found but not available for printing (`canPrint: false`) until the user adds the printer through the operating system and Brightdesk can see its configured queue.
 
@@ -72,7 +72,7 @@ The adapter exposes `openPrinterSettings()` as an explicit, user-invoked setup a
 
 Opening settings does not mean a printer was added. The product must wait for the user to return, then refresh `listPrinters()`.
 
-**Still outstanding:** broader USB and vendor-specific discovery; Windows native build and physical-printer verification; macOS helper packaging and physical-printer verification; Linux integration and physical-printer verification; and deeper platform-specific capability reporting. The basic shared capability report is implemented, but it is not a promise that every printer or driver exposes every setting.
+**Compatibility boundaries:** broader USB and vendor-specific discovery depend on operating-system and distribution support; deeper capability reporting varies by driver and print system. Platform-native helper builds and smoke tests must be verified on their own operating systems before native support is claimed. Physical-printer spot checks are optional and do not block normal software acceptance. The shared capability report is a safe common subset, not a promise that every printer or driver exposes every setting.
 
 ## Package interface
 
@@ -108,7 +108,7 @@ For a macOS product build, compile the native Bonjour helper:
 npm run build:macos-discovery
 ```
 
-The macOS build step requires the Xcode Swift compiler; bundle the generated helper and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward and are also supported by Windows 11; the native helper still needs an actual Windows build and printer test. The package uses Node.js built-ins and has no runtime npm dependencies.
+The macOS build step requires the Xcode Swift compiler; bundle the generated helper and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward, including Windows 11. Run each native helper build and smoke test on its supported operating system before claiming platform-native support. Physical-printer checks remain optional. The package uses Node.js built-ins and has no runtime npm dependencies.
 
 ## Repository boundaries
 
