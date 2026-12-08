@@ -1,0 +1,226 @@
+# Brightdesk Office-style Print workspace — ten-product audit
+
+**Status:** Source and documentation audit completed 8 December 2026. This is an evidence-based design and integration plan, not a claim that the Print workspace or product integrations are implemented.
+
+**Tracking:** [Brightdesk-Printing issue #9](https://github.com/conz20/Brightdesk-Printing/issues/9)  
+**Shared adapter work:** [Brightdesk-Printing PR #6](https://github.com/conz20/Brightdesk-Printing/pull/6)  
+**Product scope:** Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
+
+## 1. Decision
+
+Build one consistent Brightdesk Print workspace, inspired by the familiar File > Print workflow used by modern office applications, with a product-owned preview provider for each of the ten products.
+
+Brightdesk-Printing remains the shared local printing adapter. It must not become a document editor, document renderer, PDF converter or printer-driver project. Each product owns its document model and supplies a faithful print representation. The shared workspace owns common navigation, settings presentation, preview controls, printer selection, accessibility and error handling.
+
+Use familiar workflow patterns, not copied Microsoft branding, icons, assets, exact layouts or proprietary wording. Keep the Brightdesk visual system, names, iconography and implementation original.
+
+**Important distinction:** creating a PDF file is not the same as sending a job to an installed printer. The current product repositories expose PDF export, but the audited `main` branches do not yet expose the Brightdesk-Printing adapter to their renderer processes.
+
+## 2. Audit method and limits
+
+The audit inspected the default `main` branch of all ten product repositories on 8 December 2026. It reviewed repository trees, `package.json`, `src/main.js`, `src/preload.js`, `src/index.html`, `src/app.js`, and product-specific model, workspace and print documents where present.
+
+This was a static source/documentation audit. The applications were not launched, a physical printer was not used, and no application runtime behaviour is claimed as tested by this document. A future implementation must add automated tests and launch-level verification.
+
+## 3. Findings across all ten products
+
+### 3.1 Shared integration gap
+
+The following pattern was found across the ten repositories:
+
+- The Electron main process owns a `BrowserWindow` and a context-isolated preload bridge.
+- The preload bridge exposes file open/export, project save/load and `exportPdf()` operations.
+- The `file:pdf` main-process handler uses Electron `webContents.printToPDF()` and writes a PDF file selected through a native save dialog.
+- The audited package manifests do not declare `@brightdesk/printing` as a dependency.
+- The audited main/preload bridges do not expose printer listing, network discovery, printer capabilities, native printer settings or print submission through the shared Brightdesk-Printing adapter.
+- The product UI does not yet expose a complete shared File > Print workspace with a product-owned paginated preview.
+
+Therefore the current evidence supports **PDF export exists**. It does not support a claim that the ten products already have integrated printer selection and physical print submission.
+
+Relevant audited files:
+- [Pages main process](https://github.com/conz20/Brightdesk-Pages/blob/main/src/main.js) and [Pages preload](https://github.com/conz20/Brightdesk-Pages/blob/main/src/preload.js)
+- [Sheets main process](https://github.com/conz20/Brightdesk-Sheets/blob/main/src/main.js) and [Sheets preload](https://github.com/conz20/Brightdesk-Sheets/blob/main/src/preload.js)
+- [Decks main process](https://github.com/conz20/Brightdesk-Decks/blob/main/src/main.js) and [Decks preload](https://github.com/conz20/Brightdesk-Decks/blob/main/src/preload.js)
+- [Notes main process](https://github.com/conz20/Brightdesk-Notes/blob/main/src/main.js) and [Notes preload](https://github.com/conz20/Brightdesk-Notes/blob/main/src/preload.js)
+- [Database main process](https://github.com/conz20/Brightdesk-Database/blob/main/src/main.js) and [Database preload](https://github.com/conz20/Brightdesk-Database/blob/main/src/preload.js)
+- [Forms main process](https://github.com/conz20/Brightdesk-Forms/blob/main/src/main.js) and [Forms preload](https://github.com/conz20/Brightdesk-Forms/blob/main/src/preload.js)
+- [Lists main process](https://github.com/conz20/Brightdesk-Lists/blob/main/src/main.js) and [Lists preload](https://github.com/conz20/Brightdesk-Lists/blob/main/src/preload.js)
+- [Planner main process](https://github.com/conz20/Brightdesk-Planner/blob/main/src/main.js) and [Planner preload](https://github.com/conz20/Brightdesk-Planner/blob/main/src/preload.js)
+- [To Do main process](https://github.com/conz20/Brightdesk-To-Do/blob/main/src/main.js) and [To Do preload](https://github.com/conz20/Brightdesk-To-Do/blob/main/src/preload.js)
+- [Workspace main process](https://github.com/conz20/Brightdesk-Workspace/blob/main/src/main.js) and [Workspace preload](https://github.com/conz20/Brightdesk-Workspace/blob/main/src/preload.js)
+
+### 3.2 Product-by-product preview audit
+
+| Product | Current model or workspace evidence | Required print representation |
+|---|---|---|
+| **Pages** | A document editor with page-size, orientation and margin settings. The repository has a target print specification and page-layout/page-pagination modules. The current pagination helper groups supplied block heights and explicit page breaks; it is not yet a complete word-processor layout engine. | True page-by-page document preview. The same deterministic layout must drive the editor page view, preview, PDF and physical print. Preserve document page settings, headers/footers and supported markup only when actually rendered. |
+| **Sheets** | A workbook/cell-grid model with cell formatting, worksheet/table structures and filter state. Existing generic page-layout code is not a worksheet print engine. | Worksheet preview with selected print range, active sheet or selected sheets; row/column scaling; page breaks; optional gridlines/headings; and repeated title rows/columns only when implemented. Do not use Pages' text-flow pagination for a grid. |
+| **Decks** | The current presentation model is simpler than a full presentation editor. The existing DeckCraft parity audit describes a title/body slide model and no complete notes/master/handout model. | One slide per printed page, plus separately supported notes pages and handout layouts. Do not claim speaker notes, slide masters, multi-slide handouts or other layouts until the corresponding data model and renderer exist. |
+| **Notes** | The README describes a quick-note editor with title and text, saved locally; notebook hierarchies and linked pages are not claimed as complete. | A clean page-flow preview for the current note, preserving line breaks and supported text. Multi-note printing should be a later explicit selection workflow, not an assumed notebook feature. |
+| **Database** | Structured database with tables, fields and records; the current workspace has a selected table, search/sort and CSV export. | A readable table/report preview for the selected table, with deliberate column selection, fit-to-page/landscape behaviour, repeatable column headings and predictable row splitting. Never print editor controls or hidden fields. |
+| **Forms** | Form model contains title, description, typed questions, required flags, options and collected responses. The UI has Questions, Preview and Responses areas. | Separate outputs: a blank respondent-ready form and a response report (summary or individual response). Exclude submit controls from the printable form; avoid exposing other respondents' data when printing one response. |
+| **Lists** | List model contains columns, typed values and items; the UI supports search, filters, sort and custom columns. | Print the current list or explicitly selected items. Preserve the current sort/filter state, allow column selection and repeat headings across pages. Make the output title and active filters visible. |
+| **Planner** | Plan model contains buckets and tasks with priority, progress, due date, description, assignee and labels; the UI filters by bucket/progress/priority. | Print a plan overview or selected bucket/task view, grouped by bucket with useful status, priority and due-date labels. A timeline/calendar print view is a later feature unless a real date-positioned planner view is implemented. |
+| **To Do** | Task model includes title, notes, due date, priority, important/My Day and completion state. | Print the current task list or selected tasks, with clear completion marks and optional notes/due dates. Preserve the chosen filter and sort; do not imply a calendar view that does not exist. |
+| **Workspace** | Workspace pages are block-based. Current block types are paragraph, heading, bullet, callout, divider and checklist. | Print one selected page as a flowing document, preserving block order and supported hierarchy. Checklists and callouts need print-safe treatments. Do not silently print every page in every workspace. |
+
+Product-specific source references:
+- [Pages print/output target specification](https://github.com/conz20/Brightdesk-Pages/blob/main/docs/PAGES_PRINT_AND_OUTPUT_SPEC.md)
+- [Sheets workbook model](https://github.com/conz20/Brightdesk-Sheets/blob/main/src/workbook-model.js)
+- [Decks parity audit](https://github.com/conz20/Brightdesk-Decks/blob/main/docs/DECKCRAFT_PARITY_AUDIT.md)
+- [Notes README and current feature boundary](https://github.com/conz20/Brightdesk-Notes/blob/main/README.md)
+- [Database service](https://github.com/conz20/Brightdesk-Database/blob/main/src/database-service.js)
+- [Forms service](https://github.com/conz20/Brightdesk-Forms/blob/main/src/forms-service.js)
+- [Lists service](https://github.com/conz20/Brightdesk-Lists/blob/main/src/lists-service.js)
+- [Planner service](https://github.com/conz20/Brightdesk-Planner/blob/main/src/planner-service.js)
+- [To Do service](https://github.com/conz20/Brightdesk-To-Do/blob/main/src/todo-service.js)
+- [Workspace service](https://github.com/conz20/Brightdesk-Workspace/blob/main/src/workspace-service.js)
+
+### 3.3 Existing print documentation that needs reconciliation
+
+Brightdesk To Do and Brightdesk Workspace each contain `docs/PRINTING_INTEGRATION.md` stating that the canonical Brightdesk-Printing adapter is already integrated and that the preload exposes its printing API.
+
+That statement did not match the audited `main`-branch source: the inspected package manifests do not declare the adapter, and the inspected main/preload files expose PDF export but no printer-list/capability/settings/submission IPC.
+
+Treat those two documents as **unverified/stale integration claims** until source, packaged helper files and tests demonstrate the described IPC bridge. Correct the documentation when the actual integration PR is prepared. Do not copy an integration claim into other product READMEs as proof.
+
+## 4. Proposed shared Brightdesk Print workspace
+
+### 4.1 Entry and navigation
+
+- Add a real **File > Print** command in each product, with the conventional platform shortcut (`Ctrl+P` on Windows/Linux and `Cmd+P` on macOS).
+- Opening Print prepares the current document snapshot and preview; it must never submit a job.
+- Provide an obvious Back/Return to document action. Preserve the user's editing selection and workspace state.
+- Print and Export to PDF remain distinct commands. A PDF save dialog must not be presented as printer selection.
+
+### 4.2 Workspace structure
+
+Use a consistent two-region desktop layout:
+
+**Settings region**
+- Intended printer/queue and default-printer indication.
+- Printer availability and a clear Refresh action.
+- Add printer / Open system printer settings.
+- Copies, page range, orientation, paper size and margins where supported.
+- Colour and duplex only when confirmed by the selected printer/driver.
+- Product-specific settings in a clearly separated section (for example, worksheet range or slide handout layout).
+- A primary Print action and a Back/Cancel action.
+
+**Preview region**
+- The rendered output pages, not a screenshot of the editor chrome.
+- Previous/next page, current page and total page count only when pagination is current.
+- Fit-page/fit-width and zoom controls.
+- Optional page thumbnails for long documents.
+- Clear loading, stale-preview, unsupported-layout and render-error states.
+- A visible warning whenever a page is not included in a trustworthy current preview.
+
+The layout should be recognisably familiar to office-suite users while using Brightdesk components, spacing, typography, icons and original labels.
+
+### 4.3 Preview snapshot contract
+
+Each product remains responsible for producing an immutable, product-aware print snapshot from its current local document state. The shared workspace should not inspect product-specific storage schemas or attempt to render all products as generic HTML.
+
+Minimum conceptual snapshot fields:
+
+- `productId` and `documentKind`
+- document title
+- stable document/version identifier for stale-preview detection
+- selected output scope (whole document, sheet, slide, form, table, list, plan, task view or workspace page)
+- ordered print pages or a deterministic page-layout input
+- page geometry and the effective print settings used to create the preview
+- warnings describing unsupported content or incomplete rendering
+
+A preview is current only when it matches the latest document version and selected print settings. If the document changes, invalidate or refresh the preview before printing. The same product renderer and layout rules must be used for preview, PDF output and physical print; never show a preview that differs silently from the submitted output.
+
+This is a product/UI contract proposal, not a new public API commitment for Brightdesk-Printing. Final types and function names should be agreed after the first product prototype.
+
+## 5. Shared adapter contract and capability truth
+
+The shared adapter should be invoked from the trusted Electron main process through sender-authorized IPC and a narrow context-isolated preload API. Do not expose raw Electron `webContents`, arbitrary shell commands, native helper paths or raw printer-driver metadata to the renderer.
+
+The active [Brightdesk-Printing PR #6](https://github.com/conz20/Brightdesk-Printing/pull/6) defines the current intended adapter surface:
+
+- `listPrinters()`
+- `discoverNetworkPrinters()`
+- `pairNetworkPrinter()` for an explicitly selected Windows WSD discovery
+- `getPrinterCapabilities(systemName)`
+- `openPrinterSettings()`
+- `print(request)`
+
+The current request model supports a selected queue name, orientation, colour, duplex mode, copies, background printing, paper size, page ranges and margins. The capability report can return colour, duplex modes, paper sizes, resolutions and maximum copies. Unknown capability values remain unknown (`null`); they must not be shown as supported or unsupported without evidence.
+
+Do not add visible controls for collate, pages-per-sheet, paper tray/source, reverse order, odd/even pages, print markup, comments, section-specific settings or cancellation until both the product output pipeline and the installed adapter/platform implementation can prove them. The detailed Pages target specification is a long-term reference, not proof that those capabilities are ready in all products.
+
+### Native dialog boundary
+
+For the initial release, keep the visible operating-system print dialog as the final native confirmation step. A Brightdesk-selected queue is the intended target, not a guaranteed final destination: the user may select a different queue in the OS dialog. Do not report a particular final destination unless the platform actually confirms it.
+
+Printer setup and WSD pairing remain explicit user actions. Discovery does not make a device a configured print queue. Submission success means the OS accepted the request; it does not prove a physical page printed.
+
+### Platform-specific checks
+
+- **Windows:** verify printer queue refresh after WSD pairing, queue disappearance, capability mapping and native dialog behaviour on GitHub-hosted Windows.
+- **macOS:** verify native print dialog behaviour and the documented Electron page-range limitation. Do not send disjoint ranges when the installed Electron path only honours one range.
+- **Linux:** verify CUPS queue enumeration, missing print-service behaviour, paper/duplex mapping and the system print dialog where available.
+- Keep tests hardware-free by default. Physical-printer tests are optional additional compatibility evidence, not a completion requirement.
+
+## 6. Product-specific first output
+
+Use these initial output modes so each product prints what its users actually work with:
+
+1. **Pages:** current document, then selected content/markup only after faithful selection and markup rendering is implemented.
+2. **Sheets:** current worksheet and selected range first; multi-sheet workbooks later.
+3. **Decks:** full-slide pages first; speaker notes and handouts only after those presentation models exist.
+4. **Notes:** current note first; multi-note compilation only after a deliberate multi-select workflow exists.
+5. **Database:** selected table, with user-controlled column visibility and row ordering.
+6. **Forms:** blank form and individual/summary response report as distinct output modes.
+7. **Lists:** current list view, respecting the selected filter, sort and visible columns.
+8. **Planner:** selected plan/bucket report, respecting the visible filter.
+9. **To Do:** selected task view/list, respecting completion and priority filters.
+10. **Workspace:** current page, preserving supported block hierarchy and order.
+
+No product should print navigation, ribbon buttons, sidebars, editing handles, filters as controls or other application chrome.
+
+## 7. Recommended delivery sequence
+
+### Stage A — Correctness baseline
+- Reconcile the To Do and Workspace printing-integration documents with their actual source.
+- Confirm the exact shared adapter revision and make its integration path explicit. Keep the active Printing PR #6 review/merge boundary intact.
+- Align product toolchain pins with the portfolio-approved baseline before copying or building native helpers.
+
+### Stage B — Shared bridge and shell
+- Add a minimal, sender-authorized main-process bridge and typed preload surface in each product.
+- Add the common File > Print entry point and the shared Brightdesk print workspace shell.
+- Keep PDF export separate and preserve existing local-file/document compatibility.
+
+### Stage C — Product preview providers
+- Prototype Pages first because it has the clearest target print specification and existing page-layout work.
+- Add a sheet-aware print provider to Sheets and a slide-aware provider to Decks.
+- Add simple document/list/report providers to Notes, Database, Forms, Lists, Planner, To Do and Workspace using their current data models.
+- Do not pretend that a planned feature (for example slide notes, notebook hierarchies or planner calendar view) already exists.
+
+### Stage D — Print submission and regression
+- Connect settings to the shared adapter only where the current API supports them.
+- Add deterministic virtual-printer and per-product preview tests.
+- Add tests for cancellation, stale previews, unavailable printers, invalid ranges, unknown capabilities and output/preview parity.
+- Run exact-head hosted platform builds and tests on Windows, macOS and Linux where applicable.
+- Keep physical hardware testing optional and separately labelled.
+
+## 8. Acceptance checklist
+
+- [ ] All ten products have a real File > Print command and the expected keyboard shortcut.
+- [ ] The Print workspace is visually consistent and uses original Brightdesk design.
+- [ ] Each product has a documented, tested output scope and preview provider.
+- [ ] Preview and final output use the same layout and settings.
+- [ ] The renderer cannot access raw Electron or native printer internals.
+- [ ] Printer setup and WSD pairing require explicit user action.
+- [ ] Unsupported/unknown printer capabilities are not advertised as available.
+- [ ] The visible OS print dialog remains the final native confirmation for the initial release.
+- [ ] PDF export remains separate from physical print submission.
+- [ ] Empty queues, offline queues, render failures, stale previews, cancellation and OS submission errors are understandable and do not lose the document.
+- [ ] The ten product repositories have no stale claims of printing integration.
+- [ ] Hardware-free tests pass; no physical print is claimed without physical evidence.
+
+## 9. Immediate audit conclusion
+
+The current engineering priority is **integration and truthful output**, not adding more printer-discovery protocols. Brightdesk-Printing has a defined local adapter direction, but the ten product `main` branches audited here still show PDF export rather than a real shared printer workflow. The next implementation milestone should therefore be the common IPC/preload bridge and one faithful Pages prototype, followed by product-specific preview providers and a controlled rollout across all ten products.
