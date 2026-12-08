@@ -224,3 +224,8 @@ No product should print navigation, ribbon buttons, sidebars, editing handles, f
 ## 9. Immediate audit conclusion
 
 The current engineering priority is **integration and truthful output**, not adding more printer-discovery protocols. Brightdesk-Printing has a defined local adapter direction, but the ten product `main` branches audited here still show PDF export rather than a real shared printer workflow. The next implementation milestone should therefore be the common IPC/preload bridge and one faithful Pages prototype, followed by product-specific preview providers and a controlled rollout across all ten products.
+
+
+## 10. Toolchain integration gate
+
+The audited product manifests also show Brightdesk Notes and Brightdesk Lists still declaring Node.js **24.22.2**, while the other eight audited products declare **26.14.0**. This is a separate portfolio alignment item, but it must be resolved before the shared Printing adapter is copied, rebuilt or validated in those two products. Do not lower the shared adapter baseline to accommodate the older product pins; align the products through the approved compatible toolchain update process.
