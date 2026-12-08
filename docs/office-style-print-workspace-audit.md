@@ -323,3 +323,19 @@ Minimum acceptance tests for the implemented workspace:
 | Adapter API changes separately justified | No adapter API change is proposed by this audit | Keep any future API expansion in a separately reviewed change |
 
 This addendum improves the design and test plan only. It does not change the adapter, product repositories, dependencies, repository settings, runners or release state, and it does not close issue #9.
+
+
+### 11.6 Follow-up verification of the two stale product documents — 8 December 2026
+
+A fresh read of the current product `main` branches confirmed the mismatch and produced documentation-only correction pull requests.
+
+| Product | Current source evidence | Existing document disposition |
+|---|---|---|
+| To Do | `package.json` has no `@brightdesk/printing` dependency. `src/main.js` handles `file:pdf` with Electron `webContents.printToPDF()`; `src/preload.js` exposes `exportPdf()` only. | The previous `docs/PRINTING_INTEGRATION.md` described queue/discovery/capability/settings/submission IPC as integrated. That claim did not match the reviewed source and has been corrected in [To Do PR #42](https://github.com/conz20/Brightdesk-To-Do/pull/42). |
+| Workspace | `package.json` has no `@brightdesk/printing` dependency. `src/main.js` handles `file:pdf` with Electron `webContents.printToPDF()`; `src/preload.js` exposes `exportPdf()` only. | The previous `docs/PRINTING_INTEGRATION.md` described the shared adapter bridge as integrated. That claim did not match the reviewed source and has been corrected in [Workspace PR #42](https://github.com/conz20/Brightdesk-Workspace/pull/42). |
+
+The correction PRs update one documentation file each, target their respective `main` branches, and remain draft. No product source or dependency has been added by this work.
+
+The toolchain gate was also rechecked: Notes and Lists still report Node.js `24.22.2` in both `.node-version` and `package.json`; To Do and Workspace report Node.js `26.14.0` in `package.json`. Notes and Lists therefore remain the two known product toolchain alignment blockers for a future adapter integration. No toolchain files were changed.
+
+These findings remain static source/documentation evidence. They do not constitute an application launch, integration test, accessible-workflow test or physical-printer test.
