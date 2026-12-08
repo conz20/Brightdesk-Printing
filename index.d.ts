@@ -22,6 +22,7 @@ export type PrintMargins =
     };
 
 export interface PrintRequest {
+  /** Exact opaque OS queue key from PrinterSummary.systemName; do not trim or normalize. */
   printerName?: string;
   orientation?: PrintOrientation;
   color?: boolean;
@@ -34,7 +35,7 @@ export interface PrintRequest {
 }
 
 export interface PrinterSummary {
-  /** Exact system queue name to pass back to the adapter. */
+  /** Exact OS queue key to pass back to the adapter; keep it opaque and display `displayName` to users. */
   systemName: string;
   displayName: string;
   description: string;
@@ -43,15 +44,17 @@ export interface PrinterSummary {
 }
 
 export interface DnsSdPrinterDiscovery {
+  /** Opaque identifier stable for the lifetime of the current process; not a credential or an authorization token. */
   id: string;
   displayName: string;
-  uri: string;
   source: "dns-sd";
   availability: "discovered";
   canPrint: false;
 }
 
 export interface WindowsWsdPrinterDiscovery {
+  /** Sanitized, whitespace-normalized display label limited to 512 characters. */
+  /** Opaque selector for the current process; the raw Windows device ID remains private in the main process and the native helper rechecks its live state before pairing. */
   id: string;
   displayName: string;
   source: "windows-wsd";
