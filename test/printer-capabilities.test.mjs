@@ -292,3 +292,114 @@ test("returns unknown Windows capabilities when the native helper is unavailable
   assert.equal(report.completeness, "unknown");
   assert.equal(report.capabilities.color, null);
 });
+
+
+test("rejects paper-size labels with bidirectional and line-separator controls", () => {
+  const report = normalizePrinterCapabilities({
+    systemName: "Office_Printer",
+    platform: "win32",
+    windowsCapabilities: {
+      paperSizes: [
+        "A4",
+        "A4\u202E.exe",
+        "Letter\u2066fake\u2069",
+        "Legal\u2028Other",
+        "Tabloid\u2029Other",
+      ],
+    },
+  });
+
+  assert.deepEqual(report.capabilities.paperSizes, ["A4"]);
+});
+
+
+test("sanitizes public capability display names while preserving the exact queue key", () => {
+  const report = normalizePrinterCapabilities({
+    systemName: "Office\u202E_Printer",
+    displayName: "\u202EOffice\u202C\u2028Printer\u200F",
+    platform: "win32",
+  });
+
+  assert.equal(report.systemName, "Office\u202E_Printer");
+  assert.equal(report.displayName, "Office Printer");
+});
+
+test("uses a sanitized queue-name fallback and limits capability display names", () => {
+  const fallback = normalizePrinterCapabilities({
+    systemName: "Office\u202E_Printer\nRoom",
+    platform: "win32",
+  });
+  const longName = normalizePrinterCapabilities({
+    systemName: "Office_Printer",
+    displayName: "P".repeat(700),
+    platform: "win32",
+  });
+
+  assert.equal(fallback.displayName, "Office _Printer Room");
+  assert.equal(longName.displayName.length, 512);
+});
+
+
+test("rejects paper-size labels containing invisible Unicode format characters", () => {
+  const report = normalizePrinterCapabilities({
+    systemName: "Office_Printer",
+    platform: "win32",
+    windowsCapabilities: {
+      paperSizes: ["A4", "Letter\u200B.exe", "Legal\u2060Other", "Tabloid\uFEFFOther", "A5\u00ADx"],
+    },
+  });
+
+  assert.deepEqual(report.capabilities.paperSizes, ["A4"]);
+});
+
+
+test("uses the exact operating-system queue key for capability queries", async () => {
+  const queueName = " Office_Printer ";
+  let invocation;
+  const report = await queryPrinterCapabilities({
+    async getPrintersAsync() {
+      return [{ name: queueName, displayName: "Office Printer" }];
+    },
+  }, queueName, {
+    platform: "linux",
+    async runCommand(command, args) {
+      invocation = { command, args };
+      return { stdout: "" };
+    },
+  });
+
+  assert.equal(report.systemName, queueName);
+  assert.deepEqual(invocation.args, ["-p", queueName, "-l"]);
+});
+
+
+test("passes a multibyte Windows queue name within the OS character limit to the native helper", async () => {
+  const queueName = "打印机".repeat(80);
+  assert.equal(queueName.length, 240);
+  assert.ok(Buffer.byteLength(queueName, "utf8") > 255);
+  let invocation;
+
+  const report = await queryPrinterCapabilities({
+    async getPrintersAsync() {
+      return [{ name: queueName, displayName: "Office Printer" }];
+    },
+  }, queueName, {
+    platform: "win32",
+    async runCommand(command, args) {
+      invocation = { command, args };
+      return {
+        stdout: JSON.stringify({
+          color: true,
+          duplex: false,
+          maximumCopies: 20,
+          paperSizes: ["A4"],
+          resolutionsDpi: [{ x: 600, y: 600 }],
+        }),
+      };
+    },
+  });
+
+  assert.equal(Buffer.from(invocation.args[1], "base64url").toString("utf8"), queueName);
+  assert.equal(report.systemName, queueName);
+  assert.equal(report.capabilities.maximumCopies, 20);
+});

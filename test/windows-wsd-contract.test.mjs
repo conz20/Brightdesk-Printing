@@ -6,11 +6,11 @@ import { fileURLToPath } from "node:url";
 const nativeHelperPath = fileURLToPath(
   new URL("../native/windows/ipp-printer-discovery.cpp", import.meta.url),
 );
-const nativeHelper = await readFile(nativeHelperPath, "utf8");
+const nativeHelper = (await readFile(nativeHelperPath, "utf8")).replace(/\r\n/g, "\n");
 const buildScriptPath = fileURLToPath(
   new URL("../tools/build-windows-printer-discovery.ps1", import.meta.url),
 );
-const buildScript = await readFile(buildScriptPath, "utf8");
+const buildScript = (await readFile(buildScriptPath, "utf8")).replace(/\r\n/g, "\n");
 
 test("reads the Windows AEP printer category as a boxed String array", () => {
   assert.match(nativeHelper, /PropertyType::StringArray/);
@@ -29,6 +29,21 @@ test("excludes cached or offline WSD endpoints using the AEP IsPresent property"
   assert.match(nativeHelper, /presentProperty\.GetBoolean\(\)/);
 });
 
+
+test("uses the documented IInspectable event argument for DeviceWatcher Stopped callbacks", () => {
+  const callbackIndentations = ["            ", "        "];
+  for (const indentation of callbackIndentations) {
+    const correctSignature =
+      "watcher.Stopped(\n" + indentation +
+      "[state](DeviceWatcher const&, winrt::Windows::Foundation::IInspectable const&)";
+    const incorrectSignature =
+      "watcher.Stopped(\n" + indentation +
+      "[state](DeviceWatcher const&, DeviceWatcherStoppedEventArgs const&)";
+
+    assert.equal(nativeHelper.split(correctSignature).length - 1, 1);
+    assert.equal(nativeHelper.split(incorrectSignature).length - 1, 0);
+  }
+});
 test("uses the WSD protocol selector and waits for initial DeviceWatcher enumeration", () => {
   assert.match(nativeHelper, /782232aa-a2f9-4993-971b-aedc551346b0/);
   assert.match(nativeHelper, /DeviceInformation::CreateWatcher/);
@@ -42,7 +57,13 @@ test("includes the official Windows graphics and spooler declarations for capabi
   assert.match(nativeHelper, /#include <wingdi\.h>/);
   assert.match(nativeHelper, /#include <winspool\.h>/);
   assert.match(nativeHelper, /#pragma comment\(lib, "winspool\.lib"\)/);
-  assert.match(buildScript, /dnsapi\.lib windowsapp\.lib winspool\.lib/);
+  const libraryListStart = buildScript.indexOf("foreach ($Library in @(");
+  const libraryListEnd = buildScript.indexOf(") {", libraryListStart);
+  assert.ok(libraryListStart >= 0 && libraryListEnd > libraryListStart);
+  const linkedLibraries = buildScript.slice(libraryListStart, libraryListEnd);
+  for (const library of ["dnsapi.lib", "windowsapp.lib", "winspool.lib"]) {
+    assert.ok(linkedLibraries.includes(`'${library}'`), `links ${library}`);
+  }
 });
 
 test("queries installed Windows printer capabilities through DeviceCapabilitiesW", () => {
@@ -182,4 +203,114 @@ test("freezes DNS-SD results before delayed resolve callbacks can update status"
   assert.ok(run.includes("hasResults_ = !results_.empty()"));
   assert.ok(resolve.includes("if (!resultsFinalized_)"));
   assert.ok(hasResults.includes("return hasResults_"));
+});
+
+
+test("uses accurate Windows discovery wording for the native helper smoke test", () => {
+  assert.match(buildScript, /The Windows printer discovery helper did not start successfully/);
+  assert.doesNotMatch(buildScript, /Windows Bonjour discovery helper did not start successfully/);
+});
+
+
+test("initialises the x64 Visual Studio compiler environment for Windows service jobs", () => {
+  assert.match(buildScript, /vswhere\.exe/);
+  assert.match(buildScript, /Microsoft\.VisualStudio\.Component\.VC\.Tools\.x86\.x64/);
+  assert.match(buildScript, /VsDevCmd\.bat/);
+  assert.match(buildScript, /-arch=x64 -host_arch=x64/);
+  assert.match(buildScript, /SetEnvironmentVariable\(\$Name/);
+  assert.match(buildScript, /WindowsSdkDir/);
+  assert.match(buildScript, /WindowsSDKVersion/);
+  assert.match(buildScript, /cppwinrt\\winrt\\Windows\.Foundation\.h/);
+  assert.match(buildScript, /windowsapp\.lib/);
+  assert.match(buildScript, /Get-Command "cl\.exe"/);
+  assert.doesNotMatch(buildScript, /Run this script from a Visual Studio Developer PowerShell/);
+});
+
+test("emits private-safe Windows build-stage markers for diagnostics", () => {
+  for (const stage of [
+    "windows-host-confirmed",
+    "visual-studio-installation-found",
+    "developer-command-found",
+    "developer-environment-activated",
+    "msvc-x64-tools-verified",
+    "windows-sdk-locations-resolved",
+    "windows-sdk-include-path-configured",
+    "windows-sdk-library-dir-verified",
+    "windows-sdk-library-path-configured",
+    "windows-sdk-headers-verified",
+    "windows-sdk-verified",
+    "native-compile-started",
+    "native-compile-passed",
+    "helper-smoke-started",
+    "helper-smoke-passed",
+  ]) {
+    assert.ok(buildScript.includes(`BRIGHTDESK_PRINTING_BUILD_STAGE:${stage}`));
+  }
+});
+
+test("builds each selected Windows SDK include path as an independent path expression", () => {
+  assert.match(buildScript, /\(Join-Path \$SdkInclude "shared"\)/);
+  assert.match(buildScript, /\(Join-Path \$SdkInclude "um"\)/);
+  assert.match(buildScript, /\(Join-Path \$SdkInclude "ucrt"\)/);
+  assert.match(buildScript, /\(Join-Path \$SdkInclude "cppwinrt"\)/);
+  assert.match(buildScript, /windows-sdk-include-dir-verified/);
+});
+
+test("adds the selected Windows SDK include and x64 library paths after validating them", () => {
+  assert.match(buildScript, /Join-Path \$SdkInclude "shared"/);
+  assert.match(buildScript, /Join-Path \$SdkInclude "um"/);
+  assert.match(buildScript, /Join-Path \$SdkInclude "ucrt"/);
+  assert.match(buildScript, /Join-Path \$SdkInclude "cppwinrt"/);
+  assert.match(buildScript, /Test-Path -LiteralPath \$RequiredPath -PathType Container/);
+  assert.match(buildScript, /\$env:INCLUDE =/);
+  assert.match(buildScript, /\$env:LIB =/);
+  assert.match(buildScript, /Normalize-PathForComparison \$SdkLibraries/);
+});
+
+test("passes the Windows executable output path as one MSVC /Fe argument", () => {
+  assert.match(buildScript, /["']\/Fe:\$Output["']/);
+  assert.ok(!buildScript.includes('`"/Fe:$Output"'));
+  assert.doesNotMatch(buildScript, /["']\/Fe:["']\s*,\s*\$Output/);
+});
+
+test("stores temporary Windows compiler objects outside the packaged helper source tree", () => {
+  assert.match(buildScript, /\$TempDir\s*=\s*Join-Path/);
+  assert.match(buildScript, /\$Object\s*=\s*Join-Path\s+\$TempDir/);
+  assert.match(buildScript, /finally\s*\{/);
+  assert.match(buildScript, /Remove-Item\s+-LiteralPath\s+\$TempDir\s+-Recurse\s+-Force/);
+  assert.doesNotMatch(buildScript, /\$Object\s*=\s*Join-Path\s+\$NativeDir/);
+});
+
+
+test("limits Windows printer queue names by UTF-16 characters, not UTF-8 bytes", () => {
+  const capabilityQuery = nativeHelper.slice(
+    nativeHelper.indexOf("int QueryPrinterCapabilities"),
+    nativeHelper.indexOf("struct WsdDiscoveryResult"),
+  );
+
+  assert.match(capabilityQuery, /const std::wstring printerName = Utf8ToWide\(\*decodedName\)/);
+  assert.match(capabilityQuery, /printerName\.size\(\)\s*>\s*255/);
+  assert.doesNotMatch(capabilityQuery, /decodedName->size\(\)\s*>\s*255/);
+});
+
+
+test("contains unexpected C++ exceptions inside asynchronous native printer callbacks", () => {
+  const dnsDiscovery = nativeHelper.slice(
+    nativeHelper.indexOf("class Discovery"),
+    nativeHelper.indexOf("} // namespace"),
+  );
+  const wsdDiscovery = nativeHelper.slice(
+    nativeHelper.indexOf("WsdDiscoveryResult DiscoverWsdPrinters"),
+    nativeHelper.indexOf("WsdPrinterLookupResult FindPresentWsdPrinter"),
+  );
+  const wsdLookup = nativeHelper.slice(
+    nativeHelper.indexOf("WsdPrinterLookupResult FindPresentWsdPrinter"),
+    nativeHelper.indexOf("int PairWsdPrinter"),
+  );
+
+  assert.match(dnsDiscovery, /void OnBrowse\([\s\S]*?\) noexcept/);
+  assert.match(dnsDiscovery, /void OnResolve\([\s\S]*?\) noexcept/);
+  assert.match(dnsDiscovery, /catch \(\.\.\.\)/);
+  assert.match(wsdDiscovery, /watcher\.Added\([\s\S]*?catch \(\.\.\.\)/);
+  assert.match(wsdLookup, /watcher\.Added\([\s\S]*?catch \(\.\.\.\)/);
 });

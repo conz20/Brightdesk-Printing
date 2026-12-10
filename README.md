@@ -53,7 +53,7 @@ The adapter uses Electron's `webContents.getPrintersAsync()` to read configured 
 
 - **macOS:** Apple Network framework Bonjour helper for advertised IPP/IPPS and legacy LPD network printers. Build it with `npm run build:macos-discovery` and bundle the generated helper with each macOS product. The product app's Info.plist must declare `_ipp._tcp`, `_ipps._tcp`, `_printer._tcp` and `NSLocalNetworkUsageDescription`.
 - **Linux:** CUPS `ippfind` for advertised IPP/IPPS and legacy LPD printers. If `ippfind` is missing, Brightdesk still lists configured system queues and offers the native printer settings route; it does not ask users to rebuild Brightdesk. Modern USB printers that support IPP-over-USB can also be exposed locally by the Linux distribution's `ipp-usb` service. Older USB/vendor-specific devices depend on the distribution's CUPS/udev support and compatible system drivers. Brightdesk does not install these packages.
-- **Windows:** the native helper uses WinDNS for IPP/IPPS/LPD discovery and the Windows `DeviceWatcher` API for present WSD printer endpoints. It identifies WSD printers using Windows' printer category, exposes whether Windows allows pairing, and only pairs a freshly re-discovered WSD printer after the user selects it. Build with `npm run build:windows-discovery` from Visual Studio Developer PowerShell. The Windows helper still requires a Windows build and real-printer verification.
+- **Windows:** the native helper uses WinDNS for IPP/IPPS/LPD discovery and the Windows `DeviceWatcher` API for present WSD printer endpoints. It identifies WSD printers using Windows' printer category, exposes whether Windows allows pairing, and only pairs a freshly re-discovered WSD printer after the user selects it. Build with `npm run build:windows-discovery` on Windows with the Visual Studio C++ Build Tools and Windows SDK. The native helper needs a platform build and smoke test before Windows native support is claimed. Physical-printer checks are optional extended compatibility evidence, not a software or CI acceptance requirement.
 
 Discovery results are marked as found but not available for printing (`canPrint: false`) until the user adds the printer through the operating system and Brightdesk can see its configured queue.
 
@@ -72,7 +72,7 @@ The adapter exposes `openPrinterSettings()` as an explicit, user-invoked setup a
 
 Opening settings does not mean a printer was added. The product must wait for the user to return, then refresh `listPrinters()`.
 
-**Still outstanding:** broader USB and vendor-specific discovery; Windows native build and physical-printer verification; macOS helper packaging and physical-printer verification; Linux integration and physical-printer verification; and deeper platform-specific capability reporting. The basic shared capability report is implemented, but it is not a promise that every printer or driver exposes every setting.
+**Compatibility boundaries:** broader USB and vendor-specific discovery depend on operating-system and distribution support; deeper capability reporting varies by driver and print system. Platform-native helper builds and smoke tests must be verified on their own operating systems before native support is claimed. Physical-printer spot checks are optional extended compatibility evidence and do not block normal software acceptance. The shared capability report is a safe common subset, not a promise that every printer or driver exposes every setting.
 
 ## Package interface
 
@@ -80,7 +80,7 @@ The package root is exported through `index.mjs` and includes TypeScript declara
 
 ## Development
 
-Requirements: Node.js **24.22.2**.
+Requirements: Node.js **26.14.0 LTS** for the shared adapter and tests; Swift **6.4.3** for the macOS Bonjour helper; PowerShell **7.7.0** and Visual Studio C++ Build Tools/Windows SDK for the Windows helper. The exact native toolchain selectors are `.swift-version` and `.powershell-version`.
 
 Run the test suite:
 
@@ -96,7 +96,7 @@ npm run test:virtual-printer
 
 These tests exercise configured-queue listing, capability reporting, print submission and failure handling with an in-memory virtual queue. They do not require or claim access to physical printer hardware. See [hardware-free printer testing](docs/virtual-printer-testing.md) for the exact coverage and limits.
 
-For a Windows product build, compile the combined WinDNS and WSD printer discovery helper from a Visual Studio Developer PowerShell with the Windows SDK and C++/WinRT headers:
+For a Windows product build, compile the combined WinDNS and WSD printer discovery helper on Windows with the Visual Studio C++ Build Tools and Windows SDK. The build script locates and initializes the selected x64 toolchain:
 
 ```sh
 npm run build:windows-discovery
@@ -108,7 +108,7 @@ For a macOS product build, compile the native Bonjour helper:
 npm run build:macos-discovery
 ```
 
-The macOS build step requires the Xcode Swift compiler; bundle the generated helper and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward and are also supported by Windows 11; the native helper still needs an actual Windows build and printer test. The package uses Node.js built-ins and has no runtime npm dependencies.
+The macOS build step requires the Xcode Swift compiler; bundle the generated helper and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward, including Windows 11. Run each native helper build and smoke test on its supported operating system before claiming platform-native support. Physical-printer checks remain optional. The package uses Node.js built-ins and has no runtime npm dependencies.
 
 ## Repository boundaries
 
@@ -144,12 +144,10 @@ See [architecture](docs/architecture.md), [compatibility](docs/compatibility.md)
 - [GNOME: Set up a local printer](https://help.gnome.org/gnome-help/printing-setup.html)
 - [KDE: Print Manager](https://github.com/KDE/print-manager)
 
-## Local macOS CI runner
+## CI and platform validation
 
-This private repository uses its dedicated Apple Silicon Mac runner to avoid relying on paid hosted runners.
+Routine quality checks run on a **GitHub-hosted Ubuntu runner** with Node.js **26.14.0 LTS**. The workflow runs the shared adapter and contract test suite and does not require a personal Apple Silicon Mac, a privately managed runner, or paid macOS compute.
 
-The one-time setup script is:
+The macOS Bonjour helper and Windows WinDNS/WSD helper are platform-specific native components. Their source and build instructions are kept in this repository, but the routine Ubuntu workflow does not compile either native helper. Do not treat the adapter test pass as proof of native helper builds, printer discovery, pairing, packaging, or physical-printer compatibility. Where separately approved, the Brightdesk-Assets validation workflow runs native checks on the exact revision using GitHub-hosted platform runners. The private Printing workflow itself does not trigger or prove those platform checks.
 
-`tools/runner-setup/macos/Start-Brightdesk-Printing-Mac-Runner.sh`
-
-It verifies a pinned GitHub Actions runner archive, obtains a short-lived registration token through the GitHub CLI, registers the runner for this repository only, and starts it in the background. It requires an Apple Silicon Mac and an authenticated `gh` CLI session for `conz20`.
+The old repository-specific Mac runner registration procedure is no longer part of the supported CI path. No local runner needs to be installed or left running for routine Brightdesk Printing validation.

@@ -5,11 +5,11 @@
   "description": "Shared local-first printing adapter for Brightdesk desktop products",
   "type": "module",
   "engines": {
-    "node": "24.22.2"
+    "node": "26.14.0"
   },
   "scripts": {
     "build:macos-discovery": "bash tools/build-macos-printer-discovery.sh",
-    "build:windows-discovery": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/build-windows-printer-discovery.ps1",
+    "build:windows-discovery": "pwsh -NoProfile -ExecutionPolicy Bypass -File tools/build-windows-printer-discovery.ps1",
     "test": "node --test",
     "test:virtual-printer": "node --test test/virtual-printer-integration.test.mjs"
   },
