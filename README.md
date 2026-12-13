@@ -10,6 +10,10 @@ Brightdesk must aim for the widest practical printer compatibility without requi
 
 Brightdesk does not write a separate driver for every printer model. A legacy printer may still require a compatible driver supplied by the operating system or its manufacturer before it can print. Brightdesk must never describe a detected device as ready to print until the host operating system exposes a usable print queue.
 
+## Cross-repository workflow boundary
+
+Products own local document preparation, import/export processing and user-visible operation checkpoints. Brightdesk Printing receives the prepared print request and owns operating-system printer discovery and submission. Keep print states distinct: submission accepted is not proof that a physical page was printed. See the Suite's [local media/background-work architecture](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/LOCAL_MEDIA_AND_BACKGROUND_WORK.md) and [repository hand-off map](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/REPOSITORY_HANDOFF_MAP.md).
+
 ## Printer detection and connection
 
 Printer discovery and printing are separate steps:
