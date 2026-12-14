@@ -1,5 +1,8 @@
 # Brightdesk Printing
 
+> **Portfolio contract:** This repository follows the [Brightdesk Portfolio Charter](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/BRIGHTDESK_PORTFOLIO_CHARTER.md) alongside its repository-specific requirements.
+
+
 Shared, local-first printing infrastructure for Brightdesk Suite and its ten products.
 
 ## Purpose
