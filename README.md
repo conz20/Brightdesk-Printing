@@ -56,7 +56,7 @@ Do not say that no printer exists. The truthful statement is that the available 
 
 ## Current implementation and remaining work
 
-The adapter uses Electron's `webContents.getPrintersAsync()` to read configured system queues, validates print requests and submits through the visible operating-system print dialog. It also exposes a separate `discoverNetworkPrinters()` operation:
+The adapter uses Electron's `webContents.getPrintersAsync()` to read configured system queues (Electron 45 no longer reports the default printer or a printer's status, so `src/printer-states.mjs` asks the operating system), validates print requests and submits through the visible operating-system print dialog. It also exposes a separate `discoverNetworkPrinters()` operation:
 
 - **macOS:** Apple Network framework Bonjour helper for advertised IPP/IPPS and legacy LPD network printers. Build it with `npm run build:macos-discovery` and bundle the generated helper with each macOS product. The product app's Info.plist must declare `_ipp._tcp`, `_ipps._tcp`, `_printer._tcp` and `NSLocalNetworkUsageDescription`.
 - **Linux:** CUPS `ippfind` for advertised IPP/IPPS and legacy LPD printers. If `ippfind` is missing, Brightdesk still lists configured system queues and offers the native printer settings route; it does not ask users to rebuild Brightdesk. Modern USB printers that support IPP-over-USB can also be exposed locally by the Linux distribution's `ipp-usb` service. Older USB/vendor-specific devices depend on the distribution's CUPS/udev support and compatible system drivers. Brightdesk does not install these packages.
@@ -116,6 +116,10 @@ npm run build:macos-discovery
 ```
 
 The macOS build step requires the Xcode Swift compiler; bundle the generated helper and include the Bonjour/local-network declarations in the product app's Info.plist. The Windows build step requires the Visual Studio C++ Build Tools and Windows SDK. It links to the Windows DNS API and Windows Runtime libraries already supplied by Windows. Bundle the generated helper with the Windows product. The WSD discovery and pairing APIs are available from Windows 10 onward, including Windows 11. Run each native helper build and smoke test on its supported operating system before claiming platform-native support. Physical-printer checks remain optional. The package uses Node.js built-ins and has no runtime npm dependencies.
+
+## The shared Print page
+
+All ten products use one Print page from this repository, with their own colours and content. It is copied into each product with `scripts/sync-to-product.mjs`, and each product tests that its copy is unchanged. See [the shared Print page](docs/print-page.md) for how it works, what was checked and what was not.
 
 ## Repository boundaries
 

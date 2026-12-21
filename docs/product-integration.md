@@ -13,6 +13,8 @@ All ten Brightdesk customer products use the same shared printing contract:
 9. To Do
 10. Workspace
 
+**Since 22 December 2026 all ten are connected through [the shared Print page](print-page.md).** The rules below still hold, except that the Print page itself is the confirmation: it prints without a second print window, as Word and Excel do. The print window of the computer stays one click away.
+
 ## Integration rules
 
 - Keep document rendering and document ownership inside the product.
@@ -20,7 +22,7 @@ All ten Brightdesk customer products use the same shared printing contract:
 - Keep raw Electron `webContents` objects out of renderer code.
 - Expose only narrowly scoped IPC operations for printer discovery and print submission.
 - Validate IPC payloads again at the main-process boundary.
-- Present a visible print dialog for the initial release.
+- Print only after the person presses Print on the Print page, which shows the printer, the choices and the paper.
 - Do not silently print, persist document contents, or send print content to remote services.
 - Use the same user-facing names and settings across products.
 - Treat `systemName` as an opaque exact operating-system queue key. Pass it unchanged to `print({ printerName })` and `getPrinterCapabilities(systemName)`; do not trim, case-fold or otherwise normalize it. Display the separate, sanitized `displayName` value.

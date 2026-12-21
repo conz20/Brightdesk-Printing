@@ -2,6 +2,8 @@
 
 **Status:** Source and documentation audit completed 8 December 2026. This is an evidence-based design and integration plan, not a claim that the Print workspace or product integrations are implemented.
 
+**Update, 22 December 2026:** the plan below is carried out. All ten products use [the shared Print page](print-page.md). This document is kept as the record of 8 December.
+
 **Tracking:** [Brightdesk-Printing issue #9](https://github.com/conz20/Brightdesk-Printing/issues/9)  
 **Shared adapter work:** [Brightdesk-Printing PR #6](https://github.com/conz20/Brightdesk-Printing/pull/6)  
 **Product scope:** Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
