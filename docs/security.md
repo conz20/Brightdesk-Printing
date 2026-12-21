@@ -11,7 +11,8 @@
 
 ## User control
 
-- The initial API always requests a visible system print dialog (`silent: false`).
+- `print()` of the shared adapter always requests a visible system print dialog (`silent: false`). The shared Print page is itself the visible confirmation: it prints only after the person presses Print there.
+- The finished paper is a PDF in a private temporary folder, opened in a sandboxed hidden window with its own session, and removed as soon as the printer has it.
 - The user chooses the printer and confirms settings through the operating system.
 - If no usable printer is available, Brightdesk may offer a clearly labelled action to open the platform's native printer setup. The user must choose to open it.
 - Brightdesk must not silently create printer queues, change system printer settings, download vendor software or install printer drivers.
