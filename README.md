@@ -1,4 +1,10 @@
+<p align="center">
+  <img src="assets/brand/brightdesk-mark.svg" width="96" height="96" alt="Brightdesk logo: four panels on a deep ink tile">
+</p>
+
 # Brightdesk Printing
+
+The logo above is the shared Brightdesk mark approved by the owner on 21 December 2026, the same file used across the Brightdesk projects. Printing is shared engineering infrastructure rather than a customer product, so it uses the Brightdesk mark instead of an icon of its own.
 
 > **Portfolio contract:** This repository follows the [Brightdesk Portfolio Charter](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/BRIGHTDESK_PORTFOLIO_CHARTER.md) alongside its repository-specific requirements.
 
