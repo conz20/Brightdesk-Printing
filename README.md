@@ -168,3 +168,9 @@ Routine quality checks run on a **GitHub-hosted Ubuntu runner** with Node.js **2
 The macOS Bonjour helper and Windows WinDNS/WSD helper are platform-specific native components. Their source and build instructions are kept in this repository, but the routine Ubuntu workflow does not compile either native helper. Do not treat the adapter test pass as proof of native helper builds, printer discovery, pairing, packaging, or physical-printer compatibility. Where separately approved, the Brightdesk-Assets validation workflow runs native checks on the exact revision using GitHub-hosted platform runners. The private Printing workflow itself does not trigger or prove those platform checks.
 
 The old repository-specific Mac runner registration procedure is no longer part of the supported CI path. No local runner needs to be installed or left running for routine Brightdesk Printing validation.
+
+## Project #4 activity notifications
+
+This repository's GitHub Actions workflow can send a minimal activity notification to the Brightdesk Project #4 monitor in `Brightdesk-Assets`. It covers approved repository activity events, including issues, pull requests, reviews, checks, releases and completed workflows. The sender runs on GitHub-hosted runners with read-only `GITHUB_TOKEN` permissions and uses the separate `BRIGHTDESK_PROJECT4_DISPATCH_TOKEN` secret only to notify `Brightdesk-Assets`. Payloads contain the approved repository name and activity category, not issue or pull-request text, commit messages, file paths, check output, artifacts or customer content.
+
+This is maintainer-only automation, not a customer-facing feature or runtime dependency. Delivery remains inactive until the owner configures the dispatch secret and verifies an end-to-end event.
