@@ -24,5 +24,8 @@
   "Fit all columns on one page": "将所有列调整为一页",
   "Shrink it to one page wide": "缩小到一页宽",
   "Fit width": "适合宽度",
-  "Show the whole width": "显示整个宽度"
+  "Show the whole width": "显示整个宽度",
+  "Not taking jobs": "不接受任务",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "已发送，但打印机已暂停。恢复后会打印。",
+  "Sent, but the printer is offline. It prints when the printer is back.": "已发送，但打印机处于离线状态。重新上线后会打印。"
 }

@@ -71,7 +71,12 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
     note: 'Opens the printer settings of this computer',
     drawing: 'new'
   };
-  const STATES = { ready: 'Ready', printing: 'Printing now', paused: 'Paused', offline: 'Offline' };
+  const STATES = { ready: 'Ready', printing: 'Printing now', paused: 'Paused', offline: 'Offline', refusing: 'Not taking jobs' };
+  // The job is safe with the computer, but no paper comes out yet.
+  const WAITING = {
+    paused: 'Sent, but the printer is paused. It prints when the printer starts again.',
+    offline: 'Sent, but the printer is offline. It prints when the printer is back.'
+  };
   const NOT_KNOWN = Object.freeze({ colour: null, twoSided: null });
   const PRINTER_KEY = 'brightdesk-printer';
   const MARGINS_KEY = 'brightdesk-print-margins';
@@ -796,8 +801,8 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       go.disabled = true;
       say('Sending to the printer…');
       try {
-        const { printed, cancelled, reason } = await action();
-        if (printed) say('Sent to the printer.');
+        const { printed, cancelled, reason, waiting } = await action();
+        if (printed) say(WAITING[waiting] || 'Sent to the printer.');
         else if (cancelled) say('Printing was cancelled.');
         else say(`The printer did not take it. ${reason}`.trim(), true);
       } catch (error) {

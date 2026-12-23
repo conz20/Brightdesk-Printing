@@ -24,5 +24,8 @@
   "Fit all columns on one page": "Vừa tất cả các cột trên một trang",
   "Shrink it to one page wide": "Thu nhỏ còn bề rộng một trang",
   "Fit width": "Vừa chiều rộng",
-  "Show the whole width": "Hiện toàn bộ chiều rộng"
+  "Show the whole width": "Hiện toàn bộ chiều rộng",
+  "Not taking jobs": "Không nhận lệnh in",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "Đã gửi, nhưng máy in đang tạm dừng. Máy sẽ in khi hoạt động lại.",
+  "Sent, but the printer is offline. It prints when the printer is back.": "Đã gửi, nhưng máy in đang ngoại tuyến. Máy sẽ in khi kết nối lại."
 }

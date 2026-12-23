@@ -24,5 +24,8 @@
   "Fit all columns on one page": "Ajustar todas las columnas en una página",
   "Shrink it to one page wide": "Reducir al ancho de una página",
   "Fit width": "Ajustar al ancho",
-  "Show the whole width": "Mostrar todo el ancho"
+  "Show the whole width": "Mostrar todo el ancho",
+  "Not taking jobs": "No acepta trabajos",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "Enviado, pero la impresora está en pausa. Imprimirá cuando se reanude.",
+  "Sent, but the printer is offline. It prints when the printer is back.": "Enviado, pero la impresora está sin conexión. Imprimirá cuando vuelva."
 }

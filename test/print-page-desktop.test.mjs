@@ -128,6 +128,29 @@ test("a job never goes to another printer when the chosen one has gone", async (
   assert.equal(still.jobs[0].deviceName, "Office");
 });
 
+test("a printer that refuses jobs gets none, and the person is told", async () => {
+  const states = `${CUPS}Basement accepting requests since Tue Dec 22 08:46:21 2026
+Office not accepting requests since Thu Dec 24 07:46:29 2026 -
+\tRejecting Jobs
+`;
+  assert.equal(readCupsStates(states).printers.get("Office").state, "refusing");
+  assert.equal(readCupsStates(states).printers.get("Basement").state, "paused");
+  const { handlers, jobs } = service({ readStates: async () => readCupsStates(states) });
+  const answer = await handlers["print:send"](usual, [1], 1);
+  assert.equal(answer.printed, false);
+  assert.match(answer.reason, /not taking jobs/);
+  assert.equal(jobs.length, 0);
+});
+
+test("a job for a paused or offline printer is sent, and the person is told that it waits", async () => {
+  for (const state of ["paused", "offline"]) {
+    const readStates = async () => ({ defaultName: null, printers: new Map([["Office", { state }]]) });
+    assert.deepEqual(await service({ readStates }).handlers["print:send"](usual, [1], 1), { printed: true, cancelled: false, reason: "", waiting: state });
+  }
+  const unknown = async () => ({ defaultName: null, printers: new Map() });
+  assert.equal((await service({ readStates: unknown }).handlers["print:send"](usual, [1], 1)).waiting, undefined);
+});
+
 test("abilities are only read for a printer of this computer", async () => {
   const readAbilities = async () => ({ capabilities: { color: false, duplex: { supported: null } } });
   const { handlers } = service({ readAbilities });

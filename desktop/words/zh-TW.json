@@ -24,5 +24,8 @@
   "Fit all columns on one page": "將所有欄放入單一頁面",
   "Shrink it to one page wide": "縮小為一頁寬",
   "Fit width": "符合寬度",
-  "Show the whole width": "顯示整個寬度"
+  "Show the whole width": "顯示整個寬度",
+  "Not taking jobs": "不接受工作",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "已傳送，但印表機已暫停。恢復後會列印。",
+  "Sent, but the printer is offline. It prints when the printer is back.": "已傳送，但印表機已離線。重新上線後會列印。"
 }
