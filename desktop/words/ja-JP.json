@@ -22,5 +22,7 @@
   "Fit sheet on one page": "シートを 1 ページに印刷",
   "Shrink it to one page": "1 ページに収まるように縮小します",
   "Fit all columns on one page": "すべての列を 1 ページに印刷",
-  "Shrink it to one page wide": "1 ページの幅に収まるように縮小します"
+  "Shrink it to one page wide": "1 ページの幅に収まるように縮小します",
+  "Fit width": "幅に合わせる",
+  "Show the whole width": "幅全体を表示"
 }

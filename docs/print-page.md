@@ -31,11 +31,11 @@ The File area calls `BrightdeskPrintPage.create(product, { make, icon, twoLines 
 |---|---|
 | `subject()` | The name for a PDF |
 | `pageWord` | `'slide'` in Decks |
-| `scopes`, `chooseScope(id)` | What to print, such as the active sheet or the selection |
+| `scopes`, `chooseScope(id)` | What to print, such as the active sheet or the selection. A list, or a function that gives the list for what is open now |
 | `layouts` | Print layouts, such as the handouts of Decks |
 | `scalings`, `chooseScaling(id, choices)` | Print scaling in Sheets |
 | `paper` | For a product whose pages hold their own paper and margins, such as Pages |
-| `paperChoices()`, `keepPaperChoices(choices)` | Paper that belongs to the document |
+| `paperChoices()`, `keepPaperChoices(choices)` | Paper that belongs to the document, with its `scaling` when the product has scalings |
 
 ## The paper is the preview
 

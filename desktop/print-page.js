@@ -120,7 +120,13 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
         }
       : null;
     if (layouts) choices.landscape = layouts.list[0].landscape === true;
-    let scope = product.scopes?.[0].id;
+    // What can be printed may depend on what is open, such as the ticked items. The first one is used unless another was chosen.
+    const scopesNow = () => (typeof product.scopes === 'function' ? product.scopes() : product.scopes) || [];
+    const scopeNow = () => {
+      const list = scopesNow();
+      return (list.find(entry => entry.id === scope) || list[0])?.id;
+    };
+    let scope;
     let scaling = product.scalings?.[0].id;
     let abilities = NOT_KNOWN;
     let isOpen = false;
@@ -129,6 +135,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
     let file = null;
     let sheets = [];
     let sheetAt = 0;
+    // 0 shows the whole sheet, 'width' its whole width, and a number is a percentage.
     let zoom = 0;
     let turn = 0;
     let drawing = 0;
@@ -187,6 +194,11 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       text: 'Fit',
       title: 'Show the whole sheet'
     });
+    const fitWidth = make('button', {
+      type: 'button',
+      text: 'Fit width',
+      title: 'Show the whole width'
+    });
     const slider = make('input', {
       type: 'range',
       min: 25,
@@ -212,8 +224,9 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       const paper = turned ? { width: size.height, height: size.width } : { width: size.width, height: size.height };
       const across = Math.ceil(Math.sqrt(many)) === Math.sqrt(many) ? Math.sqrt(many) : paper.width > paper.height ? (many === 2 ? 2 : 3) : many === 2 ? 1 : 2;
       const down = many / across;
-      const room = Math.min((desk.clientWidth - 44) / paper.width, (desk.clientHeight - 44) / paper.height);
-      const scale = Math.max(0.05, zoom ? (zoom / 100) * (96 / 72) : room);
+      const wide = (desk.clientWidth - 44) / paper.width;
+      const room = zoom === 'width' ? wide : Math.min(wide, (desk.clientHeight - 44) / paper.height);
+      const scale = Math.max(0.05, zoom > 0 ? (zoom / 100) * (96 / 72) : room);
       const shown = Math.round(scale * 75);
       slider.value = String(shown);
       percent.textContent = `${shown}%`;
@@ -274,10 +287,12 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       go.disabled = true;
       try {
         if (layouts) layouts.choose(layout.id, [...layout.options]);
-        if (product.scopes) product.chooseScope(scope);
+        // A product may need a moment, for example to get the pictures of other pages.
+        if (scopesNow().length) await product.chooseScope(scopeNow());
+        if (mine !== turn) return;
         product.chooseScaling?.(scaling, currentChoices());
         const [tools, data] = await Promise.all([readPdfTools(), window.brightdesk.printPreview(currentChoices())]);
-        product.keepPaperChoices?.({ ...currentChoices(), margins: namedMargins });
+        product.keepPaperChoices?.({ ...currentChoices(), margins: namedMargins, scaling });
         if (mine !== turn) return;
         const opened = await tools.getDocument({
           data: new Uint8Array(data),
@@ -331,8 +346,12 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       zoom = 0;
       void draw();
     });
+    fitWidth.addEventListener('click', () => {
+      zoom = 'width';
+      void draw();
+    });
     new ResizeObserver(() => {
-      if (!zoom && sheets.length && root.isConnected) void draw();
+      if (!(zoom > 0) && sheets.length && root.isConnected) void draw();
     }).observe(desk);
 
     /* the choices */
@@ -464,11 +483,12 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
         if (!busy && sheets.length) void printWith(() => window.brightdesk.printWithSystem(currentChoices(), sheets.flat(), file.numPages));
       });
       boxes.append(system, make('h2', { text: 'Settings' }));
-      if (product.scopes) {
+      const scopes = scopesNow();
+      if (scopes.length) {
         box(
           'What to print',
-          product.scopes.map(entry => ({ drawing: 'pages', ...entry })),
-          scope,
+          scopes.map(entry => ({ drawing: 'pages', ...entry })),
+          scopeNow(),
           id => {
             scope = id;
             void refresh();
@@ -817,16 +837,17 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       ]),
       make('div', { className: 'bd-print-view' }, [
         desk,
-        make('div', { className: 'bd-print-bar' }, [before, place, total, after, make('span', { className: 'is-space' }), percent, slider, fit])
+        make('div', { className: 'bd-print-bar' }, [before, place, total, after, make('span', { className: 'is-space' }), percent, slider, fitWidth, fit])
       ])
     );
     return {
       root,
       async open() {
         isOpen = true;
-        const kept = product.paperChoices?.();
+        const { scaling: keptScaling, ...kept } = product.paperChoices?.() ?? {};
         Object.assign(choices, kept);
-        if (kept) namedMargins = kept.margins;
+        if (kept.margins) namedMargins = kept.margins;
+        if (product.scalings?.some(entry => entry.id === keptScaling)) scaling = keptScaling;
         drawChoices();
         void refresh();
         await findPrinters();
