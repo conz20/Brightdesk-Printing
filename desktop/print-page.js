@@ -127,6 +127,14 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       return (list.find(entry => entry.id === scope) || list[0])?.id;
     };
     let scope;
+    // A wide table can ask for paper on its side. It is only turned when that wish changes, so a person's own choice stays.
+    let wish;
+    function turnPaper() {
+      const { landscape } = scopesNow().find(entry => entry.id === scopeNow()) || {};
+      if (landscape === undefined || landscape === wish) return;
+      wish = landscape;
+      choices.landscape = landscape;
+    }
     let scaling = product.scalings?.[0].id;
     let abilities = NOT_KNOWN;
     let isOpen = false;
@@ -491,6 +499,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
           scopeNow(),
           id => {
             scope = id;
+            turnPaper();
             void refresh();
           }
         );
@@ -847,6 +856,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
         const { scaling: keptScaling, ...kept } = product.paperChoices?.() ?? {};
         Object.assign(choices, kept);
         if (kept.margins) namedMargins = kept.margins;
+        turnPaper();
         if (product.scalings?.some(entry => entry.id === keptScaling)) scaling = keptScaling;
         drawChoices();
         void refresh();

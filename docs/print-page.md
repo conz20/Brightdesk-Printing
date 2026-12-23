@@ -31,7 +31,7 @@ The File area calls `BrightdeskPrintPage.create(product, { make, icon, twoLines 
 |---|---|
 | `subject()` | The name for a PDF |
 | `pageWord` | `'slide'` in Decks |
-| `scopes`, `chooseScope(id)` | What to print, such as the active sheet or the selection. A list, or a function that gives the list for what is open now |
+| `scopes`, `chooseScope(id)` | What to print, such as the active sheet or the selection. A list, or a function that gives the list for what is open now. An entry with `landscape` says how its paper lies best |
 | `layouts` | Print layouts, such as the handouts of Decks |
 | `scalings`, `chooseScaling(id, choices)` | Print scaling in Sheets |
 | `paper` | For a product whose pages hold their own paper and margins, such as Pages |
