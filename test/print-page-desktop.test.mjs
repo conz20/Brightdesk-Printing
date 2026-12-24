@@ -218,7 +218,7 @@ test("every language has every new word of the Print page", () => {
       file,
     );
   }
-  for (const word of ["Ready, default printer", "Add a printer…", "Custom margins", "This printer prints on one side only"]) {
+  for (const word of ["Ready, default printer", "Add a printer…", "Custom margins", "This printer prints on one side only", "Not found"]) {
     assert.ok(expected.includes(word) && page.includes(word), word);
   }
 });
