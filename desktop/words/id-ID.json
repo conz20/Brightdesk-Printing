@@ -22,5 +22,10 @@
   "Fit sheet on one page": "Paskan lembar pada satu halaman",
   "Shrink it to one page": "Perkecil menjadi satu halaman",
   "Fit all columns on one page": "Paskan semua kolom pada satu halaman",
-  "Shrink it to one page wide": "Perkecil menjadi selebar satu halaman"
+  "Shrink it to one page wide": "Perkecil menjadi selebar satu halaman",
+  "Fit width": "Paskan lebar",
+  "Show the whole width": "Tampilkan seluruh lebar",
+  "Not taking jobs": "Tidak menerima tugas",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "Terkirim, tetapi printer dijeda. Pencetakan berjalan saat printer dimulai lagi.",
+  "Sent, but the printer is offline. It prints when the printer is back.": "Terkirim, tetapi printer offline. Pencetakan berjalan saat printer kembali."
 }

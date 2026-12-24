@@ -50,6 +50,11 @@ test("the default printer, state and abilities are read from Windows", () => {
   assert.equal(answer.defaultName, "Büro");
   assert.deepEqual(answer.printers.get("Büro"), { state: "ready", colour: true, twoSided: true });
   assert.deepEqual(answer.printers.get("Old"), { state: "offline", colour: null, twoSided: null });
+  const stateOf = (marks) => readWindowsStates(JSON.stringify({ Name: "P", ...marks })).printers.get("P").state;
+  assert.equal(stateOf({ PrinterStatus: 3, PrinterState: 0 }), "ready");
+  assert.equal(stateOf({ PrinterStatus: 3, PrinterState: 1 }), "paused");
+  assert.equal(stateOf({ PrinterStatus: 1, ExtendedPrinterStatus: 8 }), "paused");
+  assert.equal(stateOf({ PrinterStatus: 3, PrinterState: 0x80 }), "offline");
   assert.equal(readWindowsStates("not json").defaultName, null);
   assert.equal(readWindowsStates('{"Name":"Only","Default":true}').defaultName, "Only");
 });
@@ -126,6 +131,29 @@ test("a job never goes to another printer when the chosen one has gone", async (
   const still = service();
   assert.equal((await still.handlers["print:send"](usual, [1], 1)).printed, true);
   assert.equal(still.jobs[0].deviceName, "Office");
+});
+
+test("a printer that refuses jobs gets none, and the person is told", async () => {
+  const states = `${CUPS}Basement accepting requests since Tue Dec 22 08:46:21 2026
+Office not accepting requests since Thu Dec 24 07:46:29 2026 -
+\tRejecting Jobs
+`;
+  assert.equal(readCupsStates(states).printers.get("Office").state, "refusing");
+  assert.equal(readCupsStates(states).printers.get("Basement").state, "paused");
+  const { handlers, jobs } = service({ readStates: async () => readCupsStates(states) });
+  const answer = await handlers["print:send"](usual, [1], 1);
+  assert.equal(answer.printed, false);
+  assert.match(answer.reason, /not taking jobs/);
+  assert.equal(jobs.length, 0);
+});
+
+test("a job for a paused or offline printer is sent, and the person is told that it waits", async () => {
+  for (const state of ["paused", "offline"]) {
+    const readStates = async () => ({ defaultName: null, printers: new Map([["Office", { state }]]) });
+    assert.deepEqual(await service({ readStates }).handlers["print:send"](usual, [1], 1), { printed: true, cancelled: false, reason: "", waiting: state });
+  }
+  const unknown = async () => ({ defaultName: null, printers: new Map() });
+  assert.equal((await service({ readStates: unknown }).handlers["print:send"](usual, [1], 1)).waiting, undefined);
 });
 
 test("abilities are only read for a printer of this computer", async () => {
