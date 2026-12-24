@@ -766,13 +766,18 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       if (!document.querySelector('.bd-print-menu') && !root.querySelector('.bd-print-own-margins input:focus, .bd-print-pages input:focus')) drawChoices(at);
     }
     // A printer can pause or disappear while the page is open. The chosen one stays chosen, so nothing goes to another printer unasked.
+    let nextLook;
     async function updateStates() {
+      clearTimeout(nextLook);
       try {
         const now = await readPrinters();
         const chosen = printers.find(printer => printer.id === choices.printer);
         if (chosen && !now.some(printer => printer.id === chosen.id)) now.unshift({ ...chosen, note: GONE, isDefault: false });
         printers = now;
-        if (isOpen) drawPrinterAgain();
+        if (!isOpen) return;
+        drawPrinterAgain();
+        // "Printing now" goes away by itself when the paper is out.
+        if (now.find(printer => printer.id === choices.printer)?.note === STATES.printing) nextLook = setTimeout(updateStates, 4000);
       } catch (error) {
         console.warn('The printers could not be listed.', error);
       }
@@ -891,6 +896,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       },
       close() {
         isOpen = false;
+        clearTimeout(nextLook);
         turn += 1;
         drawing += 1;
         void file?.loadingTask.destroy();
