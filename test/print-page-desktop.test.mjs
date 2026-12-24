@@ -50,6 +50,11 @@ test("the default printer, state and abilities are read from Windows", () => {
   assert.equal(answer.defaultName, "Büro");
   assert.deepEqual(answer.printers.get("Büro"), { state: "ready", colour: true, twoSided: true });
   assert.deepEqual(answer.printers.get("Old"), { state: "offline", colour: null, twoSided: null });
+  const stateOf = (marks) => readWindowsStates(JSON.stringify({ Name: "P", ...marks })).printers.get("P").state;
+  assert.equal(stateOf({ PrinterStatus: 3, PrinterState: 0 }), "ready");
+  assert.equal(stateOf({ PrinterStatus: 3, PrinterState: 1 }), "paused");
+  assert.equal(stateOf({ PrinterStatus: 1, ExtendedPrinterStatus: 8 }), "paused");
+  assert.equal(stateOf({ PrinterStatus: 3, PrinterState: 0x80 }), "offline");
   assert.equal(readWindowsStates("not json").defaultName, null);
   assert.equal(readWindowsStates('{"Name":"Only","Default":true}').defaultName, "Only");
 });
