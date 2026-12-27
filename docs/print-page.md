@@ -10,7 +10,7 @@ One Print page for Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner,
 | `desktop/print-settings.js` | What can be chosen, and what it means for the paper and the printer |
 | `desktop/print-service.js` | The desktop side: printers, preview, printing, PDF |
 | `desktop/print-paper.js` | Sends the finished paper to the printer |
-| `desktop/words/` | The words of the page in 33 languages |
+| `desktop/words/` | The words of the page in 51 languages |
 | `src/printer-states.mjs` | The default printer, and which printers are ready, paused or offline |
 | `src/printer-capabilities.mjs`, `src/printer-settings.mjs` | What a printer can do, and the printer settings of the computer |
 
