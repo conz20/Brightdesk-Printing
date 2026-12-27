@@ -22,5 +22,10 @@
   "Fit sheet on one page": "Adatta foglio in una pagina",
   "Shrink it to one page": "Riduci a una pagina",
   "Fit all columns on one page": "Adatta tutte le colonne in una pagina",
-  "Shrink it to one page wide": "Riduci alla larghezza di una pagina"
+  "Shrink it to one page wide": "Riduci alla larghezza di una pagina",
+  "Fit width": "Adatta alla larghezza",
+  "Show the whole width": "Mostra tutta la larghezza",
+  "Not taking jobs": "Non accetta lavori",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "Inviato, ma la stampante è in pausa. Stamperà quando riparte.",
+  "Sent, but the printer is offline. It prints when the printer is back.": "Inviato, ma la stampante è offline. Stamperà quando torna disponibile."
 }

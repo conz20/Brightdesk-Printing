@@ -22,5 +22,10 @@
   "Fit sheet on one page": "शीट को एक पेज पर फ़िट करें",
   "Shrink it to one page": "इसे एक पेज तक छोटा करें",
   "Fit all columns on one page": "सभी कॉलम एक पेज पर फ़िट करें",
-  "Shrink it to one page wide": "इसे एक पेज की चौड़ाई तक छोटा करें"
+  "Shrink it to one page wide": "इसे एक पेज की चौड़ाई तक छोटा करें",
+  "Fit width": "चौड़ाई में फ़िट करें",
+  "Show the whole width": "पूरी चौड़ाई दिखाएँ",
+  "Not taking jobs": "काम नहीं ले रहा",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "भेज दिया, पर प्रिंटर रुका हुआ है। फिर शुरू होने पर प्रिंट होगा।",
+  "Sent, but the printer is offline. It prints when the printer is back.": "भेज दिया, पर प्रिंटर ऑफ़लाइन है। वापस आने पर प्रिंट होगा।"
 }
