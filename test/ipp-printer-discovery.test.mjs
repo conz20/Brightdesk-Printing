@@ -810,3 +810,16 @@ test("reports a Linux CUPS discovery timeout as retryable instead of a generic f
     },
   );
 });
+
+
+test("rejects oversized printer service URIs before parsing or creating discovery IDs", async () => {
+  const oversizedPath = "x".repeat(9000);
+  const printers = await discoverNetworkPrinterServices({
+    platform: "darwin",
+    async runCommand() {
+      return { stdout: "ipp://printer.local/" + oversizedPath + "\n" };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
