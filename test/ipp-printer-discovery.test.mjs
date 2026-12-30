@@ -823,3 +823,18 @@ test("rejects oversized printer service URIs before parsing or creating discover
 
   assert.deepEqual(printers, []);
 });
+
+
+test("measures the printer service URI limit in UTF-8 bytes rather than JavaScript characters", async () => {
+  const multibytePath = "\u00e9".repeat(5000);
+  assert.equal(multibytePath.length, 5000);
+  assert.ok(Buffer.byteLength(multibytePath, "utf8") > 8192);
+  const printers = await discoverNetworkPrinterServices({
+    platform: "darwin",
+    async runCommand() {
+      return { stdout: "ipp://printer.local/" + multibytePath + "\n" };
+    },
+  });
+
+  assert.deepEqual(printers, []);
+});
