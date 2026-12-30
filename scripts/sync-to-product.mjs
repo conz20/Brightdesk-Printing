@@ -25,6 +25,7 @@ const WANTED = [
   "desktop/print-paper.js",
   "desktop/print-service.js",
   "desktop/print-settings.js",
+  "desktop/safe-save.js",
   "src/printer-capabilities.mjs",
   "src/printer-settings.mjs",
   "src/printer-states.mjs",

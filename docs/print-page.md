@@ -9,6 +9,7 @@ One Print page for Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner,
 | `desktop/print-page.js` | The page itself, in the window of the product |
 | `desktop/print-settings.js` | What can be chosen, and what it means for the paper and the printer |
 | `desktop/print-service.js` | The desktop side: printers, preview, printing, PDF |
+| `desktop/safe-save.js` | Saves a PDF so that a save stopped part way keeps the last saved file whole |
 | `desktop/print-paper.js` | Sends the finished paper to the printer |
 | `desktop/words/` | The words of the page in 51 languages |
 | `src/printer-states.mjs` | The default printer, and which printers are ready, paused or offline |
@@ -42,6 +43,8 @@ The File area calls `BrightdeskPrintPage.create(product, { make, icon, twoLines 
 The preview is a PDF of the document. The same PDF goes to the printer. This matters: Electron 45.8.0 leaves out custom margins and page ranges when it prints a window directly without the print window of the computer. Pages came out edge to edge, and every page was printed when only some were chosen. This was measured on Linux on 22 December 2026 with a real print queue.
 
 The PDF is opened in a hidden window with Electron's own PDF reader. Printing before the reader is ready gives a blank page and reports success, so `print-paper.js` waits until the reader has every page. If that does not happen, the person sees an error and nothing is printed. The file is in a private temporary folder and is removed straight afterwards.
+
+**Save as PDF** writes the new PDF beside the old one, flushes it to the disk and only then gives it the chosen name (`desktop/safe-save.js`). A save stopped part way, by a full disk or a closed program, leaves the last saved PDF whole and no unfinished copy behind. `test/safe-pdf-save.test.mjs` stops a save at each step. Before 30 December 2026 the PDF was written straight over the old file.
 
 **When Electron is updated,** print a document of several pages to a real queue again. The page count is read from Electron's PDF reader, which can change.
 
