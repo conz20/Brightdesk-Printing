@@ -207,7 +207,8 @@ test("a product whose pages hold their own margins keeps them", () => {
 test("every language has every new word of the Print page", () => {
   const folder = path.join(ROOT, "desktop", "words");
   const files = fs.readdirSync(folder);
-  assert.equal(files.length, 15);
+  // The copy tool stops at a product language that has no file here.
+  assert.equal(files.length, 51);
   const page = fs.readFileSync(path.join(ROOT, "desktop", "print-page.js"), "utf8");
   const expected = Object.keys(JSON.parse(fs.readFileSync(path.join(folder, "fr-FR.json"), "utf8")));
   for (const file of files) {
