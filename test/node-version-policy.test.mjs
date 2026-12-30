@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
 
-test('Printing package and CI runtime selector use Node.js 26.14.0 LTS', async () => {
+test('Printing package and CI runtime selector use Node.js 26.15.1 LTS', async () => {
   const [nodeVersion, swiftVersion, powershellVersion, packageText, workflow, windowsNative] = await Promise.all([
     readFile(new URL('.node-version', root), 'utf8'),
     readFile(new URL('.swift-version', root), 'utf8'),
@@ -15,10 +15,10 @@ test('Printing package and CI runtime selector use Node.js 26.14.0 LTS', async (
   ]);
   const packageJson = JSON.parse(packageText);
 
-  assert.equal(nodeVersion.trim(), '26.14.0');
+  assert.equal(nodeVersion.trim(), '26.15.1');
   assert.equal(swiftVersion.trim(), '6.4.3');
   assert.equal(powershellVersion.trim(), '7.7.0');
-  assert.equal(packageJson.engines.node, '26.14.0');
+  assert.equal(packageJson.engines.node, '26.15.1');
   assert.match(packageJson.scripts['build:windows-discovery'], /^pwsh /);
   const windowsBuildScript = await readFile(new URL('tools/build-windows-printer-discovery.ps1', root), 'utf8');
   assert.match(windowsBuildScript, /\/std:c\+\+20/);

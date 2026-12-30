@@ -4,7 +4,7 @@ Brightdesk Printing includes a deterministic virtual printer fixture for repeata
 
 ## Run the focused test
 
-Use the repository's required Node.js version (26.14.0), then run:
+Use the repository's required Node.js version (26.15.1), then run:
 
 ```sh
 npm run test:virtual-printer
