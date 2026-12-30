@@ -12,6 +12,7 @@ const DISCOVERY_ID_KEY = randomBytes(32);
 const WSD_DEVICE_ID_BY_PUBLIC_ID = new Map();
 const SUPPORTED_PLATFORMS = new Set(["darwin", "linux", "win32"]);
 const MAX_PUBLIC_PRINTER_TEXT_LENGTH = 512;
+const MAX_PRINTER_SERVICE_URI_LENGTH = 8192;
 
 function normalizePublicDiscoveryDisplayName(value, fallback = "WSD printer") {
   if (typeof value !== "string") return fallback;
@@ -93,7 +94,7 @@ function rememberWsdDeviceId(publicId, deviceId) {
 }
 
 function normalizePrinterService(uri) {
-  if (typeof uri !== "string" || uri.trim() === "") return null;
+  if (typeof uri !== "string" || uri.trim() === "" || uri.length > MAX_PRINTER_SERVICE_URI_LENGTH) return null;
 
   // DNS-SD service URIs are untrusted. Reject C0/C1 control characters before
   // URL parsing because the WHATWG URL parser silently strips or encodes some
