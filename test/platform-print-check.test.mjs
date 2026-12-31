@@ -33,3 +33,12 @@ test("the check knows a printed page by its look, and a blank or strange page is
   assert.deepEqual(recognise([page(9, 9, 9, 9, 9, 9)], preview), [null]);
   assert.deepEqual(recognise([page(0, 0, 0, 9), page(1, 0, 0, 0)], [page(9, 9, 9, 9)]), [null, null]);
 });
+
+test("the check on the installed products covers all ten, can only read, and takes only builds of the main branch", () => {
+  const installed = read(".github/workflows/installed-print-check.yml");
+  assert.match(installed, /product: \[Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To-Do, Workspace\]/);
+  assert.doesNotMatch(installed, /self-hosted|secrets\.|: write|schedule:|pull_request_target/);
+  for (const [, action] of installed.matchAll(/uses:\s*(\S+)/g)) assert.match(action, /@[0-9a-f]{40}$/);
+  const fetching = read("platform-check/fetch-installer.sh");
+  assert.ok(fetching.includes('.workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id'));
+});
