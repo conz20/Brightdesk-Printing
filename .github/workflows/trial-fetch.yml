@@ -1,0 +1,23 @@
+name: Trial - fetch an installer of another product
+on:
+  push:
+    branches: [trial/fetch-installer-2027-01-01]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fetch
+        run: |
+          repo=repos/conz20/Brightdesk-Lists/actions/artifacts
+          gh api "$repo?per_page=100" --jq '[.artifacts[]|select(.name=="Brightdesk-lists-win" and (.expired|not))][0]' > one.json
+          cat one.json
+          id=$(jq -r .id one.json)
+          gh api "$repo/$id/zip" > installer.zip
+          ls -l installer.zip
+          unzip -l installer.zip | tail -30
