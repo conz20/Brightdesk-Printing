@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const workflow = read(".github/workflows/platform-print-check.yml");
@@ -21,4 +22,14 @@ test("the check uses the shared files themselves, not a copy", () => {
 
 test("nothing of the check is copied into a product", () => {
   assert.doesNotMatch(read("scripts/sync-to-product.mjs"), /platform-check/);
+});
+
+test("the check knows a printed page by its look, and a blank or strange page is no page", () => {
+  const { recognise } = createRequire(import.meta.url)("../platform-check/paper.js");
+  const page = (...ink) => ({ ink });
+  const preview = [page(9, 0, 0, 9), page(0, 9, 9, 0)];
+  assert.deepEqual(recognise([page(0, 8, 9, 0), page(9, 0, 1, 9)], preview), [2, 1]);
+  assert.deepEqual(recognise([page(0, 0, 0, 0)], preview), [null]);
+  assert.deepEqual(recognise([page(9, 9, 9, 9, 9, 9)], preview), [null]);
+  assert.deepEqual(recognise([page(0, 0, 0, 9), page(1, 0, 0, 0)], [page(9, 9, 9, 9)]), [null, null]);
 });

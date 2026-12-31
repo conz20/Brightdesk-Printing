@@ -12,6 +12,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { promisify } = require("node:util");
 const { createPrintService } = require("../desktop/print-service");
+const { alike, lookCode, recognise } = require("./paper");
 
 const run = promisify(execFile);
 const isWindows = process.platform === "win32";
@@ -53,11 +54,16 @@ const onQueue = (method) =>
   );
 const system = isWindows
   ? {
+      jobs: async () =>
+        (await powershell(`@(Get-PrintJob -PrinterName '${PRINTER}').Count`))
+          .stdout.trim() !== "0",
       pause: () => onQueue("Pause"),
       resume: () => onQueue("Resume"),
       remove: () => powershell(`Remove-Printer -Name '${PRINTER}'`),
     }
   : {
+      jobs: async () =>
+        (await run("lpstat", ["-o", PRINTER])).stdout.trim() !== "",
       pause: () => cups("cupsdisable", PRINTER),
       resume: () => cups("cupsenable", PRINTER),
       remove: () => cups("lpadmin", "-x", PRINTER),
@@ -95,65 +101,57 @@ async function takePaper(called) {
       () => false,
     ),
   );
-  return readPaper(bytes);
+  // A job that is still being finished would be printed again after a pause.
+  await until(
+    "the print system to finish the job",
+    async () => !(await system.jobs()),
+  );
+  return bytes;
 }
 
-async function readPaper(bytes) {
-  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const opening = getDocument({
-    data: new Uint8Array(bytes),
-    isEvalSupported: false,
-    verbosity: 0,
-  });
-  const file = await opening.promise;
-  const pages = [];
-  for (let number = 1; number <= file.numPages; number += 1) {
-    const page = await file.getPage(number);
-    const { width, height } = page.getViewport({ scale: 1 });
-    const words = (await page.getTextContent()).items.filter((item) =>
-      item.str?.trim(),
-    );
-    pages.push({
-      width: Math.round(width),
-      height: Math.round(height),
-      text: words
-        .map((item) => item.str)
-        .join(" ")
-        .replace(/\s+/g, " "),
-      left: words.length
-        ? Math.round(Math.min(...words.map((item) => item.transform[4])))
-        : null,
-    });
-  }
-  await opening.destroy();
-  return pages;
-}
+const readPaper = (bytes, rotation) => inPage(lookCode(bytes, rotation));
+const plain = (pages) => pages.map(({ width, height, left }) => ({ width, height, left }));
 
 const near = (found, wanted, allowed, what) =>
   assert.ok(
     Math.abs(found - wanted) <= allowed,
     `${what} is ${found}, not about ${wanted}`,
   );
-const SHEETS = ["one", "two", "three", "four"];
-function assertSheets(pages, wanted) {
-  assert.equal(
-    pages.length,
-    wanted.length,
-    `${pages.length} pages came out, not ${wanted.length}`,
-  );
-  // The letters of a word can be placed one by one, so spaces do not count.
-  const last = `Sheet${SHEETS[wanted.at(-1) - 1]}`;
-  // CUPS prints the last page first when paper lands face up, so that the stack is in order. "lp" does the same.
-  if (!isWindows && pages[0].text.replace(/\s/g, "").includes(last))
-    pages = pages.toReversed();
-  wanted.forEach((number, index) =>
-    assert.ok(
-      pages[index].text
-        .replace(/\s/g, "")
-        .includes(`Sheet${SHEETS[number - 1]}`),
-      `Page ${index + 1} says "${pages[index].text}"`,
+// The paper must look like these pages of the preview, in this order.
+const NORMAL = { landscape: false, paper: "A4", margins: "normal" };
+async function assertSheets(called, bytes, wanted, choices = NORMAL) {
+  const preview = await readPaper(
+    await inPage(
+      `return window.brightdesk.printPreview({ ...window.BrightdeskPrintSettings.DEFAULTS, ...${JSON.stringify(choices)} });`,
     ),
   );
+  assert.equal(preview.length, 4, "The preview does not have four pages");
+  let pages = await readPaper(bytes);
+  let found = recognise(pages, preview);
+  // Many printers take the paper upright and get the picture turned, to one side or the other.
+  if (choices.landscape && pages[0].width < pages[0].height) {
+    for (const rotation of [90, 270]) {
+      pages = await readPaper(bytes, rotation);
+      found = recognise(pages, preview);
+      if (found[0] !== null) break;
+    }
+  }
+  facts.paper[called] = {
+    pages: plain(pages),
+    shows: found,
+    likeness: pages.map((page) =>
+      Math.max(...preview.map((shown) => Number(alike(page, shown).toFixed(2)))),
+    ),
+  };
+  // CUPS prints the last page first when paper lands face up, so that the stack is in order. "lp" does the same.
+  if (!isWindows && found.length > 1 && found[0] === wanted.at(-1))
+    found.reverse();
+  assert.deepEqual(
+    found,
+    wanted,
+    `Pages ${found.map((page) => page ?? "unknown")} came out, not ${wanted}`,
+  );
+  return pages;
 }
 
 /* the Print page, used the way a person does */
@@ -209,6 +207,7 @@ const facts = {
   system: `${os.type()} ${os.release()} ${process.arch}`,
   electron: process.versions.electron,
   printer: PRINTER,
+  paper: {},
 };
 const checks = [
   [
@@ -235,9 +234,11 @@ const checks = [
     "Every page comes out, on A4, with its margins",
     async () => {
       assert.equal(await pressPrint(), "Sent to the printer.");
-      const pages = await takePaper("every-page");
-      facts.everyPage = pages;
-      assertSheets(pages, [1, 2, 3, 4]);
+      const pages = await assertSheets(
+        "every-page",
+        await takePaper("every-page"),
+        [1, 2, 3, 4],
+      );
       for (const page of pages) {
         near(page.width, 595, 4, "The width");
         near(page.height, 842, 4, "The height");
@@ -252,7 +253,7 @@ const checks = [
         `const pages = document.querySelector('.bd-print-pages input'); pages.value = '2, 4'; pages.dispatchEvent(new Event('input', { bubbles: true }));`,
       );
       assert.equal(await pressPrint(), "Sent to the printer.");
-      assertSheets(await takePaper("chosen-pages"), [2, 4]);
+      await assertSheets("chosen-pages", await takePaper("chosen-pages"), [2, 4]);
     },
   ],
   [
@@ -265,11 +266,15 @@ const checks = [
       await choose("Paper size", "Letter");
       await choose("Margins", "Narrow margins");
       assert.equal(await pressPrint(), "Sent to the printer.");
-      const pages = await takePaper("letter-on-its-side");
-      facts.letter = pages;
-      assertSheets(pages, [1]);
-      near(Math.max(pages[0].width, pages[0].height), 792, 4, "The long side");
-      near(Math.min(pages[0].width, pages[0].height), 612, 4, "The short side");
+      const pages = await assertSheets(
+        "letter-on-its-side",
+        await takePaper("letter-on-its-side"),
+        [1],
+        { landscape: true, paper: "Letter", margins: "narrow" },
+      );
+      near(pages[0].left, 36, 8, "The left margin");
+      near(pages[0].width, 792, 4, "The width");
+      near(pages[0].height, 612, 4, "The height");
       await choose("Orientation", "Portrait orientation");
       await choose("Paper size", "A4");
       await choose("Margins", "Normal margins");
@@ -291,7 +296,7 @@ const checks = [
       } finally {
         await system.resume();
       }
-      assertSheets(await takePaper("after-a-pause"), [1]);
+      await assertSheets("after-a-pause", await takePaper("after-a-pause"), [1]);
     },
   ],
   [
@@ -302,7 +307,7 @@ const checks = [
       await choose("Printer", "Save as PDF");
       for (let time = 0; time < 2; time += 1)
         assert.equal(await pressPrint(), "PDF saved.");
-      assertSheets(await readPaper(await fs.readFile(savePdfTo)), [1]);
+      await assertSheets("saved", await fs.readFile(savePdfTo), [1]);
       const left = (await fs.readdir(RESULTS)).filter(
         (name) => name.includes("saved") && name !== "saved.pdf",
       );

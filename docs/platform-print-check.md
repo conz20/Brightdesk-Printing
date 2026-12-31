@@ -1,6 +1,6 @@
 # The check on Windows, macOS and Linux
 
-The folder `platform-check/` holds a very small desktop program. It shows the shared Print page with the same Electron version as the products, uses it the way a person does, and prints through the real print system of the computer. Then it opens the paper that came out and reads it. The program is only for checking and is never copied into a product.
+The folder `platform-check/` holds a very small desktop program. It shows the shared Print page with the same Electron version as the products, uses it the way a person does, and prints through the real print system of the computer. Then it opens the paper that came out and compares every page with the preview. Pages are compared by how they look, because Windows draws letters as shapes. The program is only for checking and is never copied into a product.
 
 ## The printer
 

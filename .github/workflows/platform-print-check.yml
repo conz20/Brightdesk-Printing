@@ -14,9 +14,10 @@ on:
 permissions:
   contents: read
 
+# Computers can take long to become free, so a newer commit does not take the place of an older one.
 concurrency:
-  group: platform-print-check-${{ github.ref }}
-  cancel-in-progress: true
+  group: platform-print-check-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   print:
