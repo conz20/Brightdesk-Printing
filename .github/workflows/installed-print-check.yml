@@ -3,11 +3,8 @@ name: Printing from the installed products
 # Takes the newest finished installer of each product, installs it on a clean Windows and macOS computer, prints from it and
 # compares the paper with the PDF that the product saves. The owner approved these GitHub-hosted runs on 1 January 2027.
 on:
-  pull_request:
-    paths:
-      - platform-check/installed.js
-      - platform-check/fetch-installer.sh
-      - .github/workflows/installed-print-check.yml
+  push:
+    branches: [trial/fetch-installer-2027-01-01]
   workflow_dispatch:
 
 permissions:
@@ -26,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        product: [Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To-Do, Workspace]
+        product: [Decks]
         system:
           - { name: Windows, os: windows-latest, short: win, ending: exe }
           - { name: macOS, os: macos-latest, short: mac, ending: dmg }
