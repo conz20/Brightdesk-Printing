@@ -125,7 +125,7 @@ The macOS build step requires the Xcode Swift compiler; bundle the generated hel
 
 ## The shared Print page
 
-All ten products use one Print page from this repository, with their own colours and content. It is copied into each product with `scripts/sync-to-product.mjs`, and each product tests that its copy is unchanged. See [the shared Print page](docs/print-page.md) for how it works, what was checked and what was not. Save as PDF writes a new file and renames it over the old one only once it is complete, so a save stopped part way keeps the last saved PDF (`desktop/safe-save.js`).
+All ten products use one Print page from this repository, with their own colours and content. It is copied into each product with `scripts/sync-to-product.mjs`, and each product tests that its copy is unchanged. See [the shared Print page](docs/print-page.md) for how it works, what was checked and what was not. Save as PDF writes a new file and renames it over the old one only once it is complete, so a save stopped part way keeps the last saved PDF (`desktop/safe-save.js`). Help with printing, next to the Print button, explains the page in 51 languages besides English and works offline.
 
 ## Repository boundaries
 

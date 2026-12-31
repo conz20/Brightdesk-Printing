@@ -48,6 +48,10 @@ The PDF is opened in a hidden window with Electron's own PDF reader. Printing be
 
 **When Electron is updated,** print a document of several pages to a real queue again. The page count is read from Electron's PDF reader, which can change.
 
+## Help
+
+**Help with printing**, next to the Print button, explains the preview, page numbers, Save as PDF and the state of a printer. It opens on the page itself, so it works offline and in every language of the page. It is one of the menus of the page: Escape or a click beside it closes the help and leaves the Print page open. The translations have not been checked by native speakers.
+
 ## Honest limits
 
 - A printer's abilities are only limited when the printer has said what it can do. On Windows a missing answer stays "not known", and every choice stays available.
