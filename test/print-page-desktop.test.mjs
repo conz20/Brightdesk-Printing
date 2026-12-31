@@ -224,6 +224,22 @@ test("every language has every new word of the Print page", () => {
   }
 });
 
+test("the help of the Print page is there, in every language", () => {
+  const page = fs.readFileSync(path.join(ROOT, "desktop", "print-page.js"), "utf8");
+  const parts = page.slice(page.indexOf("const helpParts"), page.indexOf("const NOT_KNOWN"));
+  const sentences = [...parts.matchAll(/, '([^']+[.])'\]/g)].map((match) => match[1]);
+  assert.equal(sentences.length, 7);
+  const words = JSON.parse(fs.readFileSync(path.join(ROOT, "desktop", "words", "fr-FR.json"), "utf8"));
+  for (const sentence of ["Help with printing", ...sentences]) assert.ok(Object.hasOwn(words, sentence), sentence);
+  // The example is typed into the box, so it is the same in every language.
+  for (const file of fs.readdirSync(path.join(ROOT, "desktop", "words"))) {
+    const { "Type the numbers you want, such as 1, 3-5. Leave it empty to print everything.": shown } = JSON.parse(
+      fs.readFileSync(path.join(ROOT, "desktop", "words", file), "utf8"),
+    );
+    assert.match(shown, /1, 3-5/, file);
+  }
+});
+
 test("the shared files are copied into a product, and a changed copy is noticed", (t) => {
   const product = fs.mkdtempSync(path.join(os.tmpdir(), "brightdesk-printing-"));
   t.after(() => fs.rmSync(product, { recursive: true, force: true }));
