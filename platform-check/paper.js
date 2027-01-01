@@ -47,6 +47,20 @@ function alike(one, two) {
   return all ? shared / all : 0;
 }
 
+// Spreads the ink of each small square over its neighbours. A printer driver can move a thin line by a hair's width, into the next square.
+function soften(page) {
+  const across = Math.ceil(page.width / CELL);
+  const down = page.ink.length / across;
+  const ink = page.ink.map((_, index) => {
+    const [x, y] = [index % across, Math.floor(index / across)];
+    let sum = 0;
+    for (let row = Math.max(0, y - 1); row <= Math.min(down - 1, y + 1); row += 1)
+      for (let column = Math.max(0, x - 1); column <= Math.min(across - 1, x + 1); column += 1) sum += page.ink[row * across + column];
+    return sum;
+  });
+  return { ...page, ink };
+}
+
 // Which page of the preview each printed page shows. Null when it looks like none of them.
 function recognise(printed, preview) {
   return printed.map((page) => {
@@ -56,4 +70,4 @@ function recognise(printed, preview) {
   });
 }
 
-module.exports = { alike, lookCode, recognise };
+module.exports = { alike, lookCode, recognise, soften };

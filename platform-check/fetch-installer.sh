@@ -21,6 +21,16 @@ echo "$name of $made, commit $commit"
 
 # Only the installer itself has the version in its name.
 gh api "$repository/$id/zip" >"$folder/installer.zip"
-unzip -q -o -j "$folder/installer.zip" "[Bb]rightdesk-*[0-9]*.$ending" -d "$folder"
+"$(command -v python3 || command -v python)" - "$folder" "$ending" <<'PYTHON'
+import fnmatch, pathlib, shutil, sys, zipfile
+
+folder, ending = pathlib.Path(sys.argv[1]), sys.argv[2]
+with zipfile.ZipFile(folder / "installer.zip") as packed:
+    for item in packed.infolist():
+        name = pathlib.PurePosixPath(item.filename).name
+        if fnmatch.fnmatchcase(name, f"[Bb]rightdesk-*[0-9]*.{ending}"):
+            with packed.open(item) as source, open(folder / name, "wb") as target:
+                shutil.copyfileobj(source, target)
+PYTHON
 rm "$folder/installer.zip" "$folder/found.tsv"
 ls -l "$folder"

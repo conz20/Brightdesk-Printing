@@ -42,3 +42,12 @@ test("the check on the installed products covers all ten, can only read, and tak
   const fetching = read("platform-check/fetch-installer.sh");
   assert.ok(fetching.includes('.workflow_run.head_branch == "main" and .workflow_run.head_repository_id == .workflow_run.repository_id'));
 });
+
+test("a line that a printer driver moves by a hair is still the same page, and another page is not", () => {
+  const { alike, soften } = createRequire(import.meta.url)("../platform-check/paper.js");
+  // Ten squares across and ten down, with one line on the row that is named.
+  const page = (row) => soften({ width: 60, ink: Array.from({ length: 100 }, (_, index) => (Math.floor(index / 10) === row ? 9 : 0)) });
+  assert.ok(alike(page(2), page(3)) >= 0.45);
+  assert.equal(alike(page(2), page(7)), 0);
+  assert.equal(alike(page(2), soften({ width: 60, ink: Array(100).fill(0) })), 0);
+});
