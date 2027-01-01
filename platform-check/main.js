@@ -203,6 +203,7 @@ async function picture(name) {
 
 /* what is checked */
 let savePdfTo = null;
+let slowBy = 0;
 const facts = {
   system: `${os.type()} ${os.release()} ${process.arch}`,
   electron: process.versions.electron,
@@ -210,6 +211,42 @@ const facts = {
   paper: {},
 };
 const checks = [
+  [
+    "While a slow computer looks for its printers, nothing is chosen for the person",
+    async () => {
+      const look = () =>
+        inPage(
+          `const go = document.querySelector('.bd-print-go'); const printer = document.querySelector('[data-choice="Printer"]'); return { button: go.textContent, waits: go.disabled, printer: printer.textContent, closed: printer.disabled, preview: Boolean(document.querySelector('.bd-print-desk canvas')) };`,
+        );
+      slowBy = 6000;
+      await inPage(`void window.printPage.open();`);
+      const early = await until("the preview", async () => {
+        const now = await look();
+        return now.preview && now;
+      });
+      assert.deepEqual(early, {
+        button: "Print",
+        waits: true,
+        printer: "…",
+        closed: true,
+        preview: true,
+      });
+      // Another menu is open when the answer comes, and is closed afterwards.
+      await inPage(
+        `document.querySelector('[data-choice="Orientation"]').click();`,
+      );
+      await wait(slowBy);
+      // Nobody can see the printer yet, so Print still waits.
+      assert.equal((await look()).waits, true);
+      await inPage(`document.querySelector('.bd-print-menu').hidePopover();`);
+      await until("the printer", async () => {
+        const now = await look();
+        return now.printer.startsWith(PRINTER) && !now.waits;
+      });
+      slowBy = 0;
+      await inPage(`window.printPage.close();`);
+    },
+  ],
   [
     "The printer is in the list and ready",
     async () => {
@@ -377,7 +414,10 @@ async function start() {
   createPrintService({
     shell,
     handle: (channel, action) =>
-      ipcMain.handle(channel, (event, ...args) => action(...args)),
+      ipcMain.handle(channel, async (event, ...args) => {
+        if (channel === "print:printers") await wait(slowBy);
+        return action(...args);
+      }),
     getWindow: () => window,
     showSaveDialog: async () =>
       savePdfTo

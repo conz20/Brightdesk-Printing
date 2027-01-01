@@ -73,6 +73,8 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
     note: 'Makes a file you can keep or send',
     drawing: 'pdf'
   };
+  // Shown until the computer has told which printers it has. It needs no words, so no translation either.
+  const LOOKING = Object.freeze({ id: '', caption: '…', note: '', drawing: 'print' });
   const ADD_PRINTER = {
     id: null,
     caption: 'Add a printer…',
@@ -172,6 +174,8 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
     let turn = 0;
     let drawing = 0;
     let busy = false;
+    // Windows can need a few seconds to answer, the first time.
+    let looking = true;
 
     const root = make('section', { className: 'bd-file-page bd-file-print' });
     const go = make('button', { type: 'button', className: 'bd-print-go' }, [icon('print', 34), make('span', { text: 'Print' })]);
@@ -202,7 +206,15 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       said.classList.toggle('is-problem', problem);
     };
     const layoutNow = () => layouts?.list.find(item => item.id === layout.id);
-    const toPdf = () => choices.printer === '';
+    // Nothing is chosen for the person while the computer is still telling which printers it has.
+    const toPdf = () => !looking && choices.printer === '';
+    const allowPrint = () => {
+      go.disabled = busy || looking || !sheets.length;
+    };
+    // Ctrl+P and then Enter prints, unless the person already went to another choice.
+    const offerPrint = () => {
+      if (isOpen && !go.disabled && !root.contains(document.activeElement) && !document.querySelector('.bd-print-menu')) go.focus();
+    };
     const currentChoices = () => ({
       ...choices,
       ...(product.paper ? product.paper.read() : {}),
@@ -310,7 +322,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
         sheets = rules.makeSheets(chosen, toPdf() ? 1 : choices.perSheet);
       }
       sheetAt = Math.min(sheetAt, Math.max(0, sheets.length - 1));
-      go.disabled = busy || !sheets.length;
+      allowPrint();
       if (!sheets.length) desk.replaceChildren();
       return draw();
     }
@@ -340,8 +352,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
         void file?.loadingTask.destroy();
         file = opened;
         await arrangeSheets();
-        // Ctrl+P and then Enter prints, unless the person already went to another choice.
-        if (mine === turn && isOpen && !root.contains(document.activeElement) && !document.querySelector('.bd-print-menu')) go.focus();
+        if (mine === turn) offerPrint();
       } catch (error) {
         console.error('The preview could not be made.', error);
         if (mine === turn) {
@@ -527,7 +538,8 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
 
     function drawChoices(focus) {
       boxes.replaceChildren(make('h2', { text: 'Printer' }));
-      box('Printer', [...printers, ADD_PRINTER], choices.printer, id => {
+      const known = looking ? [LOOKING] : [...printers, ADD_PRINTER];
+      const pick = id => {
         if (id === ADD_PRINTER.id) {
           void addPrinter();
           return;
@@ -536,7 +548,8 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
         localStorage.setItem(PRINTER_KEY, id);
         void learnAbilities();
         void arrangeSheets();
-      });
+      };
+      box('Printer', known, choices.printer, pick, looking).setAttribute('aria-busy', String(looking));
       const system = make('button', {
         type: 'button',
         className: 'bd-print-link',
@@ -840,8 +853,16 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       // The last printer is used again while it is still there. Without one, the default printer of the computer is offered.
       const remembered = localStorage.getItem(PRINTER_KEY);
       choices.printer = (printers.find(printer => printer.id === remembered) || printers.find(printer => printer.isDefault) || printers[0]).id;
-      const at = boxes.contains(document.activeElement) ? document.activeElement.dataset.choice : undefined;
-      if (!document.querySelector('.bd-print-menu')) drawChoices(at);
+      // Print is allowed from the moment the person can see which printer it is, and never before.
+      const show = () => {
+        looking = false;
+        drawChoices(boxes.contains(document.activeElement) ? document.activeElement.dataset.choice : undefined);
+        allowPrint();
+      };
+      const menu = document.querySelector('.bd-print-menu');
+      // An open menu is left alone. The printer is shown as soon as it closes.
+      if (menu) menu.addEventListener('toggle', event => event.newState === 'closed' && isOpen && show());
+      else show();
       await learnAbilities();
     }
     async function learnAbilities() {
@@ -884,7 +905,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
         say('Printing did not work. Check that the printer is on and connected.', true);
       } finally {
         busy = false;
-        go.disabled = !sheets.length;
+        allowPrint();
         void updateStates();
       }
     }
@@ -942,6 +963,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
         void refresh();
         await findPrinters();
         if (file) void arrangeSheets();
+        offerPrint();
       },
       close() {
         isOpen = false;

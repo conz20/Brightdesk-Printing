@@ -57,3 +57,7 @@ The PDF is opened in a hidden window with Electron's own PDF reader. Printing be
 - A printer's abilities are only limited when the printer has said what it can do. On Windows a missing answer stays "not known", and every choice stays available.
 - "Sent to the printer" means that the computer accepted the job, not that paper came out.
 - Checked with real jobs through CUPS on Linux in all ten products. The Windows and macOS paths have automated tests for their answers, but have not been run on those systems. No physical printer was used.
+
+## While the printers are being found
+
+The computer is asked for its printers each time the page opens. Windows can need a few seconds, the first time. Until the answer is there, the printer box shows "…" and **Print** waits, so that nobody saves a PDF or prints to another printer by accident. The preview does not wait.

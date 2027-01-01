@@ -13,6 +13,7 @@ Both are ordinary queues of the print system, and both keep the paper in a folde
 
 ## What is checked
 
+1. While a slow computer still looks for its printers, the page waits and does not choose Save as PDF.
 1. The printer is in the list, ready, and the default. On macOS and Linux the page also knows that it does colour and both sides.
 2. Four pages come out on A4, in order, with their margins.
 3. Only the chosen pages come out.
