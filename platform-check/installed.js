@@ -250,6 +250,12 @@ async function use(program, facts) {
   );
   try {
     const main = await connect(node, "node", /./);
+    // A computer can be slow, and the program answers before it has read its own first file.
+    await until("the program to start", () =>
+      main.evaluate(
+        "return Boolean(process.mainModule?.require('electron').app.isReady());",
+      ),
+    );
     facts.product = await main.evaluate(
       "const { app } = process.mainModule.require('electron'); return { name: app.getName(), version: app.getVersion(), installed: app.isPackaged };",
     );
