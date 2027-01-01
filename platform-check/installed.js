@@ -343,9 +343,19 @@ async function use(program, facts) {
       };
 
       await ready();
-      facts.printer = await window.evaluate(
-        "return document.querySelector('[data-choice=\"Printer\"]').textContent;",
-      );
+      // The page opens before the computer has told which printers it has. How long that takes is part of the answer.
+      const opened = Date.now();
+      const shown = () =>
+        window.evaluate(
+          "return document.querySelector('[data-choice=Printer]').textContent;",
+        );
+      facts.printerAtFirst = await shown();
+      await until(
+        "the printer on the Print page",
+        async () => (facts.printer = await shown()).includes(PRINTER),
+      ).catch(() => {});
+      facts.printerAfter = `${((Date.now() - opened) / 1000).toFixed(1)} s`;
+      await ready();
       await picture("print-page");
       assert.ok(
         facts.printer.includes(PRINTER),
