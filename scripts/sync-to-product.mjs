@@ -74,6 +74,8 @@ fs.writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`);
 let added = 0;
 const languages = path.resolve(product, "src", "window-words");
 for (const file of fs.existsSync(languages) ? fs.readdirSync(languages) : []) {
+  // The page is written in English, so the variants of English need no words of ours.
+  if (/^en-[A-Z]{2}\.json$/.test(file)) continue;
   const shared = JSON.parse(git("show", `HEAD:desktop/words/${file}`).toString());
   const target = path.join(languages, file);
   const own = JSON.parse(fs.readFileSync(target, "utf8"));

@@ -59,6 +59,7 @@ Preserve licence notices and third-party attributions. Do not assume free-to-dow
 - Run native builds only on their supported operating systems/toolchains. Never call a skipped platform job a pass.
 - Routine quality checks must use GitHub-hosted Ubuntu only. Do not introduce a personal/self-hosted runner or a third-party runner service.
 - Native macOS and Windows checks must use the owner-approved Brightdesk-Assets hosted validation workflow on the exact commit. The routine private workflow does not build native helpers.
+- `platform-print-check.yml` and `installed-print-check.yml` are the exceptions: on 1 January 2027 the owner approved printing checks of the shared Print page and of the installed products on GitHub-hosted Windows and macOS runners in this repository. They do not build the native helpers.
 - The Windows native workflow is limited to its explicitly approved historical commit. A different commit requires separate owner approval before any hosted Windows run.
 - Do not modify runner billing, Actions spending limits, repository visibility, secrets, branch protection or access permissions.
 - Keep README, API declarations, tests and documentation aligned with current behaviour.

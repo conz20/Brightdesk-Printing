@@ -246,6 +246,9 @@ test("the shared files are copied into a product, and a changed copy is noticed"
   fs.mkdirSync(path.join(product, "src", "window-words"), { recursive: true });
   const words = path.join(product, "src", "window-words", "fr-FR.json");
   fs.writeFileSync(words, '{ "Ready": "Tout est prêt" }');
+  // The page is written in English, so a variant of English keeps exactly the words that the product gave it.
+  const american = path.join(product, "src", "window-words", "en-US.json");
+  fs.writeFileSync(american, '{ "Colour": "Color" }');
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
   const sync = (...more) => execFileSync(process.execPath, [path.join(ROOT, "scripts", "sync-to-product.mjs"), product, ...more], { env, stdio: "pipe" });
   sync();
@@ -253,6 +256,7 @@ test("the shared files are copied into a product, and a changed copy is noticed"
   const own = JSON.parse(fs.readFileSync(words, "utf8"));
   assert.equal(own.Ready, "Tout est prêt");
   assert.equal(own.Offline, "Hors connexion");
+  assert.equal(fs.readFileSync(american, "utf8"), '{ "Colour": "Color" }');
   fs.appendFileSync(path.join(product, "src", "vendor", "brightdesk-printing", "desktop", "print-page.js"), "// changed\n");
   assert.throws(() => sync("--check"));
 });

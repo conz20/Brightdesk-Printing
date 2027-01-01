@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Brightdesk printing check</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          14px/1.4 Arial,
+          sans-serif;
+      }
+      #area {
+        --fa-accent: #1f5fbf;
+        --fa-ink: #202024;
+        --fa-quiet: #5d5d66;
+        --fa-rule: #c9c9d1;
+        --fa-field: #fff;
+        --fa-tint: #e5eefb;
+        --fa-desk: #e2e1e6;
+        position: fixed;
+        inset: 0;
+        display: grid;
+        color: var(--fa-ink);
+        background: #fafafa;
+      }
+      #area svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+      }
+      #area > section {
+        height: 100vh;
+      }
+      #paper {
+        display: none;
+      }
+      @media print {
+        #area {
+          display: none !important;
+        }
+        #paper {
+          display: block;
+        }
+        .page {
+          break-after: page;
+          font:
+            24pt/1.3 Arial,
+            sans-serif;
+        }
+        .page:last-child {
+          break-after: auto;
+        }
+        .page h1 {
+          margin: 0;
+          font-size: 30pt;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="area"></div>
+    <main id="paper">
+      <section class="page">
+        <h1>Sheet one</h1>
+        <p>Apples, Grüße, 100 €.</p>
+      </section>
+      <section class="page">
+        <h1>Sheet two</h1>
+        <p>Bananas.</p>
+      </section>
+      <section class="page">
+        <h1>Sheet three</h1>
+        <p>Cherries.</p>
+      </section>
+      <section class="page">
+        <h1>Sheet four</h1>
+        <p>Dates.</p>
+      </section>
+    </main>
+    <script src="../desktop/print-settings.js"></script>
+    <script src="../desktop/print-page.js"></script>
+    <script src="window.js"></script>
+  </body>
+</html>
