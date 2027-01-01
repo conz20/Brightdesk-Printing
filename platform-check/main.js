@@ -284,6 +284,25 @@ const checks = [
     },
   ],
   [
+    "A quick click prints once, and the answer stays on the page",
+    async () => {
+      await inPage(`window.printPage.close();`);
+      slowBy = 5000;
+      await inPage(`void window.printPage.open();`);
+      assert.equal(await pressPrint(), "Sent to the printer.");
+      // The printers of this slow computer arrive after the answer.
+      await wait(slowBy + 2000);
+      slowBy = 0;
+      assert.equal(await said(), "Sent to the printer.");
+      await assertSheets(
+        "a-quick-click",
+        await takePaper("a-quick-click"),
+        [1, 2, 3, 4],
+      );
+      assert.equal(await paperNow(), null, "It was printed twice");
+    },
+  ],
+  [
     "Only the chosen pages come out",
     async () => {
       await inPage(

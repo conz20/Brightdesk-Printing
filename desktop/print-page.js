@@ -309,7 +309,8 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       if (mine === drawing) desk.replaceChildren(sheet);
     }
 
-    function arrangeSheets() {
+    // An answer such as "Sent to the printer." goes away when the person changes something, and not by itself.
+    function arrangeSheets({ keepAnswer = false } = {}) {
       const chosen = file ? rules.choosePages(range, file.numPages) : [];
       if (chosen === null) {
         say(`Type ${wordNow()} numbers such as 1, 3-5. There ${file.numPages === 1 ? 'is' : 'are'} ${file.numPages}.`, true);
@@ -318,7 +319,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
         say(`There is no even ${wordNow()} to print.`, true);
         sheets = [];
       } else {
-        say('');
+        if (!keepAnswer) say('');
         sheets = rules.makeSheets(chosen, toPdf() ? 1 : choices.perSheet);
       }
       sheetAt = Math.min(sheetAt, Math.max(0, sheets.length - 1));
@@ -857,7 +858,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       const show = () => {
         looking = false;
         drawChoices(boxes.contains(document.activeElement) ? document.activeElement.dataset.choice : undefined);
-        allowPrint();
+        if (file) void arrangeSheets({ keepAnswer: true });
       };
       const menu = document.querySelector('.bd-print-menu');
       // An open menu is left alone. The printer is shown as soon as it closes.
@@ -962,7 +963,6 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
         drawChoices();
         void refresh();
         await findPrinters();
-        if (file) void arrangeSheets();
         offerPrint();
       },
       close() {
