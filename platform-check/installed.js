@@ -4,13 +4,13 @@
 // the PDF that the same product saves. Meant for a clean checking computer with the printer of printer-cups.sh or printer-windows.ps1.
 //
 // usage: node installed.js <folder with the installers>
-const { execFileSync, spawn } = require("node:child_process");
+const { execFileSync, spawn, spawnSync } = require("node:child_process");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
-const { alike, lookCode } = require("./paper");
+const { alike, lookCode, soften } = require("./paper");
 
 const folder = path.resolve(process.argv[2] || "installers");
 const PRINTER = process.env.BRIGHTDESK_CHECK_PRINTER || "Brightdesk_Check";
@@ -59,7 +59,7 @@ function installer(ending) {
 
 const ways = {
   win32() {
-    const home = path.join(os.tmpdir(), "BrightdeskInstalled");
+    const home = path.join(process.env.RUNNER_TEMP || os.tmpdir(), "BrightdeskInstalled");
     // Windows reads everything after /D= as the folder, so it comes last and without quote marks.
     run(installer(".exe"), ["/S", "/currentuser", `/D=${home}`], {
       windowsVerbatimArguments: true,
@@ -204,11 +204,11 @@ const paperNow = () =>
     .find(Boolean);
 
 async function comparePaper(look, printed, saved) {
-  const wanted = await look(saved);
+  const wanted = (await look(saved)).map(soften);
   let best = null;
   // Many printers take the paper upright and get the picture turned, to one side or the other.
   for (const rotation of [0, 90, 270]) {
-    const pages = await look(printed, rotation);
+    const pages = (await look(printed, rotation)).map(soften);
     // CUPS prints the last page first when paper lands face up, so that the stack is in order.
     for (const order of isWindows ? [pages] : [pages, pages.toReversed()]) {
       const likeness = wanted.map((page, index) =>
@@ -370,8 +370,9 @@ async function use(program, facts) {
         facts.paper.wanted,
         `${facts.paper.pages} pages came out, not ${facts.paper.wanted}`,
       );
+      // Tried with the ten products on Linux: the right document gives 0.6 or more, another document less than 0.3.
       assert.ok(
-        facts.paper.lowest >= 0.6,
+        facts.paper.lowest >= 0.45,
         `The paper does not look like the document: ${facts.paper.likeness}`,
       );
     } catch (error) {
@@ -379,7 +380,9 @@ async function use(program, facts) {
       throw error;
     }
   } finally {
-    child.kill();
+    // On Windows the helpers of a program go on without it, and then its files cannot be removed.
+    if (isWindows) spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"]);
+    else child.kill();
     await wait(3000);
   }
 }

@@ -30,8 +30,20 @@ On GitHub: **Actions**, **Printing on Windows, macOS and Linux**, **Run workflow
 
 On a computer of your own, the scripts add a printer named `Brightdesk_Check`, make it the default, and the check removes it at the end. They are meant for checking computers.
 
+## The installed products
+
+**Printing from the installed products** does the same for each of the ten products, one at a time:
+
+1. Fetch the newest installer that the product's own build finished on its main branch.
+2. Install it the way a customer does, on a clean Windows and a clean macOS computer.
+3. Accept the terms, open the first template, open the Print page and print.
+4. Save the same document as a PDF, and compare every printed page with it.
+5. Uninstall it.
+
+It runs by hand, and when the check itself changes. The result names the commit of the installer, which can be older than the newest change of the product.
+
 ## What this does not show
 
 - That a physical printer puts ink on paper, or that a certain model or driver works.
 - The print window of the computer itself, which needs a person.
-- An installed product. The check uses the shared files directly.
+- An installed product, in the first check. It uses the shared files directly. The second check does show that.
